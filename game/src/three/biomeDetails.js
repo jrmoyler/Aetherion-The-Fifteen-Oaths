@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {weatheredRock} from './terrain-detail.js';
+import {translucent} from './flora/leafLight.js';
 import {sampleTerrain} from '@shared/terrain.js';
 import {regionAt} from '@shared/oaths.js';
 
@@ -95,7 +96,7 @@ export function createBiomeDetails(ctx){
     transformed.x+=sin(detailTime*1.4+instanceMatrix[3].x*.21+instanceMatrix[3].z*.13)*position.y*position.y*.06;
     #endif`);
     s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'));};
-  plant.customProgramCacheKey=()=> 'aetherion-undergrowth-wind-v2';
+  plant.customProgramCacheKey=()=> 'aetherion-undergrowth-wind-v2';translucent(plant,{through:.85,yellow:.6});
   const mineral=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.08});
   const transform=new THREE.Object3D(),tint=new THREE.Color();let disposed=false;
   function build(ix,iz,size,parent){

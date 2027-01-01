@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { growTree } from './tree-forms.js';
 import { paintingLeaves, FOLIAGE } from './leaf-atlas.js';
 import { paintingBark } from './bark.js';
+import { LEAF_GLOW, PAINTED_VEINS } from './leafLight.js';
 
 const RANGE = { low: [0, 48], medium: [24, 82], high: [38, 125], ultra: [55, 170] }, BLEND = 7, VIEWS = 8;
 // The reach (half width in metres) that tells the wide shadow map from the sharp one.
@@ -27,13 +28,7 @@ const SNOW = /* glsl */`
 const canPaint = typeof document !== 'undefined';
 
 /** Leaves let light through: brightest looking up at the sun, still glowing on the shaded side of a lit crown. */
-const TRANSMIT = /* glsl */`
-  #if NUM_DIR_LIGHTS > 0
-  { vec3 toSun = directionalLights[0].direction; float facing = dot(normal, toSun);
-    float glow = pow(saturate(dot(normalize(vViewPosition), -toSun) * .5 + .5), 5.) * .75 + saturate(.35 - facing * .65) * .5;
-    vec3 thin = diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y);
-    reflectedLight.directDiffuse += directionalLights[0].color * keyShadow * glow * thin * RECIPROCAL_PI * uTransmit.x; }
-  #endif
+const TRANSMIT = /* glsl */`${LEAF_GLOW}
   // Skylight filters through a crown from every side; without it the undersides go black.
   #if NUM_HEMI_LIGHTS > 0
     reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor * diffuseColor.rgb * vec3(1., 1.08, .7) * RECIPROCAL_PI * .55 * saturate(.6 - .5 * dot(viewMatrix[1].xyz, normal));
@@ -100,7 +95,7 @@ export function createForest(ctx, motion) {
             vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.02, .3, abs(dot(plane, normalize(vViewPosition)))); }`)
         // The crown decides which way a leaf faces, not which side of the card is seen.
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
-        .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
+        .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', low || !maps ? TRANSMIT : PAINTED_VEINS + TRANSMIT);
     };
     m.customProgramCacheKey = () => `forest-leaf${sp.needle ? '-needle' : ''}${SNOWY.test(sp.key) ? '-snow' : ''}`; return m;
   }

@@ -1,6 +1,7 @@
 // Ties meet the existing post centre lines. The street stays open underneath.
 // All geometry shares the ward lifecycle and the camera's reduced-motion clock.
 import * as T from 'three';
+import { translucent } from './flora/leafLight.js';
 
 const hues=[
   0x626633,0x9d4734,0xf1ae3a,0x6b8170,0x922d30,0xab5789,0x89694c,0x256271,
@@ -36,6 +37,8 @@ export function canopyMaterials(maps,time){
       transformed.y+=weight*.044*sin(2.1*windPhase);
     `);
   };
+  // The sun comes through the festoons from behind.
+  translucent(damask,{through:.7,yellow:0});
   const halo=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
   halo.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 vDisk;\n'+shader.vertexShader.replace('#include <project_vertex>',`

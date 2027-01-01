@@ -19,6 +19,7 @@ import { cragGeometry } from './architecture/crag.js';
 import { cliffMaterial } from './ground/cliff.js';
 import { createWildKit } from './wildKit.js';
 import { bake } from './landmarkBake.js';
+import { scaleSites, lairSites } from './landmarkScalePlan.js';
 
 const TAU = Math.PI * 2;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -146,6 +147,13 @@ function findSpan(plan, { min, max, lengths, drop, level = 2.5, tries = 2400 }) 
 }
 
 const PLANNERS = {
+  // A dead mine's winding tower on a level spot, with its engine house behind: the one tall thing between the works.
+  industrial(plan) {
+    const site = plan.find({ r: 18, min: 200, max: 460, tries: 220 }, (x, z) => { const g = relief(x, z, 16); return g.span < 4 ? -g.span : null; }); if (!site) return;
+    const ry = yawTo(plan.center[0] - site.x, plan.center[1] - site.z), g = relief(site.x, site.z, 12), y = g.min + .2, [hx, hz] = local(site.x, site.z, ry, 0, -16);
+    plan.put('pithead', site.x, y, site.z, { ry, r: 18 }); plan.claim(site.x, site.z, 24); plan.box(hx, hz, 3.7, 2.7, ry, y - 1, y + 6);
+    for (const [lx, lz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) plan.circle(...local(site.x, site.z, ry, lx, lz), .8, y - 1, y + 9);
+  },
   // Volcano: colonnades of columnar basalt where flows broke from the wall, layered crags, charred snags.
   volcanic(plan) {
     const R = plan.R;
@@ -443,7 +451,10 @@ export function planRealm(oathId) {
   if (PLANS.has(oathId)) return PLANS.get(oathId);
   const oath = OATH_BY_ID[oathId], plan = new Plan(oath);
   PLANNERS[oath.biome]?.(plan);
-  const result = { id: plan.id, biome: plan.biome, world: plan.world, center: plan.center, items: plan.items, solids: plan.solids, notes: plan.notes };
+  // Things of known size beside the giants. They come last, so nothing of theirs moves a landmark.
+  plan.scale = scaleSites(plan, (x, z, r = 2) => clearOf(x, z, r)).filter((s) => s.top || s.prop === 'birds' || cityDistance(s.x, s.z) > SANCTUARY.cityRadius + 12 && roadDistance(s.x, s.z) > 16 && wardDistance(s.x, s.z) > 8);
+  for (const s of plan.scale) if (s.solid) { if (s.prop === 'hut') plan.box(s.x, s.z, 1.5, 1.3, s.ry, s.y - 1, s.y + 3); else plan.circle(s.x, s.z, .95, s.y - 1, s.y + 1.1); }
+  const result = { id: plan.id, biome: plan.biome, world: plan.world, center: plan.center, items: plan.items, solids: plan.solids, scale: plan.scale, notes: plan.notes };
   PLANS.set(oathId, result);
   return result;
 }
@@ -498,6 +509,7 @@ const placed = (mesh, it) => { mesh.position.set(it.x, it.y, it.z); mesh.rotatio
 
 /** One-off landmarks: each returns an Object3D for the item. `own` collects what must be disposed with the realm. */
 const UNIQUE = {
+  pithead: (it, _kits, own, _egypt, _slots, beside) => { const scale = beside(); if (!scale) return false; const g = scale.pithead(it); g.traverse((n) => { if (n.geometry) own.push(n.geometry); }); return g; },
   pyramid(it, kits, own, egypt) {
     const group = new THREE.Group(), geo = BT.pyramidGeo(it.base, it.height, it.seed), body = shadowed(new THREE.Mesh(geo, egypt.limeMat)); own.push(geo);
     body.position.set(it.x, it.y, it.z); body.rotation.y = it.ry; group.add(body);
@@ -563,7 +575,7 @@ const UNIQUE = {
 };
 
 /** Builds one realm's meshes in small steps so no single frame carries the whole realm. */
-function realmBuilder(plan, kits, quality, lean) {
+function realmBuilder(plan, kits, quality, lean, beside, lairs) {
   const group = new THREE.Group(), own = [], steps = [], low = quality === 'low';
   group.name = `Landmarks ${plan.id} (${plan.world})`;
   const lists = new Map(); let small = 0;
@@ -583,7 +595,7 @@ function realmBuilder(plan, kits, quality, lean) {
   let egypt = null; const slots = { S: null, count: 0 };
   if (unique.some((it) => ['pyramid', 'sphinx', 'temple', 'mudhouse'].includes(it.kind)) || plan.items.some((it) => it.kind === 'mudhouse')) steps.unshift(() => { egypt = BT.RECIPES.egyptMonuments({ group: new THREE.Group(), cx: () => 0, nw: () => -58 }); for (const m of Object.values(egypt)) if (m?.isMaterial) own.push(...finish(m)); });
   if (unique.some((it) => it.kind === 'house')) steps.unshift(() => { kits.village(); slots.S = BT.vilSlots(); });
-  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node === false) return false; if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
+  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots, beside); if (node === false) return false; if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
   if (plan.items.some((it) => it.kind === 'mudhouse')) steps.push(() => {
     const byVariant = new Map();
     for (const it of plan.items) if (it.kind === 'mudhouse') { if (!byVariant.has(it.variant)) byVariant.set(it.variant, []); byVariant.get(it.variant).push({ p: new THREE.Vector3(it.x, it.y, it.z), s: new THREE.Vector3(...it.s), ry: it.ry, c: new THREE.Color(...it.tint) }); }
@@ -593,6 +605,16 @@ function realmBuilder(plan, kits, quality, lean) {
     const village = kits.village();
     for (const slot of BT.VIL_SLOTS) { const geo = BT.vilFinish(slots.S[slot], slot === 'glass'); if (!geo) continue; own.push(geo); const mesh = shadowed(new THREE.Mesh(geo, village.matOf[slot])); mesh.name = `houses (${slot})`; group.add(mesh); }
   });
+  // Then what shows how big it all is; the highest stone is found by looking straight down on what has been built.
+  const sites = [...plan.scale, ...lairs.flatMap(lairSites)];
+  if (sites.length) steps.push(() => {
+    const scale = beside(); if (!scale) return false;
+    const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), stone = []; group.updateMatrixWorld(true); group.traverse((n) => { if (n.isMesh && !n.material.transparent && !n.material.alphaTest) stone.push(n); });
+    const look = (x, z) => { ray.set(new THREE.Vector3(x, 400, z), down); const near = stone.filter((n) => { const ball = n.isInstancedMesh ? n.boundingSphere ?? (n.computeBoundingSphere(), n.boundingSphere) : n.geometry.boundingSphere ?? (n.geometry.computeBoundingSphere(), n.geometry.boundingSphere); const at = ball.center.clone().applyMatrix4(n.matrixWorld); return Math.hypot(at.x - x, at.z - z) < ball.radius * n.matrixWorld.getMaxScaleOnAxis(); }); return ray.intersectObjects(near, false)[0]?.point.y; };
+    // The levellest of a few spots: a hut stands on a ledge, not on a spike.
+    const tops = (x, z, reach) => { let best = null; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const px = x + a * reach, pz = z + b * reach, ys = [[0, 0], [1, .6], [-.8, .9], [0, -1.1]].map(([c, d]) => look(px + c, pz + d)); if (ys.some((y) => y === undefined) || ys[0] < heightAt(px, pz) + 1.5) continue; const min = Math.min(...ys), rough = Math.max(...ys) - min; if (!best || rough < best.rough) best = { x: px, y: min, z: pz, rough }; } return best?.rough < 2.4 ? best : null; };
+    later.unshift(...scale.steps(sites, plan.id, group, own, tops)); });
+  const later = []; if (sites.length) steps.push(() => { const next = later.shift(); next?.(); return later.length ? false : undefined; });
   // Once everything stands, the far parts are drawn with fewer triangles like the rest of the world (lean.js).
   if (lean) steps.push(() => { const stone = []; group.updateMatrixWorld(true); group.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh && !n.userData.moves && !Array.isArray(n.material) && !n.material.transparent && !n.material.alphaTest && n.material.side !== THREE.DoubleSide) stone.push(n); }); const release = lean.add(stone); own.push({ dispose: release }); });
   return { group, steps, own };
@@ -607,7 +629,9 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
   const collision = ctx.collision, canDraw = typeof document !== 'undefined' && !!ctx.scene;
   const kits = canDraw ? makeKits(ctx) : null, planned = new Map(), realms = new Map(), queue = [];
   const tmp = new THREE.Vector3();
-  let time = 0, solids = 0;
+  let time = 0, solids = 0, scale = null, asked = false;
+  // The kit of small things is fetched with the first realm that has any. Without it the landmarks stand alone.
+  const beside = () => { if (!asked) { asked = true; import('./landmarkScale.js').then((m) => { scale = m.createScale(ctx); }, (error) => { console.warn('landmarks: no small things', error); scale = { steps: () => [], pithead: () => new THREE.Group(), update() {}, dispose() {} }; }); } return scale; };
   function plan(oath) {
     const made = planRealm(oath.id); planned.set(oath.id, made);
     if (collision) for (const s of made.solids) {
@@ -634,7 +658,7 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
       const made = planned.get(oath.id) ?? (d < planRange ? plan(oath) : null);
       if (!made || !canDraw || !made.items.length) continue;
       let realm = realms.get(oath.id);
-      if (!realm && d < buildRange) { realm = realmBuilder(made, kits, ctx.quality?.name, lean); ctx.scene.add(realm.group); realms.set(oath.id, realm); queue.push(...realm.steps.map((step) => [oath.id, step])); }
+      if (!realm && d < buildRange) { realm = realmBuilder(made, kits, ctx.quality?.name, lean, beside, (ctx.net?.welcome?.world?.lairs ?? []).filter((l) => l.oath === oath.id)); ctx.scene.add(realm.group); realms.set(oath.id, realm); queue.push(...realm.steps.map((step) => [oath.id, step])); }
       if (realm && frugal && d > showRange + 200) { raze(oath.id, realm); continue; }
       if (realm) realm.group.visible = d < showRange;
     }
@@ -649,12 +673,12 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
       BT.VU.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1.4, sun.intensity / 2.5));
     }
     if (hemi) { BT.VU.uHemiSky.value.copy(hemi.color).multiplyScalar(hemi.intensity); BT.VU.uHemiGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity); }
-    BT.WIND.value.set(time, .5);
+    BT.WIND.value.set(time, .5); scale?.update(dt, sun ? BT.VU.uSunDir.value.y : 1, ctx.actors?.orbit?.reducedMotion);
     for (const realm of realms.values()) for (const node of realm.group.children) if (node.userData.rings) node.userData.rings.forEach((ring, i) => { ring.rotation.z = time * (.12 + i * .05); });
   }
   function dispose() {
     for (const [id, realm] of realms) raze(id, realm);
-    queue.length = 0;
+    queue.length = 0; scale?.dispose(); scale = null; asked = false;
   }
   return { update, dispose, planned, stats: () => ({ planned: planned.size, built: realms.size, pending: queue.length, solids }) };
 }

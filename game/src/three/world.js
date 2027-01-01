@@ -20,6 +20,7 @@ import {createDeferredCover,detailRanges,rockShadows} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
 import {createRoadside} from './roadside.js';
 import {createGroundAtlas} from './ground/ground-atlas.js';
+import {initWeathering} from './weathering.js';
 import {growthAt} from './ground/growth.js';
 import {createGrass} from './ground/grass.js';
 const TILE=160;
@@ -46,7 +47,7 @@ export async function initWorld(ctx){
   const terrainMat=terrainMaterial(ctx.quality?.name);
   const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);
-  const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), grass=canvas?createGrass(ctx,atlas,wind):null;
+  const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), weathering=initWeathering(ctx.quality,canvas?atlas:null), grass=canvas?createGrass(ctx,atlas,wind):null;
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
   // Bare rock as the terrain paints it on a face, for the buttresses that stand in one.
@@ -324,6 +325,7 @@ export async function initWorld(ctx){
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
     stream();
     playing=false;
+    weathering.update(dt,focusX,focusZ);
     landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     districts.update(dt,target);

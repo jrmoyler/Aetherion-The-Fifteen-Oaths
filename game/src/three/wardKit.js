@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { finishDistrict } from './districtFinish.js';
 import { grained } from './stuff.js';
+import { weathered } from './weathering.js';
 
 const root=(import.meta.env?.BASE_URL??'./')+'districts/';
 const finishes={
@@ -85,7 +86,7 @@ const everySize=shader=>{shader.vertexShader=shader.vertexShader.replace('vPropP
   #else
     vPropP=position;
   #endif`);};
-const worked=(m,grain,key)=>grained(m,{grain,key:'-ward'+key,also:everySize});
+const worked=(m,grain,key)=>weathered(grained(m,{grain,key:'-ward'+key,also:everySize}));
 function surface(finish,textures,detail) {
   const [map,normalMap,arm]=textures;
   const m=new T.MeshStandardMaterial({map,normalMap,aoMap:arm,roughnessMap:arm,metalnessMap:arm,
@@ -139,7 +140,7 @@ function surface(finish,textures,detail) {
     }
   };
   m.customProgramCacheKey=()=>finish+(detail?'-canopy':'');
-  return m;
+  return weathered(m);
 }
 
 // Large hoops, drums and globes get more sides than the hundreds of small ones.

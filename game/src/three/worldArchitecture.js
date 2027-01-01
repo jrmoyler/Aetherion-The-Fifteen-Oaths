@@ -12,6 +12,8 @@ import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './arch
 import { createWaterfallMaterial, createPoolWaterMaterial, createLavaMaterial, createFlameMaterial } from './architecture/elements.js';
 import { createCityYard, unload } from './architecture/cityShip.js';
 import { forget } from './lean.js';
+import { weathered } from './weathering.js';
+import { translucent } from './flora/leafLight.js';
 import { emblemPolys } from './architecture/emblems.js';
 
 const KEY_COLORS = {
@@ -176,6 +178,9 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     if(opts.zOffset){mat.polygonOffset=true;mat.polygonOffsetFactor=opts.zOffset;mat.polygonOffsetUnits=opts.zOffsetUnits||-2;}
     if(key.startsWith('cloth.')||oath||key.startsWith('foliage.')||opts.backFaceCulling===false)mat.side=THREE.DoubleSide;
     if (oath || key.startsWith('foliage.')) sway(mat, wind, !!oath);
+    if (key.startsWith('foliage.')) translucent(mat, { through: .8, yellow: .6 });
+    // Floors are swept, and what is let into them is read; everything that stands on them is out in all weathers.
+    else if (!opts.trodden && !opts.mirror && !FLOOR_PLANS.has(id) && !/^(paving|emissive|glass|crystal|ice|liquid|rock)\./.test(key)) weathered(mat, { amount: oath ? .6 : .9 });
     if (!opts.trodden && key !== 'emissive.flame' && key !== 'liquid.fall') foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }

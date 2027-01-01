@@ -3,6 +3,8 @@
 // gets its surface: grain worked out in the shader, or the scanned brick and roof tiles the settlements use.
 import { DoubleSide, FrontSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector2 } from 'three';
 import { grained } from './stuff.js';
+import { translucent } from './flora/leafLight.js';
+import { weathered } from './weathering.js';
 
 // grain: [features per metre, depth in metres, mottling]
 const STUFF = {
@@ -10,9 +12,10 @@ const STUFF = {
   metal: { grain: [9, .0014, .16] }, iron: { grain: [12, .002, .2] }, paper: { grain: [22, .0014, .14] }, water: { grain: [3.2, .03, .2] },
   wood: { grain: [34, .004, .5], fibre: 16, uv: true }, paint: { grain: [30, .0022, .2], fibre: 12, uv: true }, bark: { grain: [15, .02, .75], fibre: 5, uv: true }, cloth: { grain: [46, .0016, .2], fibre: 1.6, uv: true },
 };
+const OUTDOORS = new Set(['stone', 'bone', 'metal', 'iron', 'wood', 'paint', 'bark', 'cloth']);
 /** One stuff on its own, for scenery made in code: vertex colours and UVs in metres, like the districts'. */
 export const stuffOf = (name) => { const [metalness, roughness] = { metal: [.9, .38], iron: [.75, .55], cloth: [0, .92], wood: [0, .8], stone: [0, .9], paper: [0, .85] }[name];
-  return grained(new MeshStandardMaterial({ name, vertexColors: true, metalness, roughness, side: DoubleSide }), STUFF[name]); };
+  return weathered(grained(new MeshStandardMaterial({ name, vertexColors: true, metalness, roughness, side: DoubleSide }), STUFF[name])); };
 const SCANS = { brick: { name: 'castle_brick_01', tile: 2.6, mean: [.26, .2013, .1264] }, tile: { name: 'grey_roof_tiles', tile: 2.2, mean: [.1259, .1133, .0786] } };
 const base = (import.meta.env?.BASE_URL ?? './') + 'districts/surfaces/';
 
@@ -50,8 +53,10 @@ export function finishDistrict(root, { low = false } = {}) {
           .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .06;');
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLeaf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = fract(uv);');
       }; m.customProgramCacheKey = () => 'district-leaves';
-    } else if (SCANS[m.name]) wait.push(scanned(m, SCANS[m.name], low));
-    else if (STUFF[m.name]) grained(m, STUFF[m.name]);
+      // Midrib and side veins stay dark where the blade between them lets the sun through.
+      translucent(m, { through: .9, yellow: .7, veins: 'max(1. - smoothstep(.015, .07, abs(vLeaf.x - .5)), .6 * (1. - smoothstep(.06, .2, abs(fract(vLeaf.y * 6. + abs(vLeaf.x - .5) * 3.) - .5))))' });
+    } else if (SCANS[m.name]) { wait.push(scanned(m, SCANS[m.name], low)); weathered(m); }
+    else if (STUFF[m.name]) { grained(m, STUFF[m.name]); if (OUTDOORS.has(m.name)) weathered(m); }
   });
   return Promise.all(wait);
 }
