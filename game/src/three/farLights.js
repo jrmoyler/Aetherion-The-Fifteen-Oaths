@@ -5,19 +5,20 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Points, ShaderMaterial, Sphere, Vector3 } from 'three';
 
 const VERTEX = /* glsl */`
-  attribute vec3 tint; attribute float seed; uniform float uTime, uTall, uNight, uAir, uNear, uCalm; varying vec4 vGlow;
+  attribute vec3 tint; attribute float seed; uniform float uTime, uTall, uNight, uAir, uNear, uCalm; varying vec4 vGlow; varying float vWide;
   void main() {
     vec4 eye = modelViewMatrix * vec4(position, 1.); float d = length(eye.xyz), air = uAir * .55 * d;
     float flick = 1. - uCalm * (.16 + .16 * sin(uTime * 7.3 + seed * 40.) + .1 * sin(uTime * 17. + seed * 91.));
     vGlow = vec4(tint * flick, uNight * smoothstep(uNear, uNear * 2., d) * exp(-air * air));
     // Brought a step nearer, or the lamp's own glass and the logs of the fire would stand in front of it.
-    eye.xyz *= 1. - min(.3, 1.4 / d); gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * .62 / d, uTall * .0042, uTall * .011) * (.8 + .5 * seed);
+    eye.xyz *= 1. - min(.3, 1.4 / d); gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * .62 / d, uTall * .005, uTall * .012) * (.85 + .45 * seed); vWide = gl_PointSize;
     if (vGlow.a < .02) gl_Position = vec4(2., 2., 2., 1.);
   }`;
 const FRAGMENT = /* glsl */`
-  varying vec4 vGlow;
-  void main() { float d = length((gl_PointCoord - .5) * vec2(1.25, 1.)), a = vGlow.a * smoothstep(.5, .16, d); if (a < .02) discard;
-    gl_FragColor = vec4(mix(vGlow.rgb, vGlow.rgb + .5, smoothstep(.22, 0., d)), a);
+  varying vec4 vGlow; varying float vWide;
+  // The edge is one pixel wide whatever the size: at two or three pixels a soft disc would be nothing but edge.
+  void main() { float d = length(gl_PointCoord - .5), a = vGlow.a * clamp((.5 - d) * vWide + .5, 0., 1.); if (a < .02) discard;
+    gl_FragColor = vec4(vGlow.rgb * (1.3 - .5 * smoothstep(0., .4, d)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;

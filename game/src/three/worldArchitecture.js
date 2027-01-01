@@ -279,7 +279,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     if (!stream) for (const _ of assemble(m,S)) {}
     m.shown = m.built;
     const world=(x,y,z)=>{const [wx,wz]=toWorld(m,x,z);return {x:wx,y:m.Y+y,z:wz};};
-    lightWindows.push(...litWalls(S.solids,world));
+    lightWindows.push(...litWalls(S.houses,world));
     const shrine=S.shrine||{x:0,y:.9,z:31},sp=S.spawn?.local||[0,.16,-12];
     group.sanctuaries.push({oathId:m.id,center:m.oath.center,y:m.Y,shrine:world(shrine.x,shrine.y,shrine.z),spawn:{...world(...sp),ry:m.theta},npcSpots:S.npcs,qa:S.qa});
   }

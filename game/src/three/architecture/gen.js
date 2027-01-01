@@ -70,8 +70,8 @@ export function makeContext(m, dry, env) {
     ramp(x, z, hw, hd, ry, y0, y1) { const [wx, wz] = S.world(x, z); collision.addRamp(wx, wz, hw, hd, yawW(ry), Y + F.oy + y0, Y + F.oy + y1, { tag: 'arch' }); },
   };
   // What already stands on the plaza, in town metres, for plazaLayout.js.
-  S.solids = [];
-  const { box, circle, ramp } = S.col, keep = (x, z, y0, y1, shape) => { const [sx, sz] = F.xz(x, z); if (Math.hypot(sx, sz) < 80) S.solids.push({ x: sx, z: sz, y0: y0 + F.oy, y1: y1 + F.oy, ...shape }); };
+  S.solids = []; S.houses = []; // houses: every body big enough to live in, out to the walls (practical-lights.js lights them from afar)
+  const { box, circle, ramp } = S.col, keep = (x, z, y0, y1, shape) => { const [sx, sz] = F.xz(x, z); if (shape.hw > 1.6 && shape.hd > 1.6 && y1 - y0 > 3) S.houses.push({ x: sx, z: sz, y0: y0 + F.oy, y1: y1 + F.oy, ...shape }); if (Math.hypot(sx, sz) < 80) S.solids.push({ x: sx, z: sz, y0: y0 + F.oy, y1: y1 + F.oy, ...shape }); };
   S.col.box = (x, z, hw, hd, ry, y0, y1, walk) => { keep(x, z, y0, y1, { hw, hd, ry: ry + F.yaw }); box(x, z, hw, hd, ry, y0, y1, walk); };
   S.col.circle = (x, z, r, y0, y1, walk) => { keep(x, z, y0, y1, { r }); circle(x, z, r, y0, y1, walk); };
   S.col.ramp = (x, z, hw, hd, ry, y0, y1) => { keep(x, z, Math.min(y0, y1), Math.max(y0, y1), { hw, hd, ry: ry + F.yaw }); ramp(x, z, hw, hd, ry, y0, y1); };

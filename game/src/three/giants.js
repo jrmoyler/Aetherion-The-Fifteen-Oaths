@@ -211,7 +211,7 @@ export function createGiants(ctx) {
       uniforms.uTime.value += dt; uniforms.uCalm.value = ctx.actors?.orbit?.reducedMotion ? .3 : 1;
       pose(force ? force.t ?? CROSSING / 2 : t, force ? 1 : show, eye);
       const fog = ctx.scene.fog?.color; if (fog) { uniforms.uAir.value.copy(fog); uniforms.uBody.value.copy(fog).multiplyScalar(.3).lerp(deep, .35); }
-      uniforms.uRim.value.copy(pale).multiplyScalar(.2 + .32 * (1 - night)); uniforms.uLight.value.copy(light).normalize();
+      uniforms.uRim.value.copy(pale).multiplyScalar(.36 + .2 * (1 - night)); uniforms.uLight.value.copy(light).normalize();
     },
     dispose() { group.removeFromParent(); for (const g of Object.values(bodies)) g.dispose(); solid.dispose(); shade.dispose(); },
   };

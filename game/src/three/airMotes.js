@@ -10,6 +10,7 @@ export const DUST = Object.freeze({
   forest: [1, '#ffeec2'], marsh: [.9, '#f2f5b8'], industrial: [1, '#ffd9ae'], canyon: [.85, '#ffe0bd'], badlands: [.85, '#ffdcc0'], plateau: [.8, '#ffe6b8'], volcanic: [.8, '#ffc9a0'],
   crimson: [.75, '#ffd2c4'], terraces: [.75, '#ffe6da'], meadow: [.75, '#fff2cc'], coast: [.5, '#ffeed8'], cliffs: [.5, '#fff4de'], highland: [.5, '#f6eaff'], alpine: [.45, '#f4f6ff'], glacial: [.6, '#eef7ff'],
 });
+const WHITE = new Color(1, 1, 1);
 /** Rain washes the air clean, and there is nothing to light without a sun. */
 export const dustShown = (biome, daylight, wet) => (DUST[biome]?.[0] ?? .7) * Math.max(0, Math.min(1, daylight * 1.6 - .3)) * Math.max(0, 1 - wet * 1.6);
 
@@ -22,7 +23,7 @@ const VERTEX = /* glsl */`
   #else
     uniform highp sampler2D uShade; float lit(vec3 p) { return step(p.z, textureLod(uShade, p.xy, 0.).r); }
   #endif
-  varying float vShow;
+  varying float vShow, vWide;
   float sunAt(vec3 w) { vec4 p = uSunMatrix * vec4(w, 1.); vec3 q = p.xyz / p.w; vec2 d = abs(q.xy - .5); return max(d.x, d.y) > .49 || q.z > 1. ? 1. : lit(q); }
   void main() {
     const vec3 box = vec3(${BOX.map((v) => v.toFixed(1)).join(', ')});
@@ -33,14 +34,14 @@ const VERTEX = /* glsl */`
     vec4 eye = viewMatrix * vec4(w, 1.); float away = -eye.z;
     float here = sunAt(w), round = (sunAt(w + vec3(1.7, .6, 0.)) + sunAt(w + vec3(-1.2, .9, 1.3)) + sunAt(w + vec3(-.3, 1.8, -1.9)) + sunAt(w + vec3(2.6, -.4, 2.2))) * .25;
     // Dust throws light forward: it gleams between the eye and the sun, and is hardly there the other way.
-    float toward = .5 + .5 * dot(normalize(w - uEye), uToSun), glint = .6 + .4 * sin(t * (.5 + seed.z * 1.1) + a * 7.);
-    vShow = here * (.16 + .84 * smoothstep(.02, .6, 1. - round)) * (.34 + .66 * toward * toward) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .3, length(w - uEye));
-    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.01 + .009 * seed.y) / max(away, .5), 1.6, 6.);
+    float toward = .5 + .5 * dot(normalize(w - uEye), uToSun), glint = .7 + .3 * sin(t * (.5 + seed.z * 1.1) + a * 7.);
+    vShow = here * (.16 + .84 * smoothstep(.02, .4, 1. - round)) * (.5 + .5 * toward * toward) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .3, length(w - uEye));
+    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.01 + .009 * seed.y) / max(away, .5), 1.6, 6.); vWide = gl_PointSize;
     if (vShow < .01) gl_Position = vec4(2., 2., 2., 1.);
   }`;
 const FRAGMENT = /* glsl */`
-  uniform vec3 uTint; uniform float uShow; varying float vShow;
-  void main() { float d = length(gl_PointCoord - .5), a = vShow * uShow * smoothstep(.5, .2, d); if (a < .01) discard; gl_FragColor = vec4(uTint, a);
+  uniform vec3 uTint; uniform float uShow; varying float vShow, vWide;
+  void main() { float d = length(gl_PointCoord - .5), a = vShow * uShow * clamp((.5 - d) * vWide * .7 + .4, 0., 1.); if (a < .01) discard; gl_FragColor = vec4(uTint, a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -68,7 +69,7 @@ export function createAirMotes(ctx) {
       uniforms.uToSun.value.copy(direction).normalize(); uniforms.uEye.value.copy(ctx.camera.position);
       uniforms.uWind.value.set(wind?.x ?? 0, wind?.z ?? 0).multiplyScalar(.25); uniforms.uTime.value += ctx.actors?.orbit?.reducedMotion ? dt * .25 : dt; uniforms.uTall.value = ctx.postprocessing?.field?.y ?? 720;
       // As bright as sunlit dust, and no brighter: well under the bloom threshold.
-      uniforms.uTint.value.copy(tint).multiply(sun.color).multiplyScalar(1.15); uniforms.uShow.value = Math.min(.95, show * 1.1);
+      uniforms.uTint.value.copy(sun.color).lerp(WHITE, .5).multiply(tint).multiplyScalar(1.5); uniforms.uShow.value = Math.min(.95, show * 1.1);
     },
     dispose() { points.removeFromParent(); geometry.dispose(); material.dispose(); },
   };

@@ -10,10 +10,10 @@ export const burning = (color) => { tone.set(color); return Math.max(0, Math.min
 
 /**
  * Where a town's windows are, for an eye too far off to see a window: some on every side of a house, under the eaves of the
- * bodies the plan keeps (`solids`, in the town's own metres). `world` turns them into places.
+ * bodies the plan keeps (`solids`: S.houses, in the town's own metres). `world` turns them into places.
  */
 export function litWalls(solids, world, most = 110) {
-  const houses = solids.filter((s) => s.hw > 1.6 && s.hd > 1.6 && s.hw < 16 && s.hd < 16 && s.y1 - s.y0 > 4 && s.y1 - s.y0 < 26), step = Math.max(1, houses.length * 3 / most), out = [];
+  const houses = solids.filter((s) => s.hw > 1.6 && s.hd > 1.6 && s.hw < 16 && s.hd < 16 && s.y1 - s.y0 > 3 && s.y1 - s.y0 < 26), step = Math.max(1, houses.length * 3 / most), out = [];
   for (let i = 0; i < houses.length; i += step) {
     const s = houses[i | 0], c = Math.cos(s.ry ?? 0), d = Math.sin(s.ry ?? 0);
     for (let face = 0; face < 4; face++) {
