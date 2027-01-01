@@ -10,6 +10,7 @@ import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
 import { difficultyMul } from './records.js';
 import { blast, sweep, fan, forceOf } from './property.js'; // what else the blow covers
+import { knock } from './combat-knock.js'; // a blow moves what it hits
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
@@ -318,20 +319,21 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (vow) identityLanded(S, src, dst, vow, amount);
   if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status
+  let gale = 0;
   if (element && !opts.dot && !opts.noStatus) {
     const es = ELEMENT_STATUS[element];
     if (es && es[2] > 0 && S.rng() < es[1] * (opts.statusMul ?? 1)) {
       const [id, , dur, mag] = es;
       const kind = STATUSES[id].kind;
       if (id === 'stagger' && src) { // knockback
-        const dx = dst.x - src.x, dz = dst.z - src.z, d = Math.hypot(dx, dz) || 1;
-        if (dst.k === 'm' && dst.role !== 'boss') S.pushEnt(dst, (dx / d) * mag, (dz / d) * mag);
+        gale = mag;
         applyStatus(S, dst, id, dur, 1, src);
       } else if (kind === 'dot') applyStatus(S, dst, id, dur, mag, src, Math.max(1, Math.round(amount * mag)));
       else applyStatus(S, dst, id, dur, mag, src);
       if (id === 'slow' && element === 'time' && src?.cds) { for (let i = 1; i < src.cds.length; i++) src.cds[i] = Math.max(S.t, src.cds[i] - 500); src.youDirty = true; }
     }
   }
+  if (src?.alive && dst.k === 'm' && !opts.dot && (!opts.followup || abilityId === 'finisher')) knock(S, src, dst, amount, gale);
   return amount;
 }
 

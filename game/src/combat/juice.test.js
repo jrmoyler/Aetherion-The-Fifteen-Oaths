@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { Group, Vector3 } from 'three';
 import {
   ComboTracker, COMBO_WINDOW_MS, comboTier, hitSeverity, hitStopMs, cameraFor, floaterStyle, popScale, arcOffset, lowHpPulse,
+  STRIKE_TIERS, blastFor, contactPoint, strikeTier, weightOf,
 } from './juice-logic.js';
 import { startReaction, applyReaction, reactionCurve, deathProgress } from '../three/juice-react.js';
 import { warningPhase } from './strike-warning.js';
 import { createJuice } from './juice.js';
+import { createJuiceBursts, SPRAY_LIFE } from '../three/juice-death.js';
 
 test('combo counts consecutive hits inside the 2.5 s window and resets after a gap', () => {
   const c = new ComboTracker();
@@ -18,16 +20,16 @@ test('combo counts consecutive hits inside the 2.5 s window and resets after a g
   assert.equal(comboTier(1), null); assert.equal(comboTier(5).name, 'fierce'); assert.equal(comboTier(45).name, 'oathbound');
 });
 
-test('hit-stop: light hits never freeze, heavy / crit hits stay within 40–90 ms, kills take 90', () => {
+test('hit-stop: light hits never freeze, heavy / crit hits stay within 50–100 ms, kills take 120', () => {
   assert.equal(hitStopMs({ dmg: 5, mhp: 400 }), 0);
   assert.equal(hitStopMs({ dmg: 300, mhp: 400, dot: true }), 0);
   assert.equal(hitStopMs({ dmg: 0, mhp: 400, crit: true }), 0);
   const crit = hitStopMs({ dmg: 10, mhp: 400, crit: true });
-  assert.ok(crit >= 40 && crit <= 90, `crit ${crit}`);
+  assert.ok(crit >= 50 && crit <= 100, `crit ${crit}`);
   const heavy = hitStopMs({ dmg: 150, mhp: 400 });
-  assert.ok(heavy >= 40 && heavy <= 90, `heavy ${heavy}`);
+  assert.ok(heavy >= 50 && heavy <= 100, `heavy ${heavy}`);
   assert.ok(hitStopMs({ dmg: 400, mhp: 400, crit: true }) >= heavy);
-  assert.equal(hitStopMs({ dmg: 1, mhp: 400, kill: true }), 90);
+  assert.equal(hitStopMs({ dmg: 1, mhp: 400, kill: true }), 120);
   assert.ok(hitSeverity({ dmg: 400, mhp: 100 }) <= 1);
 });
 
@@ -129,4 +131,71 @@ test('juice emits hit / combo / kill / hitstop events for the local player only'
   assert.deepEqual(kill, { id: 'wolf', x: 3, y: 0, z: 0, element: 'fire', boss: false });
   assert.ok(emitted.some(([t, p]) => t === 'combat:floater' && p.kind === 'kill'));
   juice.dispose();
+});
+
+test('the camera rests within half a second, answers the size of the blow, and ignores scratches and burns', () => {
+  for (const taken of [true, false]) for (const dmg of [1, 20, 90, 500]) for (const crit of [true, false]) for (const tier of Object.values(STRIKE_TIERS)) assert.ok(cameraFor({ dmg, mhp: 200, crit, taken, tier }).duration <= 0.45);
+  assert.equal(cameraFor({ dmg: 5, mhp: 400 }).shake, 0); assert.equal(cameraFor({ dmg: 2, mhp: 400, taken: true }).shake, 0);
+  assert.deepEqual(cameraFor({ dmg: 90, mhp: 200, taken: true, dot: true }), { shake: 0, duration: 0, kick: 0, fov: 0, push: 0 });
+  const push = (tier) => cameraFor({ dmg: 20, mhp: 200, tier }).push;
+  assert.equal(push(STRIKE_TIERS.light), 0.1); assert.equal(push(STRIKE_TIERS.heavy), 0.2); assert.ok(push(STRIKE_TIERS.finisher) > 0.2);
+  const small = blastFor(3, 2), big = blastFor(12, 2), off = blastFor(12, 20);
+  assert.ok(big.shake > small.shake && small.shake > 0 && off.shake < big.shake / 3 && blastFor(12, 40).shake === 0 && big.duration <= 0.45);
+});
+
+test('a blow weighs what its swing says, and more when it takes more', () => {
+  assert.equal(weightOf({ severity: 0.1 }).id, 'light'); assert.equal(weightOf({ severity: 0.1, crit: true }).id, 'heavy'); assert.equal(weightOf({ severity: 0.9 }).id, 'finisher');
+  assert.equal(weightOf({ severity: 0.1, tier: strikeTier('attack_4') }).id, 'finisher');
+  const src = { position: new Vector3(0, 0, 0), headY: 1.9 }, dst = { position: new Vector3(0, 0, 4), headY: 3, radius: 1 };
+  const at = contactPoint(src, dst); assert.ok(at.z > 2.9 && at.z < 3.3 && at.x === 0 && at.dz === 1 && at.y > 1 && at.y < 1.6, JSON.stringify(at));
+});
+
+/** Two bodies, a clock in hand and everything the juice says. */
+function pair() {
+  const real = performance.now; let t = 1000; performance.now = () => t;
+  const said = [], bus = { emit: (type, p) => said.push({ type, p }), on: () => () => {} };
+  const me = { id: 'me', isSelf: true, kind: 'player', position: new Vector3(0, 0, 0), headY: 1.9, strikeContact: 0.16, lastMove: 'attack_1' };
+  const wolf = { id: 'w', kind: 'mob', role: 'common', mhp: 200, headY: 1.2, radius: 0.5, position: new Vector3(0, 0, 2) }, actors = new Map([['me', me], ['w', wolf]]);
+  const juice = createJuice({ bus, scene: new Group(), quality: { name: 'high' }, net: { selfId: 'me', entities: new Map() }, actors: { player: me } }, { isSelf: (id) => id === 'me', actorOf: (id) => actors.get(id), elementOfActor: () => 'fire' });
+  return { juice, me, wolf, said, of: (type) => said.filter((e) => e.type === type).map((e) => e.p), go: (ms) => { t += ms; juice.update(ms / 1000); }, done: () => { performance.now = real; juice.dispose(); } };
+}
+
+test('a blow speaks once, at the near side of the victim, and only a heavy one softens the lens', () => {
+  const s = pair();
+  try {
+    s.juice.onHit({ src: 'me', dst: 'w', amount: 20, ability: 'basic/swords' }, s.wolf);
+    const [hit] = s.of('hit:landed'); assert.equal(s.of('hit:landed').length, 1); assert.equal(hit.tier, 'light'); assert.ok(!hit.big && hit.dz === 1 && hit.z > 1.4 && hit.z < 1.7 && hit.y > 0.3 && hit.y < 1);
+    assert.equal(s.of('lens:focus').length, 0); assert.equal(s.of('camera:shake').length, 0); assert.deepEqual([s.of('camera:kick')[0].dz, s.of('camera:kick')[0].push], [1, 0.1]);
+    const light = s.juice.bursts().active; assert.ok(light >= 8 && light <= 15, `${light}`);
+    s.go(300); s.go(600); s.me.lastMove = 'attack_4'; s.juice.onHit({ src: 'me', dst: 'w', amount: 20, ability: 'basic/swords' }, s.wolf);
+    assert.equal(s.of('hit:landed')[1].big, true); assert.ok(s.of('lens:focus')[0].strength > 0.8); assert.ok(s.juice.bursts().active > 25 && s.juice.bursts().active <= 40);
+    s.juice.onHit({ src: 'me', dst: 'w', amount: 20, dot: true }, s.wolf); assert.equal(s.of('hit:landed').length, 2, 'a burn lands no blow');
+  } finally { s.done(); }
+});
+
+test('a struck body waits out the freeze where it stood, then catches up without a jump', () => {
+  const s = pair();
+  try {
+    s.me.lastMove = 'attack_4'; s.juice.onHit({ src: 'me', dst: 'w', amount: 40, ability: 'basic/swords' }, s.wolf);
+    const ms = s.of('juice:hitstop')[0].ms; assert.ok(ms >= 100 && ms <= 120);
+    let last = 2, t = 0, world = 2; const seen = [];
+    for (; t < 400; t += 16) { world = Math.min(3, 2 + t / 200); s.wolf.position.z = world; s.juice.place(s.wolf, 0.016); seen.push(s.wolf.position.z); if (t < ms) assert.equal(s.wolf.position.z, 2); assert.ok(s.wolf.position.z - last < 0.2 && s.wolf.position.z >= last); last = s.wolf.position.z; s.go(16); }
+    assert.equal(last, 3);
+    assert.equal(s.juice.animScale(s.wolf), 1);
+  } finally { s.done(); }
+});
+
+test('a flurry never holds a body still for good', () => {
+  const s = pair();
+  try { let frozen = 0; for (let t = 0; t < 2000; t += 20) { if (t % 100 === 0) s.juice.onHit({ src: 'me', dst: 'w', amount: 10, ability: 'basic/swords' }, s.wolf); if (s.juice.animScale(s.wolf) < 1) frozen += 20; s.go(20); } assert.ok(frozen > 200 && frozen < 1100, `${frozen} ms of 2000`); } finally { s.done(); }
+});
+
+test('slivers are solid and lit, wait out the freeze, and are gone within 0.4 s', () => {
+  const scene = new Group(), b = createJuiceBursts(scene, 'high'), m = b.mesh.material;
+  assert.ok(m.isMeshStandardMaterial && !m.transparent && scene.children.length === 1);
+  b.spray(0, 1, 0, 0, 1, '#ff9a4a', '#b9ab95', 34, 2, 0.11); b.update(0.016); const z = () => { let most = 0; for (let i = 0; i < b.mesh.count; i++) most = Math.max(most, b.mesh.instanceMatrix.array[i * 16 + 14]); return most; };
+  for (let t = 0.016; t < 0.1; t += 0.016) b.update(0.016); const held = z(); for (let i = 0; i < 6; i++) b.update(0.016);
+  assert.ok(held < 0.1 && z() > 0.25, `${held} then ${z()}`);
+  for (let t = 0.2; t < SPRAY_LIFE; t += 0.016) b.update(0.016); b.update(0.016); b.update(0.016); assert.equal(b.active, 0); assert.equal(b.mesh.visible, false);
+  const low = createJuiceBursts(scene, 'low'); assert.equal(low.spray(0, 1, 0, 0, 1, '#fff', null, 34, 2), 17); b.dispose(); low.dispose();
 });

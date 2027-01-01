@@ -143,5 +143,5 @@ test('a chain grows: each tier stops, kicks, sparks and numbers more than the on
   const row = t => [hitStopMs({ dmg: 20, mhp: 200, feel, tier: t }), cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).kick, cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).shake, t.sparks, floaterStyle({ amount: 20, mhp: 200, own: true, weight: t.number }).scale];
   const rows = tiers.map(row);
   for (let i = 0; i < 5; i++) assert.ok(rows[0][i] < rows[1][i] && rows[1][i] < rows[2][i], `channel ${i}: ${rows.map(r => r[i])}`);
-  assert.deepEqual(rows.map(r => r[0]), [50, 68, 88]); assert.ok(rows[2][0] <= 90, 'a finisher never outlasts a kill');
+  assert.deepEqual(rows.map(r => r[0]), [50, 80, 110]); assert.ok(rows[2][0] <= 120, 'a finisher never outlasts a kill');
 });

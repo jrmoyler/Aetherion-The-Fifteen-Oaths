@@ -12,6 +12,7 @@ import { clamp, wrapAngle, q2 } from './util.js';
 import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
 import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, phaseFloor, finaleScript, popImage } from './bosses.js';
 import { clearPoise } from './prowess.js';
+import { slideKnock } from './combat-knock.js';
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
@@ -152,7 +153,7 @@ function calm(S, m) {
   if (m.casting && !m.casting.done) cancelCast(S, m, 'reset'); else { m.castSeq++; m.casting = null; m.dash = null; }
   if (m.script) bossReset(S, m);
   if (m.poise) clearPoise(S, m);
-  m.lastMove = null; m.used = null;
+  m.lastMove = null; m.used = null; m.knock = null;
   m.cds = {}; m.gcd = 0; m.strikeUntil = 0; m.counterOpening = null;
   m.fl = null; m.fallen = false; m.altGoal = m.fight.hover ?? 0;
   m.sub = false; m.frenzy = false; m.speed = m.speed0; m.vent = 0; m.ventUntil = 0; m.wardAt = 0; m.dmgMul = 1;
@@ -417,6 +418,7 @@ export function thinkMob(S, m, dt) {
   }
   if (m.own) return thinkPet(S, m, dt);
   if (m.inert) return thinkProp(S, m);
+  if (m.knock) slideKnock(S, m, dt);
   if (m.wild && m.wild(S, m, dt)) return; // game animals (wilds.js) graze and flee; a provoked one fights with the AI below
   if (m.state === 'idle') {
     if (S.t >= m.awakeCheck) {

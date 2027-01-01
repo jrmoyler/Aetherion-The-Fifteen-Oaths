@@ -633,7 +633,7 @@ function createActors(ctx) {
       });
     }
     for (const a of entities.values()) {
-      if (!a.local) a.interpolate(rt, dt);
+      if (!a.local) { a.interpolate(rt, dt); ctx.juice?.place?.(a, dt); } // a struck body waits out the hit stop before it is moved
       a.animHold += dt;
       if (!a.alive) a.deadT += dt;
       if (a.castUntil && animationNow >= a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
