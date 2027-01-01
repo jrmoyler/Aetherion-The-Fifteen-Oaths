@@ -45,6 +45,12 @@ export function startLunge(actor, dist, contact, dur) {
   actor._lunge = { t: 0, dist, contact, dur };
 }
 
+/** Where a held body shivers, in metres along the blow, `j.t` s into the freeze. Dies away before the freeze ends, and ends on nothing. */
+export function joltAt(j) {
+  if (!j || j.t >= j.dur) return 0;
+  return Math.sin(j.t * 90) * j.amp * Math.min(1, (1 - j.t / j.dur) * 3);
+}
+
 /**
  * Per-frame: apply lean/squash and death sink to `actor.body`. `scale` is the hit-stop animation rate.
  * Returns the fade multiplier the caller should apply (1 = untouched).
@@ -60,8 +66,11 @@ export function applyReaction(actor, dt, scale = 1, calm = false) {
   if (L && !lunging) actor._lunge = null;
   let form = actor._form;
   if (form && ((form.t += dt * scale) >= form.dur || actor.alive === false || calm)) form = actor._form = null;
+  // The shiver keeps real time: everything else about the body is what the freeze holds.
+  const j = actor._jolt; let jolt = 0;
+  if (j && j.t < j.dur) { j.t += dt; jolt = calm ? 0 : joltAt(j) / (actor.root?.scale?.x || 1); }
   const base = body._jx;
-  if (!reacting && !sinking && !lunging && !form) {
+  if (!jolt && !reacting && !sinking && !lunging && !form) {
     if (base?.touched) restore(body);
     return 1;
   }
@@ -84,6 +93,8 @@ export function applyReaction(actor, dt, scale = 1, calm = false) {
     if (!reacting) { lx = r.dx * c - r.dz * s; lz = r.dx * s + r.dz * c; }
     lean += tl;
   }
+  let jx = 0, jz = 0;
+  if (jolt) { const ry = actor.root?.rotation?.y ?? 0, c = Math.cos(ry), s = Math.sin(ry); jx = (j.dx * c - j.dz * s) * jolt; jz = (j.dx * s + j.dz * c) * jolt; }
   let fwd = 0;
   if (lunging) {
     L.t += dt * scale;
@@ -95,8 +106,8 @@ export function applyReaction(actor, dt, scale = 1, calm = false) {
   body.root.rotation.y = b.ry + (F ? F.yaw * (form.kind === 'whirl' ? 1 : g) : 0);
   body.root.rotation.z = b.rz - lx * lean + (F ? F.roll * g : 0);
   body.root.scale.set(b.sx * (1 + squash * 0.5), b.sy * (1 - squash), b.sz * (1 + squash * 0.5));
-  body.root.position.x = b.px + lx * shove + (F ? F.side * g : 0);
-  body.root.position.z = b.pz + lz * shove + fwd + (F ? F.fwd * g : 0);
+  body.root.position.x = b.px + jx + lx * shove + (F ? F.side * g : 0);
+  body.root.position.z = b.pz + jz + lz * shove + fwd + (F ? F.fwd * g : 0);
   body.root.position.y = b.py - sink * sink * h * 0.55 + (F ? F.up * g : 0);
   if (sink > 0) { b.faded = true; return 1 - sink; }
   return 1;
