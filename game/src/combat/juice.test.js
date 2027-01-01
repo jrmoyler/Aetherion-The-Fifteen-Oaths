@@ -6,7 +6,7 @@ import {
   STRIKE_TIERS, blastFor, contactPoint, strikeTier, weightOf,
 } from './juice-logic.js';
 import { startReaction, applyReaction, reactionCurve, deathProgress } from '../three/juice-react.js';
-import { warningPhase } from './strike-warning.js';
+import { createStrikeWarnings, warningPhase } from './strike-warning.js';
 import { createJuice } from './juice.js';
 import { createJuiceBursts, SPRAY_LIFE } from '../three/juice-death.js';
 
@@ -198,4 +198,14 @@ test('slivers are solid and lit, wait out the freeze, and are gone within 0.4 s'
   assert.ok(held < 0.12 && z() > 0.25, `${held} then ${z()}`);
   for (let t = 0.2; t < SPRAY_LIFE; t += 0.016) b.update(0.016); b.update(0.016); b.update(0.016); assert.equal(b.active, 0); assert.equal(b.mesh.visible, false);
   const low = createJuiceBursts(scene, 'low'); assert.equal(low.spray(0, 1, 0, 0, 1, '#fff', null, 34, 2), 19); b.dispose(); low.dispose();
+});
+
+test('a slam that comes down craters the ground, pushes the camera away from it and is told to everyone; far off it is nothing', async () => {
+  const handlers = {}, said = [], boss = { kind: 'mob', creature: { archetype: 'boar', oath: 'oath-02' }, position: { x: 0, y: 0, z: 0 }, root: { rotation: { y: 0 } } }, me = { id: 'me', alive: true, position: { x: 0, y: 0, z: 9 } };
+  const warnings = createStrikeWarnings({ scene: new Group(), bus: { on: (n, fn) => { handlers[n] = fn; return () => {}; }, emit: (type, p) => said.push({ type, p }) }, vfx: {}, actors: { get: () => boss, player: me } }, () => 0);
+  await new Promise((r) => setTimeout(r, 30));
+  const fall = (move) => { said.length = 0; handlers['net:ev']({ type: 'cast', src: 'b', move, wind: .9, dir: { x: 0, z: 1 }, aim: { x: 0, y: 0, z: 4 }, radius: 5 }); warnings.update(.95); return Object.fromEntries(said.map((e) => [e.type, e.p])); };
+  const near = fall('slam'); assert.equal(near['ground:stamp'].kind, 'crater'); assert.ok(near['hit:landed'].big); assert.ok(near['camera:kick'].dz > 0.9 && near['camera:kick'].push > 0); assert.ok(near['camera:shake'].duration <= 0.45 && near['lens:focus'].strength > 0);
+  assert.equal(fall('nova')['ground:stamp'], undefined, 'a nova breaks no ground');
+  me.position.z = 60; assert.deepEqual(Object.keys(fall('slam')), []); warnings.dispose();
 });
