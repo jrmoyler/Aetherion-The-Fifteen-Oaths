@@ -9,7 +9,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { HitFlashes, StatusVisuals } from './feedback.js';
 import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
-import { ActionBuffer, ContactGate, reconcileCooldown } from './timing.js';
+import { ActionBuffer, PRESS_BUFFER_MS, ContactGate, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
 import { SHOT, basicFor, strikeClips } from '@shared/signatures.js';
@@ -39,7 +39,7 @@ export async function init(ctx) {
   const recentFxBySrc = new Map(); // src -> t (a cast effect already showed an impact)
   const lastImpactAt = new Map(); // dst -> t
   let toastAt = -Infinity;
-  const actionBuffer = new ActionBuffer(250);
+  const actionBuffer = new ActionBuffer(PRESS_BUFFER_MS);
   let release = null, nextHeldScan = 0, stepIn = null;
   let pruneAt = 0;
   const cancelRelease = () => { release = null; };
@@ -303,7 +303,7 @@ export async function init(ctx) {
     if (slot === 0 && ctx.prowess?.tryFinish?.()) return true; // an attack press on a broken foe finishes it
     const now = nowMs(), remaining = readyAt(slot) - now;
     if (remaining > 0 && remaining <= actionBuffer.windowMs && player()?.alive !== false) {
-      actionBuffer.push(slot, now); return false;
+      actionBuffer.push(slot, now, remaining); return false;
     }
     actionBuffer.clear();
     return cast(slot);

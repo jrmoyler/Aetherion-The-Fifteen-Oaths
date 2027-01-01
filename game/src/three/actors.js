@@ -20,6 +20,7 @@ import { PlayerController, TUNING } from '../actors/controller.js';
 import { strikeTier } from '../combat/juice-logic.js';
 import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
+import { flex, unflex } from './squash.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { strikeClips } from '@shared/signatures.js';
@@ -478,6 +479,7 @@ function createActors(ctx) {
           const k = Math.min(1, 0.25 + share * 2.2 + own + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
           startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
           boneFlinch(a, src, k);
+          if (e.kb && a.kind !== 'mob') { const c = Math.cos(a.root.rotation.y), n = Math.sin(a.root.rotation.y); a.body?.animator?.shoved?.(e.kb.x * c - e.kb.z * n, e.kb.x * n + e.kb.z * c); }
         }
         break;
       }
@@ -659,7 +661,7 @@ function createActors(ctx) {
       if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
-      a.brace?.before(); a.body.animator.update(dt * hs); a.brace?.after(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator); // folk: a host ducks and turns to trouble where they stand
+      unflex(a); a.brace?.before(); a.body.animator.update(dt * hs); a.brace?.after(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator); // folk: a host ducks and turns to trouble where they stand
       const detailed = a.rank < detailLimit;
       a.body.updateCoat?.(d, detailed);
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
@@ -667,6 +669,7 @@ function createActors(ctx) {
       if (d < 45) {
         const m = applyReaction(a, dt, hs, orbit.reducedMotion);
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
+        flex(a, dt, orbit.reducedMotion);
       }
       a.contactShadow.update(shadowGround, shadowWater, now, a.fade);
     }
@@ -674,10 +677,10 @@ function createActors(ctx) {
     pending.length = 0;
     if (player?.body) {
       const hs = ctx.juice?.animScale?.(player) ?? 1;
-      player.body.animator.interval = 0; feedGraph(player, true);
+      player.body.animator.interval = 0; feedGraph(player, true); unflex(player);
       player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
-      applyReaction(player, dt, hs, orbit.reducedMotion);
+      applyReaction(player, dt, hs, orbit.reducedMotion); flex(player, dt, orbit.reducedMotion, controller);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;
