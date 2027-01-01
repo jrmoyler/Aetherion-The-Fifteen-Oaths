@@ -41,8 +41,9 @@ const HEAD = `
 /**
  * Adds surface-state shading to a MeshStandardMaterial whose fragment shader has a world-position varying.
  * `flat` is a GLSL float expression that is 1 on walkable faces and 0 on walls (snow and puddles do not climb walls).
+ * `trodden` is 1 where dirt and moss gather; a laid floor (architecture/floors.js) has its own and passes 0.
  */
-export function applySurfaceShading(shader, worldVarying, flat = '1.') {
+export function applySurfaceShading(shader, worldVarying, flat = '1.', trodden = flat) {
   Object.assign(shader.uniforms, surfaceUniforms);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${HEAD}`)
@@ -53,7 +54,7 @@ export function applySurfaceShading(shader, worldVarying, flat = '1.') {
       float surfFrost=smoothstep(.1,.55,surf.g+surfGrain*.2);
       float surfChar=smoothstep(.06,.5,surf.b+surfGrain*.12);
       // Nobody sweeps the whole town: trodden earth in the low places, old stains, and moss where the air is damp.
-      float surfFloor=(${flat}),surfSoil=0.,surfMoss=0.; vec2 surfLean=vec2(0.);
+      float surfFloor=(${trodden}),surfSoil=0.,surfMoss=0.; vec2 surfLean=vec2(0.);
       if(surfFloor>0.){
         vec2 sp=${worldVarying}.xz; float broad=surfNoise(sp*.23+3.),mid=surfNoise(sp*1.3+9.),fine=surfNoise(sp*9.),dark=1.-smoothstep(.05,.3,dot(diffuseColor.rgb,vec3(.3,.6,.1)));
         surfSoil=smoothstep(.46,.86,broad*.62+mid*.3+fine*.13+dark*.12); surfMoss=smoothstep(.55,.8,surfNoise(sp*.41+21.)*.7+fine*.2+dark*.2)*smoothstep(.42,.72,uSurfaceDamp)*(1.-surfSoil*.6);
@@ -64,7 +65,7 @@ export function applySurfaceShading(shader, worldVarying, flat = '1.') {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.04,.037),surfChar*.86);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),surfFrost*.82);
       // Snow on the paving takes feet like any other snow.
-      if(surfFloor>0.&&surf.g>.3){ vec4 tread=printAt(${worldVarying}.xz)*surfFrost; diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.68,.84),smoothstep(0.,-.05,tread.x)); surfLean=-tread.yz; }`)
+      if(surf.g>.3){ vec4 tread=printAt(${worldVarying}.xz)*surfFrost; diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.68,.84),smoothstep(0.,-.05,tread.x)); surfLean=-tread.yz; }`)
     .replace('#include <lights_physical_fragment>', `normal=normalize(normal+mat3(viewMatrix)*vec3(surfLean.x,0.,surfLean.y)*.8);
       #include <lights_physical_fragment>`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

@@ -83,7 +83,7 @@ export function createGroundMarks(ctx, { paint = null, sample = null } = {}) {
     const size = e.size ?? (e.kind === 'crater' ? 1.2 : .3); if (e.kind !== 'crater') { press(e.x, e.z, e.yaw ?? 0, e.side ?? 1, e.kind, size, 1); return; }
     const ground = look(e.x, e.z), give = YIELD[ground.kind]; if (!give.depth) return;
     // Hard earth breaks less deep than snow or sand, and a wide hole is a deep one.
-    field.stamp({ x: e.x, z: e.z, yaw: e.yaw ?? 0, kind: 'crater', size, rim: .55, depth: Math.min(.15, (e.depth ?? .05 + size * .035) * (.55 + give.loose * .45)) }); counts.prints++;
+    field.stamp({ x: e.x, z: e.z, yaw: e.yaw ?? 0, kind: 'crater', size, rim: .7, depth: Math.min(.15, (e.depth ?? .07 + size * .07) * (.55 + give.loose * .45)) }); counts.prints++;
     for (let k = 0; k < 4; k++) clods.kick(e.x, height(e.x, e.z), e.z, (e.yaw ?? 0) + k * 1.571, 9, ground, give.loose, { weight: 1 + size, calm: calm(), spread: .8 });
   });
   on('player:land', (e) => {

@@ -49,6 +49,11 @@ export async function shot({ oath, at, eye, look, hour = 17.2, fov = 50, weather
   for (const s of stamps) ctx.bus.emit('ground:stamp', { ...s, x: o[0] + s.x, z: o[1] + s.z });
   for (let i = 0; i < 40 && marks.field.jobs.length; i++) marks.update(.004); if (mid) marks.update(mid); for (let t = 0; t < age; t += .5) marks.update(.5);
   const r = ctx.renderer; ctx.scene.updateMatrixWorld(); r.info.autoReset = false; r.info.reset(); const t = performance.now(); ctx.postprocessing.render(.016, {}); r.getContext().finish();
-  return { px: r.domElement.toDataURL('image/png').split(',')[1], ms: Math.round(performance.now() - t), calls: r.info.render.calls, kinds, stats: marks.stats(), sun: VUdir() };
+  return { px: r.domElement.toDataURL('image/png').split(',')[1], ms: Math.round(performance.now() - t), calls: r.info.render.calls, kinds, stats: marks.stats(), sun: VUdir(), samplers: samplers(r) };
+}
+/** Texture units each ground program asks for; the limit is the device's (16 on the weakest). */
+function samplers(r) {
+  const gl = r.getContext(), out = {}; for (const p of r.info.programs) { let n = 0; for (let i = gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(p.program, i); if ([0x8B5E, 0x8B60, 0x8DC1, 0x8B62, 0x8DC4, 0x8B5F].includes(u.type)) n += u.size; } if (n > 7 || /ground/.test(p.name)) out[p.name || p.id] = n; }
+  return { ...out, max: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) };
 }
 const VUdir = () => tile.material.userData.groundUniforms.uSunWorld.value.toArray().map((v) => +v.toFixed(2));

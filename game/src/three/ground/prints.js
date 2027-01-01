@@ -25,8 +25,8 @@ let weight = 1; // how deep this part of the outline goes
 const OUTLINE = {
   // A boot: the ball broad and turned in, a waist that barely touches, the heel dug deepest.
   foot(u, v, s) {
-    const ball = oval(u, v, .025 * s, .17 * s, .185 * s, .34 * s), heel = oval(u, v, 0, -.345 * s, .14 * s, .165 * s), waist = capsule(u, v, .02 * s, -.05 * s, 0, -.3 * s, .085 * s);
-    weight = heel > ball ? 1.1 : .8 + .28 * ease(.1, .45, v / s); if (waist > ball && waist > heel) { weight = .5; return waist; } return Math.max(ball, heel);
+    const ball = oval(u, v, .025 * s, .2 * s, .195 * s, .3 * s), heel = oval(u, v, -.01 * s, -.335 * s, .155 * s, .175 * s), waist = capsule(u, v, .025 * s, .05 * s, 0, -.3 * s, .125 * s);
+    weight = heel > ball ? 1.1 : .8 + .28 * ease(.1, .45, v / s); if (waist > ball && waist > heel) { weight = .72; return waist; } return Math.max(ball, heel);
   },
   // Two toes of a cloven hoof, pointed ahead.
   hoof(u, v, s) { const w = Math.abs(u) - .2 * s, lean = .09 * s * (v / s + .2); weight = 1 + .15 * (v / s); return oval(w + lean, v, 0, 0, .165 * s, .5 * s); },
@@ -89,7 +89,7 @@ export class PrintField {
   }
   press(job, row) {
     const N = this.size, t = this.texel, d = this.data, now = Math.floor(this.clock) % WRAP, gz = job.z0 + row, sz = ((gz % N) + N) % N, { sin, cos, size, depth, kind, side, rim, seed } = job, n = this.tiles;
-    const outline = OUTLINE[kind], wall = kind === 'skid' ? .035 : Math.min(.03, .016 + size * .02), lip = kind === 'foot' || kind === 'skid' ? .03 : .024 + size * .02;
+    const outline = OUTLINE[kind], wall = kind === 'skid' ? .035 : Math.min(.03, .009 + size * .02), lip = kind === 'foot' || kind === 'skid' ? .03 : .024 + size * .02;
     for (let i = 0; i < job.w; i++) {
       const gx = job.x0 + i, dx = (gx + .5) * t - job.x, dz = (gz + .5) * t - job.z, v = dx * sin + dz * cos, u = (dx * cos - dz * sin) * side;
       let h, near;

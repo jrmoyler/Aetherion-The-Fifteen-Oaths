@@ -35,15 +35,16 @@ export const PATTERN_MAIN = /* glsl */`
 Pattern pat = Pattern(vec2(0.), vec3(1.), 0.);
 {
   vec2 gp = vWP.xz; pace_x = dFdx(gp); pace_y = dFdy(gp); vec2 laneStep = vec2(dFdx(vGroundMask.x), dFdy(vGroundMask.x)); vec2 habit = uGroundHabit[int(vBtRealm + .5)], across = vec2(-WIND_WAY.y, WIND_WAY.x); float bare = (1. - grown)*(1. - road)*(1. - rk)*(1. - snowy)*step(0., vWP.y - .02), reach = 1. - smoothstep(90., 240., far);
-  vec3 wander = tvnd(gp*.19), patchy = tvnd(gp*.083 + 31.); vec3 swing = vec3(wander.x*2.6, wander.yz*.494);
+  vec3 wander = tvnd(gp*.19), patchy = tvnd(gp*.083 + 31.); vec3 curl_ = tvnd(gp*.71 + 53.), swing = vec3(wander.x*2.6 + curl_.x*.9, wander.yz*.494 + curl_.yz*.64);
+  float baked = kindOf.x == 3. && habit.y < .3 ? smoothstep(.56, .68, tvn(gp*.061 + 77.)) : 0.; // a dry pan, where the last rain stood: nothing drifts on it
   if (bare*reach > .01) {
-    bool sandy = kindOf.x == 3.; float hold = bare*habit.x*(sandy ? 1. : .55)*(1. - .85*sWet)*(1. - smoothstep(.16, .34, slope));
+    bool sandy = kindOf.x == 3.; float hold = bare*habit.x*(1. - .85*baked)*(sandy ? 1. : .55)*(1. - .85*sWet)*(1. - smoothstep(.16, .34, slope));
     // Here the wind had its way, there something sheltered the ground.
-    float worked = hold*smoothstep(.24, .5, patchy.x + (n1 - .5)*.2), deep = sandy ? .0125 : .007;
+    float worked = hold*smoothstep(.24, .5, patchy.x + (n1 - .5)*.2), deep = sandy ? .017 : .009;
     vec3 fine = ridges(gp, WIND_WAY, sandy ? .135 : .19, swing*1.3 + vec3(n1*.35, 0., 0.), vTrueY*1.9), wide = ridges(gp, normalize(WIND_WAY + vec2(.12, -.2)), 1.55, swing*.55, vTrueY*.5);
     pat.lean -= fine.yz*deep*worked + wide.yz*.055*hold;
     // Coarse pale grains ride the crests, the dark fine ones settle in the troughs; the lee lies in its own shade.
-    pat.tint *= mix(1., .86 + .25*fine.x, worked) * mix(1., .87 + .24*wide.x, hold);
+    pat.tint *= mix(1., .8 + .36*fine.x, worked) * mix(1., .87 + .24*wide.x, hold);
   }
   if (snowy*reach > .01) {
     // Sastrugi: the wind has carved long tongues in its own direction, undercut at their heads. Between them fine ripples.
@@ -57,15 +58,15 @@ Pattern pat = Pattern(vec2(0.), vec3(1.), 0.);
   // Mud: water stands in the low places, and where it has dried the skin has cracked.
   float boggy = (kindOf.x == 1. && habit.y > .8 ? 1. : 0.)*(1. - .55*grown), soaked = max(boggy, sWet*(1. - snowy)*(1. - .6*grown)*(kindOf.x == 3. ? .3 : 1.))*(1. - rk)*(1. - .5*slabbed)*(1. - smoothstep(.03, .09, slope));
   if (soaked*reach > .02) {
-    float low = patchy.x*.5 + tvn(gp*.47 + 5.)*.38 + n1*.14, pool = smoothstep(.5, .43, low)*smoothstep(.1, .5, soaked), shore = smoothstep(.6, .5, low)*(1. - pool)*soaked;
-    pat.tint *= mix(vec3(1.), vec3(.52, .5, .5), pool) * mix(1., .74, shore); pat.gloss = max(pool, shore*.45); r.xy = mix(r.xy, vec2(.5), pool*.96); c.rgb = mix(c.rgb, vec3(.5), pool*.7); pat.lean *= 1. - pool;
+    float low = patchy.x*.5 + tvn(gp*.47 + 5.)*.38 + n1*.14, pool = smoothstep(.365, .345, low)*smoothstep(.1, .5, soaked), shore = smoothstep(.5, .38, low)*(1. - pool)*soaked;
+    pat.tint *= mix(vec3(1.), vec3(.52, .5, .5), pool) * mix(1., .74, shore); pat.gloss = max(pool, shore*.14); r.xy = mix(r.xy, vec2(.5), pool*.96); c.rgb = mix(c.rgb, vec3(.5), pool*.7); pat.lean *= 1. - pool; stillWater = pool;
   }
   #ifndef SOIL_PLAIN
-  float parched = (kindOf.x == 3. && habit.y < .3 ? smoothstep(.56, .68, tvn(gp*.061 + 77.)) : boggy*.8*(1. - pat.gloss))*bare*(1. - sWet)*(1. - smoothstep(9., 30., far))*(1. - smoothstep(.03, .1, slope));
+  float parched = max(baked, boggy*.8*(1. - pat.gloss))*bare*(1. - sWet)*(1. - smoothstep(9., 30., far))*(1. - smoothstep(.03, .1, slope));
   if (parched > .02) {
     vec2 q = gp*3.1 + (vec2(n1, n2) - .5)*.8, cell = floor(q), f = q - cell, best = vec2(0.), to = vec2(0.); float d1 = 9., d2 = 9., id = 0.;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(i, j), h = vec2(th21(cell + o), th21(cell + o + 19.7)); vec2 d = o + h - f; float l = length(d); if (l < d1) { d2 = d1; best = to; d1 = l; to = d; id = h.x; } else if (l < d2) { d2 = l; best = d; } }
-    float gap = d2 - d1, crack = 1. - smoothstep(.02, .07, gap), curl = smoothstep(.34, .06, gap)*(1. - crack);
+    float gap = d2 - d1, crack = 1. - smoothstep(.012, .045, gap), curl = smoothstep(.34, .06, gap)*(1. - crack);
     pat.tint *= mix(1., (1. - .62*crack)*(.94 + .12*id), parched); pat.lean += normalize(best - to + 1e-4)*-.22*curl*parched;
     r.xy = mix(r.xy, vec2(.5), parched*.4);
   }
@@ -91,7 +92,7 @@ Pattern pat = Pattern(vec2(0.), vec3(1.), 0.);
 /** Prints, after everything that lies on the ground. Needs `lift`, diffuseColor and the realm's water (r.w). */
 export const PRINT_MAIN = /* glsl */`
 {
-  vec4 tread = printAt(vWP.xz); float sunk = smoothstep(0., -.034, tread.x), raised = smoothstep(.002, .018, tread.x);
+  vec4 tread = printAt(vWP.xz)*(1. - .8*stillWater); float sunk = smoothstep(0., -.034, tread.x), raised = smoothstep(.002, .018, tread.x);
   if (tread.w > 0. && (sunk > 0. || raised > 0. || dot(tread.yz, tread.yz) > 1e-4)) {
     bool sandy = kindOf.x == 3.; float soft = 1. - snowy, wetness = clamp(max(sWet, max(wet, (kindOf.x == 1. && uGroundHabit[int(vBtRealm + .5)].y > .8 ? .8 : 0.)*(1. - .4*grown))), 0., 1.)*soft;
     // The weight has pressed it dark and close; in snow what light is left at the bottom has come through the snow.
@@ -100,8 +101,8 @@ export const PRINT_MAIN = /* glsl */`
     #ifndef SOIL_PLAIN
     float high = max(printAt(vWP.xz + uSunWorld.xz/max(length(uSunWorld.xz), .05)*.035).x, printAt(vWP.xz + uSunWorld.xz/max(length(uSunWorld.xz), .05)*.075).x - .02); float shade = smoothstep(.006, .034, high - tread.x - .035*uSunWorld.y)*sunk; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.66), vec3(.62, .73, .92), snowy), shade);
     #endif
-    lift = mix(lift, lift*.35, sunk) - vec3(tread.y, 0., tread.z)*(1.1 - .25*snowy);
+    lift = mix(lift, lift*.35, sunk) - vec3(tread.y, 0., tread.z)*(1.1 - .25*snowy)*(1. - .5*wetness); // wet walls slump
     // Water finds the deepest part of a print in mud.
-    float pool = smoothstep(.45, .8, wetness)*smoothstep(-.02, -.036, tread.x); lift *= 1. - pool*.9; pat.gloss = max(pat.gloss, max(pool, sunk*wetness*.6)); diffuseColor.rgb *= 1. - pool*.35;
+    float pool = smoothstep(.45, .8, wetness)*smoothstep(-.02, -.036, tread.x); stillWater = mix(stillWater, pool, max(sunk, raised)); pat.gloss = max(pat.gloss*(1. - raised), max(pool, sunk*wetness*.3)); diffuseColor.rgb *= 1. - pool*.35;
   }
 }`;

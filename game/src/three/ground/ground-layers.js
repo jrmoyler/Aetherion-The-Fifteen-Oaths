@@ -99,7 +99,7 @@ export const REALM_SOIL = Object.freeze({
 
 export const GROUND_GLSL = /* glsl */`
 uniform highp sampler2DArray uSoilColour, uSoilRelief; uniform vec3 uSoil[SOILS]; uniform float uSoilSpan[6]; varying float vTurf;
-vec3 groundLift = vec3(0.); float soilRough = 1.;
+vec3 groundLift = vec3(0.); float soilRough = 1., stillWater = 0.;
 // One surface at p metres. Two offset copies trade places along a slow noise, so the repeat never lines up.
 void soil(int layer, vec2 p, out vec4 c, out vec4 r) {
   vec2 uv = p / uSoilSpan[layer], dx = dFdx(uv), dy = dFdy(uv); float l = float(layer);
@@ -154,5 +154,5 @@ export const GROUND_COLOUR = /* glsl */`
   ${PRINT_MAIN}
   // Water between here and the light takes the reds first, then everything (peat in the marsh, clear sea elsewhere).
   float under = max(0., -vWP.y); if (under > 0.) diffuseColor.rgb *= exp(-under * 1.5 * (int(vBtRealm + .5) == 7 ? vec3(.5, .62, 1.1) : vec3(.42, .1, .07)));
-  groundLift = lift * kindOf.z * (1. - smoothstep(60., 260., far)); soilRough = min(soilRough, mix(r.w, .16, pat.gloss));
+  groundLift = lift * kindOf.z * (1. - smoothstep(60., 260., far)); soilRough = min(soilRough, mix(r.w, .1, pat.gloss));
 }`;

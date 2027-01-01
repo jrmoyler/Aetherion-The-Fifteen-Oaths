@@ -81,7 +81,7 @@ export function createClods(ctx) {
         // Streaks of grain with gaps in them, not a ball of wool: it tears as it thins.
         vec2 q = vAt.xy * 2.; float streak = n(vec2(q.x * 2.2 + q.y * 1.4, q.y * 4.6) + vAt.z * 17.) * .65 + n(q * vec2(7., 11.) + vAt.z * 5.) * .35;
         float body = max(0., 1. - dot(q * vec2(1., 1.05), q)), a = smoothstep(.28, .8, streak * .8 + body * .5 - (1. - vLeft) * .25) * body * vLeft * .5;
-        if (a < .012) discard; gl_FragColor = vec4(vTint * (uSunLight * .42 + uSky * .75), a);
+        if (a < .012) discard; gl_FragColor = vec4(vTint * (uSunLight * .8 + uSky), a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -94,7 +94,7 @@ export function createClods(ctx) {
     kick(x, y, z, way, speed, look, loose, { weight = 1, calm = false, spread = .5 } = {}) {
       let n = clodsFor(speed, loose, weight, tier); if (calm) n = Math.ceil(n * .4); thrown += n; const c = look.colour, wet = look.wet, snow = look.kind === 'snow', big = Math.sqrt(weight);
       // Damp ground holds together in lumps and is darker; dry sand and powder fly fine.
-      const grain = look.kind === 'mud' ? .019 : snow ? .017 : look.kind === 'sand' ? .009 : .013, deep = (1 - .38 * wet) * (snow ? 1 : .86);
+      const grain = look.kind === 'mud' ? .015 : snow ? .02 : look.kind === 'sand' ? .009 : .013, deep = (1 - .22 * wet) * (snow ? 1 : .86);
       for (let i = 0; i < n; i++) {
         const a = way + Math.PI + (rnd() - .5) * 2 * spread, out = Math.min(3.4, speed * .3) * (.3 + rnd() * .9), up = (.7 + rnd() * 1.5 + speed * .07) * (.8 + .2 * big), shade = deep * (.78 + rnd() * .4);
         clods.add(x + (rnd() - .5) * .14 * big, y + .03, z + (rnd() - .5) * .14 * big, now - rnd() * .03, Math.sin(a) * out, up, Math.cos(a) * out, grain * (.45 + rnd() * rnd() * 2.1) * big, c.r * shade, c.g * shade, c.b * shade, .55 + rnd() * .5);
@@ -104,9 +104,9 @@ export function createClods(ctx) {
     },
     update(dt, wind) {
       now += dt; light.uNow.value = now; clods.rest(now); veil?.rest(now); if (!clods.mesh.visible && !veil?.mesh.visible) return;
-      const { sun, hemi } = ctx.render ?? {}; if (wind) light.uWind.value.set(wind.x, wind.z);
+      const { sun, hemi } = ctx.render ?? {}, open = 1.2 + (ctx.scene.environmentIntensity ?? 0) * .9; // the sky's own light, which ground gets from the environment map if (wind) light.uWind.value.set(wind.x, wind.z);
       if (sun) { light.uSun.value.copy(sun.position).sub(sun.target?.position ?? _o).normalize(); light.uSunLight.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }
-      if (hemi) { light.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI * 1.2); light.uEarth.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / Math.PI * 1.2); }
+      if (hemi) { light.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / Math.PI * open); light.uEarth.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / Math.PI * open); }
     },
     clear() { clods.clear(); veil?.clear(); },
     dispose() { clods.dispose(); veil?.dispose(); quad.dispose(); group.removeFromParent(); },

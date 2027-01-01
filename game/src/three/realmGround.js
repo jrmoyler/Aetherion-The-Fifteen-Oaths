@@ -200,14 +200,17 @@ export function realmTerrainMaterial(quality = 'high') {
           lavaShine = (1.0 - molten)*bank*(0.6 + 0.4*n3); }
         ${GROUND_COLOUR}
         #include <roughnessmap_fragment>`)
-      .replace('#include <lights_physical_fragment>', `normal = normalize(normal + mat3(viewMatrix) * groundLift * .85); roughnessFactor = min(roughnessFactor, soilRough);
+      .replace('#include <lights_physical_fragment>', `normal = normalize(mix(normal + mat3(viewMatrix) * groundLift * .85, mat3(viewMatrix) * normalize(vWN), stillWater * .92)); roughnessFactor = min(roughnessFactor, soilRough);
         #include <lights_physical_fragment>
         material.specularF90 = mix(material.specularF90, .3, .8);`)
+      // The sun in a puddle dazzles, but it stays under what the bloom takes for a lamp.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directSpecular /= 1. + max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), reflectedLight.directSpecular.b)/1.1;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
         totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v6-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v6-${low ? 'low' : quality === 'medium' ? 'medium' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   // The ground is the lowest layer of all: everything laid on it (architecture/kit.js `plaza`) wins at any distance.
   material.polygonOffset = true; material.polygonOffsetFactor = 1.5; material.polygonOffsetUnits = 12;
