@@ -4,10 +4,11 @@
 // shader (no `retColor`, `sundisk` renamed `sundisc`), and the old patch silently matched nothing:
 // the raw Preetham radiance reached the HDR chain unclamped and bloomed into a white veil over
 // every daylight frame. This module matches both shader generations and reports a miss loudly.
+import { AIR_UNIFORMS } from './aerial.js';
 
 /** Uniforms the grade adds to the sky material. */
 export function skyGradeUniforms(Color) {
-  return { skyGain: { value: .5 }, uSkyTint: { value: new Color(1, 1, 1) }, uHorizon: { value: new Color('#b5c7c4') }, uGlow: { value: new Color(0, 0, 0) }, uHaze: { value: .6 },
+  return { skyGain: { value: .5 }, uSkyTint: { value: new Color(1, 1, 1) }, uHorizon: { value: new Color('#b5c7c4') }, uGlow: { value: new Color(0, 0, 0) }, uHaze: { value: .6 }, airSun: AIR_UNIFORMS.airSun, airWarm: AIR_UNIFORMS.airWarm,
     uNight: { value: 0 }, uFlow: { value: 1 }, uNightHigh: { value: new Color(0, 0, 0) }, uNightLow: { value: new Color(0, 0, 0) }, uRiver: { value: new Color(0, 0, 0) }, uPole: { value: { x: .5, y: .5, z: .7 } } };
 }
 
@@ -36,7 +37,9 @@ function gradeBody({ base, disk }) {
 			float band = 1.0 - smoothstep( -0.03, 0.26, direction.y );
 			// At the very horizon the dome is exactly the fog colour, sunward too, or the sea ends in a ruled line.
 			float clear = smoothstep( 0.0, 0.075, direction.y );
-			vec3 horizonC = uHorizon * ( 1.0 + uHaze * pow( sunward, 5.0 ) * clear );
+			// The fog's own sunward warmth (aerial.js), or the land would end in a seam there.
+			float airSide = max( 0.0, dot( direction, airSun.xyz ) );
+			vec3 horizonC = mix( uHorizon, airWarm.rgb, airSun.w * airSide * airSide * airSide ) * ( 1.0 + uHaze * pow( sunward, 5.0 ) * clear );
 			skyC = mix( skyC, horizonC, band * band * ( 3.0 - 2.0 * band ) );
 			skyC += uGlow * ( pow( sunward, 60.0 ) * 1.4 + pow( sunward, 8.0 ) * 0.22 ) * clear * ( 1.0 - ${disk} );
 			// The dome stays under the bloom threshold. The sun disk may be brighter, but is capped
@@ -56,6 +59,7 @@ export function gradeSkyShader(fragmentShader) {
     .replace('uniform vec3 up;', `uniform vec3 up;
 uniform float skyGain, uHaze;
 uniform float uNight, uFlow;
+uniform vec4 airSun, airWarm;
 uniform vec3 uSkyTint, uHorizon, uGlow, uNightHigh, uNightLow, uRiver, uPole;
 float farSun( vec3 p ) { p = fract( p * vec3( .1031, .1030, .0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
 float farSuns( vec3 p ) {
