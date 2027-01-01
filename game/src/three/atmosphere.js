@@ -6,12 +6,17 @@ import { createSkyEnvironment } from './sky-environment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { regionAt, OATH_BY_ID } from '@shared/oaths.js';
 import { realmAir } from './realmAir.js';
-import { domeSun, solarDirection, twilightOf, updateCelestialKey } from './celestial-light.js';
+import { domeSun, goldenOf, solarDirection, twilightOf, updateCelestialKey } from './celestial-light.js';
 import { realmMood, hexRGB } from './cinematic-profile.js';
 import { windAt } from '@shared/environment.js';
+import { heightAt } from '@shared/terrain.js';
 import { realmWeather } from './realmWeather.js';
 import { initRealmSky } from './realmSky.js';
 import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
+import { setAir } from './aerial.js';
+import { createAirMotes } from './airMotes.js';
+import { createCloudSea } from './cloudSea.js';
+import { createGiants } from './giants.js';
 
 // Realms of dark stone need more light in the shade, or their slopes close up into silhouettes.
 const FILL={volcanic:1.55,alpine:1.4,badlands:1.25,crimson:1.2,industrial:1.2,highland:1.15};
@@ -39,7 +44,7 @@ export function initAtmosphere(ctx){
   const dusk={},sunOffset=new THREE.Vector3(),direction=new THREE.Vector3(),dayFog=new THREE.Color('#b5c7c4'),sunsetFog=new THREE.Color('#c98a62');
   // The realm mood eases across borders like the air does: every number below is lerped toward the realm's own.
   const moodKey=['az','alt','fog','sat','contrast','vignette','exposure','fill'],moodNow={fill:1},moodGoal={fill:1};
-  const moodCol={horizon:[new THREE.Color(),new THREE.Color()],glow:[new THREE.Color(),new THREE.Color()],sun:[new THREE.Color(),new THREE.Color()],sky:[new THREE.Color(),new THREE.Color()],ground:[new THREE.Color(),new THREE.Color()],zenith:[new THREE.Color(),new THREE.Color()]};
+  const moodCol={horizon:[new THREE.Color(),new THREE.Color()],haze:[new THREE.Color(),new THREE.Color()],glow:[new THREE.Color(),new THREE.Color()],sun:[new THREE.Color(),new THREE.Color()],sky:[new THREE.Color(),new THREE.Color()],ground:[new THREE.Color(),new THREE.Color()],zenith:[new THREE.Color(),new THREE.Color()]};
   const nightCol={zenith:[new THREE.Color(),new THREE.Color()],horizon:[new THREE.Color(),new THREE.Color()],river:[new THREE.Color(),new THREE.Color()],moon:[new THREE.Color(),new THREE.Color()]},nightNow={flow:1,stars:1},nightGoal={flow:1,stars:1},pole=[new THREE.Vector3(0,1,0),new THREE.Vector3(0,1,0)];
   u.uPole.value=pole[0];
   const gradeCol={shadow:[[0,0,0],[0,0,0]],light:[[1,1,1],[1,1,1]]};
@@ -48,7 +53,7 @@ export function initAtmosphere(ctx){
     const n=nightOf(biome);for(const k in nightCol){nightCol[k][1].set(n[k]);if(snap)nightCol[k][0].copy(nightCol[k][1]);}for(const k in nightNow){nightGoal[k]=n[k];if(snap)nightNow[k]=n[k];}pole[1].set(...n.axis).normalize();if(snap)pole[0].copy(pole[1]);
     for(const k in gradeCol){gradeCol[k][1]=hexRGB(m[k]);if(snap)gradeCol[k][0]=gradeCol[k][1].slice();}}
   setMood(OATH_BY_ID[ctx.params?.get?.('oath')]?.biome??'meadow',true);
-  const baseExposure=ctx.renderer?.toneMappingExposure??.9,view=new THREE.Vector3(),warm=new THREE.Color(),tmp=new THREE.Color();
+  const baseExposure=ctx.renderer?.toneMappingExposure??.9,warm=new THREE.Color(),tmp=new THREE.Color();
   const grade=ctx.postprocessing?.grade??null,haze=new THREE.Color('#b5c7c4'),reflections=ctx.renderer&&typeof document!=='undefined'?createSkyEnvironment(ctx.renderer,scene):null;
   const count=ctx.quality?.name==='low'?180:400,positions=new Float32Array(count*3);
   let seed=16381;const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
@@ -74,6 +79,10 @@ export function initAtmosphere(ctx){
   }
   const wind = {};
   let weatherClock=0,windClock=0,airDensity=1,airDensityGoal=1,airRegion='';const airTint=new THREE.Color(1,1,1),airGoal=new THREE.Color(1,1,1);
+  let regionFloor=30;
+  /** Height of a realm's low ground: where its air lies thickest. */
+  const lowGround=(here)=>{const [x,z]=here.center;let low=1e9;for(let i=0;i<12;i++)low=Math.min(low,heightAt(x+Math.sin(i*2.1)*(60+i*26),z+Math.cos(i*2.1)*(60+i*26)));return Math.max(0,low);};
+  const motes=createAirMotes(ctx),cloudSea=createCloudSea(ctx),giants=createGiants(ctx);
   function update(dt){if(disposed)return;const elapsed=clamp(dt||0,0,.25);time+=elapsed;hour=wrapHour(hour+elapsed*24/daySeconds*scale);
     // Each realm breathes the air of its Biome Triad world and wears its own mood; crossing a border eases from one to the next.
     const ease=1-Math.exp(-elapsed/2.5);airTint.lerp(airGoal,ease);airDensity+=(airDensityGoal-airDensity)*ease;
@@ -86,17 +95,18 @@ export function initAtmosphere(ctx){
     if(direction.y>0)sun.color.multiply(tmp.copy(moodCol.sun[0]).lerp(warm.set(1,1,1),.25));
     // Open shade sits about two and a half stops under the sun, as it does outdoors: form without black holes.
     scene.environmentIntensity=(2.1-daylight*(1.45-.07*moodNow.fill))*(1-intensity*.2);
-    hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#3d5484'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
+    hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#304c8a'),night*.88);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
     hemi.intensity=(.95+daylight*.78*moodNow.fill)*(1-intensity*.12);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
-      // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight
-      // when the camera looks toward the sun.
+      // The skyline the fog ends in: the realm's horizon by day, its warm sunset band at twilight. What lies nearer is
+      // cooler and deeper, and the side toward the sun is warm: aerial.js, per pixel, for everything fogged.
       scene.fog.color.copy(nightCol.horizon[0]).lerp(tmp.copy(moodCol.horizon[0]).multiply(airTint).lerp(sunsetFog,ember*.5).multiplyScalar(.42+.58*daylight),1-night);haze.copy(scene.fog.color);
-      if(ctx.camera){ctx.camera.getWorldDirection(view);const toward=Math.max(0,view.dot(direction));scene.fog.color.lerp(tmp.copy(moodCol.glow[0]).multiplyScalar(1.05),Math.pow(toward,3)*.32*daylight*(1-intensity*.7));}
       tmp.setRGB(.62,.64,.66);scene.fog.color.lerp(tmp.multiplyScalar(.4+daylight*.6),intensity*.55);
       scene.fog.density=(.0019+intensity*(kind==='fog'||kind==='mist'?.005:.0014))*airDensity*moodNow.fog;
       u.uHorizon.value.copy(scene.fog.color);
+      const lit=.42+.58*daylight;
+      setAir({direction,horizon:scene.fog.color,haze:tmp.copy(moodCol.haze[0]).multiplyScalar(lit),glow:warm.copy(moodCol.glow[0]).multiplyScalar(lit*1.04),daylight:1-night,golden:goldenOf(direction.y),clear:1-intensity*.8,floor:regionFloor});
     }
     ctx.render.dark=night;u.uNight.value=night*night*(1-intensity*.4);u.uFlow.value=nightNow.flow;u.uNightHigh.value.copy(nightCol.zenith[0]);u.uNightLow.value.copy(nightCol.horizon[0]);u.uRiver.value.copy(nightCol.river[0]);
     realmSky?.night?.(nightNow.stars,nightCol.moon[0]);
@@ -112,7 +122,7 @@ export function initAtmosphere(ctx){
     if (here.id !== airRegion) {
       const first = !airRegion; airRegion = here.id; setMood(here.biome, first);
       const air = realmAir(here.biome);
-      airGoal.setRGB(...air.tint); airDensityGoal = air.density;
+      airGoal.setRGB(...air.tint); airDensityGoal = air.density; regionFloor = lowGround(here);
       if (first) { airTint.copy(airGoal); airDensity = airDensityGoal; }
     }
     weatherClock += elapsed;
@@ -127,6 +137,10 @@ export function initAtmosphere(ctx){
       points.visible = false;
       realmSky.update(elapsed, direction, { kind, intensity }, here.biome, wind);
     }
+    const mist = kind === 'fog' || kind === 'mist' ? intensity : 0, wet = kind === 'rain' || kind === 'storm' || kind === 'snow' ? intensity : mist;
+    motes?.update(elapsed, { biome: here.biome, daylight, wet, wind, direction });
+    cloudSea.update(elapsed, { direction, high: direction.y / Math.sin(moodNow.alt), golden: goldenOf(direction.y), night, wet, wind });
+    giants.update(elapsed, { night, mist, light: sunOffset, biome: here.biome });
     reflections?.update(elapsed, { direction, hemi, key: sun, fog: haze, cloudTexture: realmSky?.cloudTexture });
     precipitation.uniforms.time.value = time; precipitation.uniforms.gust.value = gust;
     if (ctx.world?.wind) Object.assign(ctx.world.wind, { gust, ...wind });
@@ -138,5 +152,6 @@ export function initAtmosphere(ctx){
   }
   const stop=ctx.addUpdate?.(update,45);update(0);
   const wx=ctx.params?.get?.('weather');if(wx){const[k,a]=wx.split(',');setWeather(k,a==null?1:Number(a));}
-  return {sky,realmSky,sunOffset,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();reflections?.dispose();offs.forEach(off=>off?.());realmSky?.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
+  const air={motes,cloudSea,giants};if(ctx.render)ctx.render.air=air;
+  return {sky,realmSky,sunOffset,air,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();reflections?.dispose();offs.forEach(off=>off?.());realmSky?.dispose();motes?.dispose();cloudSea.dispose();giants.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
 }
