@@ -124,7 +124,7 @@ export function contactPoint(src, dst, out = {}) {
   let dx = 0, dz = 0;
   if (src) { dx = p.x - src.position.x; dz = p.z - src.position.z; const d = Math.hypot(dx, dz); if (d > 0.01) { dx /= d; dz /= d; } else dx = dz = 0; }
   const arm = src ? src.position.y + (src.headY ?? 1.7) * 0.68 : p.y + h * 0.6;
-  out.x = p.x - dx * r * 0.85; out.z = p.z - dz * r * 0.85; out.y = clamp(arm, p.y + h * 0.3, p.y + h * 0.72); out.dx = dx; out.dz = dz;
+  out.x = p.x - dx * r; out.z = p.z - dz * r; out.y = clamp(arm, p.y + h * 0.3, p.y + h * 0.72); out.dx = dx; out.dz = dz;
   return out;
 }
 

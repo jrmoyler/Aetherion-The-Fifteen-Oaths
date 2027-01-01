@@ -63,7 +63,7 @@ export function createJuiceBursts(scene, quality = 'high') {
         const chip = matter && k % 2, ax = aimed ? dx : Math.sin(turn), az = aimed ? dz : Math.cos(turn);
         (chip ? stuff.set(matter) : tint.set(color)).offsetHSL(0, 0, (Math.random() - .5) * .12);
         const size = (.7 + Math.random() * .6) * (low ? 1.25 : 1);
-        one(x + az * side * .02, y + up * .015, z - ax * side * .02, ax * on + az * side, up, az * on - ax * side, chip ? stuff : tint, w * size * (chip ? 1.5 : 1), l * size * (chip ? .5 : 1),
+        one(x + az * side * .045, y + (up - 1.3) * .045, z - ax * side * .045, ax * on + az * side, up, az * on - ax * side, chip ? stuff : tint, w * size * (chip ? 1.5 : 1), l * size * (chip ? .5 : 1),
           Math.min(SPRAY_LIFE - hold, .2 + Math.random() * .16 + rank * .02), hold, chip ? 0 : 1.25);
       }
       return n;

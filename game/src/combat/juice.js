@@ -16,7 +16,7 @@ import { createJuiceBursts } from '../three/juice-death.js';
 import { prefs } from '../ui/prefs.js';
 
 const WARM = [1, 0.62, 0.3]; // the flash of a blow, linear: the same warm light whatever the element, which the sparks carry
-const FLASH = { light: [3.5, 2.6, 0.09], heavy: [8, 4, 0.13], finisher: [15, 6, 0.17] }; // intensity, reach (m), life (s)
+const FLASH = { light: [2, 3, 0.09], heavy: [4.5, 4.5, 0.13], finisher: [8, 7, 0.17] }; // intensity, reach (m), life (s)
 /** What flies off a body that is not flesh. */
 const MATTER = { golem: '#b9ab95', construct: '#c6ced6', treant: '#a97f4e', serpent: '#9fb08a', spider: '#8d8078' };
 const REST_MS = 110;  // after a freeze a body moves at least this long, or a flurry would hold it still for good
@@ -68,7 +68,8 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
   /** Contact: light, slivers and the word that goes round, all from the one point where the two bodies met. */
   function land(src, dst, weight, crit, color, stop) {
     const at = contactPoint(src, dst, _at), [glow, reach, life] = FLASH[weight.id], k = ctx.flashScale ?? 1;
-    try { if (k > 0) ctx.vfx?.fx?.systems?.light?.(WARM, at.x - at.dx * 0.25, at.y + 0.1, at.z - at.dz * 0.25, glow * (0.4 + 0.6 * k), reach, life); } catch { /* a flash is not worth a frame */ }
+    // The lamp hangs a step off the body, towards the blow: closer, and it burns a white ball into the skin.
+    try { if (k > 0) ctx.vfx?.fx?.systems?.light?.(WARM, at.x - at.dx * 0.75, at.y + 0.3, at.z - at.dz * 0.75, glow * (0.4 + 0.6 * k), reach, life); } catch { /* a flash is not worth a frame */ }
     bursts?.spray(at.x, at.y, at.z, at.dx, at.dz, color, MATTER[dst.creature?.archetype] ?? null, Math.min(40, weight.sparks + (crit ? 6 : 0)), weight.rank, stop / 1000);
     bus.emit('hit:landed', { x: at.x, y: at.y, z: at.z, dx: at.dx, dz: at.dz, tier: weight.id, crit, big: weight.id === 'finisher' });
     if (weight.lens > 0) bus.emit('lens:focus', { strength: weight.lens, ms: 200 });

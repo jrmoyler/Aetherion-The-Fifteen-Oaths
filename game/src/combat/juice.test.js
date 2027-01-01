@@ -147,7 +147,7 @@ test('a blow weighs what its swing says, and more when it takes more', () => {
   assert.equal(weightOf({ severity: 0.1 }).id, 'light'); assert.equal(weightOf({ severity: 0.1, crit: true }).id, 'heavy'); assert.equal(weightOf({ severity: 0.9 }).id, 'finisher');
   assert.equal(weightOf({ severity: 0.1, tier: strikeTier('attack_4') }).id, 'finisher');
   const src = { position: new Vector3(0, 0, 0), headY: 1.9 }, dst = { position: new Vector3(0, 0, 4), headY: 3, radius: 1 };
-  const at = contactPoint(src, dst); assert.ok(at.z > 2.9 && at.z < 3.3 && at.x === 0 && at.dz === 1 && at.y > 1 && at.y < 1.6, JSON.stringify(at));
+  const at = contactPoint(src, dst); assert.ok(at.z === 3 && at.x === 0 && at.dz === 1 && at.y > 1 && at.y < 1.6, JSON.stringify(at));
 });
 
 /** Two bodies, a clock in hand and everything the juice says. */
@@ -164,7 +164,7 @@ test('a blow speaks once, at the near side of the victim, and only a heavy one s
   const s = pair();
   try {
     s.juice.onHit({ src: 'me', dst: 'w', amount: 20, ability: 'basic/swords' }, s.wolf);
-    const [hit] = s.of('hit:landed'); assert.equal(s.of('hit:landed').length, 1); assert.equal(hit.tier, 'light'); assert.ok(!hit.big && hit.dz === 1 && hit.z > 1.4 && hit.z < 1.7 && hit.y > 0.3 && hit.y < 1);
+    const [hit] = s.of('hit:landed'); assert.equal(s.of('hit:landed').length, 1); assert.equal(hit.tier, 'light'); assert.ok(!hit.big && hit.dz === 1 && hit.z === 1.5 && hit.y > 0.3 && hit.y < 1);
     assert.equal(s.of('lens:focus').length, 0); assert.equal(s.of('camera:shake').length, 0); assert.deepEqual([s.of('camera:kick')[0].dz, s.of('camera:kick')[0].push], [1, 0.1]);
     const light = s.juice.bursts().active; assert.ok(light >= 8 && light <= 15, `${light}`);
     s.go(300); s.go(600); s.me.lastMove = 'attack_4'; s.juice.onHit({ src: 'me', dst: 'w', amount: 20, ability: 'basic/swords' }, s.wolf);
