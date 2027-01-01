@@ -2,6 +2,7 @@
    a finger, paper tickets for counts. Surface only: sizes, places and hit targets belong to the other sheets. Textures, frames
    and the light of the scene come from objects.js. `#ui#ui` because windows bring their own sheets later. */
 #ui { --muted: #9d9686; --scene-light: rgb(255 236 196 / .7); --scene-x: 1px; --grain: 160px 160px;
+  --wash: linear-gradient(color-mix(in srgb, var(--scene-light) 12%, #0000), #0000 45%, #0005); /* the same light, falling down the face of a board */
   --lit: inset var(--scene-x) 1px 0 var(--scene-light), inset calc(var(--scene-x) * -1) -1px 0 #000b;
   --plate: var(--lit), 0 2px 0 #06080b, 0 3px 5px #0007; }
 
@@ -17,7 +18,7 @@ html.ae-reduce .is-pressed { scale: none !important; }
   .ae-dialog { background: var(--slate) 0 0 / var(--grain), #15191f; }
   :is(.ae-window, .ae-trade, .ae-osk, .ae-fatal > .ae-panel) { border: 1px solid #0a0604; border-radius: 0; border-image: var(--frame) 32 / 32px / 8px; box-shadow: 0 0 0 8px #0a0604, 0 22px 60px 8px #000a; }
   :is(.ae-window, .ae-trade)::before { content: none; }
-  .ae-titlebar { background: linear-gradient(#0003, #0006), var(--oak) 0 0 / var(--grain), #24160d; border-bottom: 2px solid #0b0705; box-shadow: inset 0 1px 0 rgb(255 226 170 / .1), 0 1px 0 rgb(201 168 102 / .4); }
+  .ae-titlebar { background: linear-gradient(#0002, #0005), var(--wash), var(--oak) 0 0 / var(--grain), #24160d; border-bottom: 2px solid #0b0705; box-shadow: inset 0 1px 0 rgb(255 226 170 / .1), 0 1px 0 rgb(201 168 102 / .4); }
   /* cut into the wood: dark above, lit below */
   .ae-titlebar :is(h2, h3) { color: #f4e6c8; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff1f; }
   .ae-window :is(.ae-set-sec h3, .ae-journal__body h3) { text-shadow: 0 -1px 0 #000; }
@@ -62,7 +63,7 @@ html.ae-reduce .is-pressed { scale: none !important; }
   /* ---- boards of the playing screen: dark oak, iron at the corners */
   :where(.ae-story-objective, .ae-quests, .ae-guide, .ae-tooltip, .ae-unit--target, .ae-loot:not(.ae-lootstack), .ae-lootcard, .ae-invite, .ae-ctxmenu, .ae-chat, .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint), .ae-region-chip, .ae-toast) {
     border: 0 solid #0a0604; border-radius: 1px; border-image: var(--iron) 16 / 16px / 2px; text-shadow: 0 1px 2px #000;
-    background: linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; box-shadow: var(--lit), 0 3px 10px #0008;
+    background: var(--wash), var(--oak) 0 0 / var(--grain), #24160d; box-shadow: var(--lit), 0 3px 10px #0008;
   }
   :where(.ae-tooltip, .ae-toast, .ae-region-chip, .ae-unit--target, .ae-ctxmenu) { background: var(--slate) 0 0 / var(--grain), #15191f; }
   :is(.ae-tooltip, .ae-unit--target, .ae-invite, .ae-guide, .ae-ctxmenu)::before { content: none; }
@@ -72,7 +73,7 @@ html.ae-reduce .is-pressed { scale: none !important; }
   .ae-hud .ae-unit--player { border-radius: 50px 1px 1px 50px; box-shadow: var(--lit), 0 3px 8px #0007;
     background: radial-gradient(circle, #d9cfb8 0 .8px, #70695d 1.2px 2px, #07080a 2.4px 3px, #0000 3.3px) calc(100% - 1px) 4px / 8px 8px no-repeat,
       radial-gradient(circle, #d9cfb8 0 .8px, #70695d 1.2px 2px, #07080a 2.4px 3px, #0000 3.3px) calc(100% - 1px) calc(100% - 4px) / 8px 8px no-repeat,
-      linear-gradient(90deg, #0000, #08090b 1px, #7d8189 1px 2px, #2a2d33 2px) 100% 0 / 11px 100% no-repeat, linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; }
+      linear-gradient(90deg, #0000, #08090b 1px, #7d8189 1px 2px, #2a2d33 2px) 100% 0 / 11px 100% no-repeat, var(--wash), var(--oak) 0 0 / var(--grain), #24160d; }
   .ae-hud .ae-compass { -webkit-mask-image: none; mask-image: none; background: linear-gradient(90deg, #2a2d33 7px, #7d8189 7px 8px, #08090b 8px 9px, #0000 9px calc(100% - 9px), #08090b 0 calc(100% - 8px), #7d8189 0 calc(100% - 7px), #2a2d33 0), var(--slate) 0 0 / var(--grain), #15191f; box-shadow: var(--lit), 0 2px 5px #0007; }
   .ae-hud .ae-xpbar { background: none; }
 
@@ -90,5 +91,6 @@ html.ae-reduce .is-pressed { scale: none !important; }
 /* the board the hotbar is let into */
 #ui#ui.is-touch .bossbar::before { top: -1px; }
 #ui#ui:not(.is-touch) .ae-hud .ae-actionbar { border: 0 solid #0a0604; border-radius: 1px; border-image: var(--iron) 16 / 16px / 3px; box-shadow: var(--lit), 0 5px 14px #0009; filter: none;
-  background: linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; }
+  background: var(--wash), var(--oak) 0 0 / var(--grain), #24160d; }
 #ui { --nail: radial-gradient(circle at 42% 38%, #efe3c4 0 .6px, #8b8271 1px, #3a362f 1.8px, #07080a 2.1px 2.6px, #0000 2.9px); }
+@media (max-width: 600px) { #ui#ui .ae-cc .ae-btn { background-size: 0 0, 0 0, var(--grain); } } /* no room for nails beside these words */
