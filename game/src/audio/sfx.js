@@ -6,21 +6,24 @@
 // voice limiter (adaptive.js) with a 32-voice global budget and per-category caps, so a 20-mob
 // brawl never stacks more than a handful of impacts. Each voice gets a small random pitch offset.
 //
+// A blow is three layers at the same instant: a sharp click, a body, a low thump. One draw of ±5 % moves all of them together
+// (`blow`), and each then strays by less than 1 % (`stray`), so no two blows are alike and none falls apart.
+//
 // Level plan (pre-bus peak): UI ≤ 0.15 · footsteps ≤ 0.12 · impacts ≈ 0.45 (crit ≈ 0.7) ·
 // kill ≈ 0.6 · hurt ≈ 0.6 · stingers ≈ 0.4–0.6 (and they duck the music). The master limiter
 // in engine.js catches the sum.
-import { createVoiceLimiter, jitter, rarityRank } from './adaptive.js';
+import { createVoiceLimiter, jitter, rarityRank, spread } from './adaptive.js';
 
 const R = (a, b) => a + Math.random() * (b - a);
-const CAPS = { impact: 8, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6, move: 3 };
-const PRIO = { foot: 0, move: 2, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
+const CAPS = { impact: 8, blast: 3, voice: 1, giant: 1, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6, move: 3 };
+const PRIO = { foot: 0, voice: 1, giant: 3, blast: 2, move: 2, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
 
 // Loudness trims in dB, set from qa/audio-probe.mjs (loudest 100 ms, A-weighted). Written by ear, the same family used to
 // spread over 20 dB: a blood cast vanished where a light cast rang. Targets: casts -33, swings -40, steps -42, UI ticks -46.
 const TRIM = {
   cast: { fire: 9, frost: 2, storm: 9, water: 2, earth: 8, wind: 8, nature: 8, poison: 3, light: -4, cosmic: 1, blood: 12, arcane: -2, time: 2, tech: 7, basic_ninja: 10, basic_sorcerer: 6 },
   foot: { stone: 15, sand: 9, snow: 13, water: -3, earth: 17, grass: 12, wood: 14, metal: 7 },
-  move: { jump: 12, dodge: 2, land: 11, landHard: 10, glideOpen: 2, glideClose: 6, mount: -6, perfectDodge: -6, stepIn: 15 },
+  move: { jump: 12, dodge: 2, land: 11, landHard: 10, glideOpen: 2, glideClose: 6, mount: -6, perfectDodge: -6, stepIn: 15, splash: 4 },
   ui: { hover: 14, click: 14, open: 11, close: 15, error: 4, chat: 18, target: 17, equip: 4, levelup: -3 },
 };
 const level = (group, name) => 10 ** ((TRIM[group][name] ?? 0) / 20);
@@ -34,6 +37,10 @@ export function createSfx(E) {
   let side = 1, air = null; // which foot; the glide loop
   let trim = 1; // loudness trim of the sound being built
   let pm = 1; // pitch multiplier for the voice being built
+  let stray = 0; // how far one layer may leave the voice's pitch
+  let blow = { at: -1, pitch: 1 }; // the latest blow's draw: a kill or a hurt in the same instant belongs to it
+  const clicked = new Map(); // UI sound -> when it last played
+  const strike = (joins = false) => { const t = E.now(); if (!joins || !(t - blow.at < .05)) blow = { at: t, pitch: spread(.05) }; stray = .008; pm = blow.pitch; };
   let key = { root: 48, intervals: [0, 2, 4, 5, 7, 9, 11] };
 
   function reg(source, nodes) {
@@ -73,7 +80,7 @@ export function createSfx(E) {
   function sub(dest, gain) { const g = E.ac.createGain(); g.gain.value = gain; g.connect(dest); return g; }
 
   function tone(dest, { type = 'sine', f0, f1 = f0, t = E.now(), a = 0.005, d = 0.2, g = 0.2, det = 0, curve = 'exp', fixed = false }) {
-    const k = fixed ? 1 : pm;
+    const k = fixed ? 1 : pm * (stray ? spread(stray) : 1);
     const o = E.ac.createOscillator(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(f0 * k, t);
     if (f1 !== f0) curve === 'exp' ? o.frequency.exponentialRampToValueAtTime(Math.max(1, f1 * k), t + a + d) : o.frequency.linearRampToValueAtTime(f1 * k, t + a + d);
     const e = E.ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
@@ -88,7 +95,7 @@ export function createSfx(E) {
     reg(s, [f, e]); s.connect(f); f.connect(e); e.connect(dest); s.start(t, Math.random() * 2); s.stop(t + a + d + 0.05);
   }
   function fm(dest, { f, ratio = 2, index = 2, t = E.now(), a = 0.005, d = 0.5, g = 0.15, fixed = false }) {
-    const k = fixed ? 1 : pm;
+    const k = fixed ? 1 : pm * (stray ? spread(stray) : 1);
     const c = E.ac.createOscillator(); const m = E.ac.createOscillator(); const mg = E.ac.createGain();
     c.frequency.value = f * k; m.frequency.value = f * k * ratio; mg.gain.setValueAtTime(f * k * index, t); mg.gain.exponentialRampToValueAtTime(f * k * 0.05, t + d);
     m.connect(mg); mg.connect(c.frequency);
@@ -259,14 +266,20 @@ export function createSfx(E) {
     const rel = Math.atan2(dx, dz) - listener.heading;
     return { pan: clamp(Math.sin(rel) * 0.8, -1, 1), gain: 1 / (1 + d / 14) };
   }
-  const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; trim = 1; } };
+  const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; trim = 1; stray = 0; } };
+  const tail = (el, c, gain, t, k) => { const fn = CAST[el]; if (fn) { stray = 0; fn(sub(c, gain), t, k); } }; // the element's own colour, in tune with itself
 
   const api = {
     dispose() { api.wind(0); for (const voice of [...voices]) voice._dispose(); limiter.clear(); },
     get activeVoices() { return voices.size; },
     /** Current music key so stingers sit in the region's harmony. */
     setKey(k) { if (k?.root != null && Array.isArray(k.intervals)) key = k; },
-    ui(name) { if (!E.ready) return; safe(() => { trim = level('ui', name); (UI[name] || STINGERS[name])?.(); }); },
+    /** Two controls answering one tap, or a wheel over a list, must not stutter: the same sound waits 40 ms. */
+    ui(name) {
+      if (!E.ready) return;
+      const now = performance.now(); if (now - (clicked.get(name) ?? -Infinity) < 40) return; clicked.set(name, now);
+      safe(() => { trim = level('ui', name); (UI[name] || STINGERS[name])?.(); });
+    },
     stinger(name, ...args) { if (!E.ready) return; safe(() => STINGERS[name]?.(...args)); },
     cast(element, pos, listener, scale = 1) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
@@ -288,8 +301,8 @@ export function createSfx(E) {
       safe(() => {
         const prio = opts.mine ? 3 : 1;
         const remote = pos && listener && !opts.mine;
-        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (crit ? 1 : .75) * (remote ? .48 : opts.mine ? OWN[opts.tier] ?? OWN.light : 1), remote ? .08 : crit ? .3 : .16, 'impact', prio, crit ? 25 : 70); if (!c) return;
-        const t = E.now() + 0.005;
+        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (crit ? 1 : .75) * (remote ? .48 : opts.mine ? OWN[opts.tier] ?? OWN.light : 1), remote ? .08 : crit ? .3 : .16, 'impact', prio, 0); if (!c) return;
+        const t = E.now() + 0.005; strike(!!opts.joins);
         // transient
         noise(c, { kind: 'white', type: 'highpass', f0: crit ? 4500 : 3500, q: 0.7, t, a: 0.0005, d: 0.014, g: crit ? 0.38 : 0.26 });
         tone(c, { type: 'triangle', f0: 2600, f1: 700, t, a: 0.0005, d: 0.022, g: 0.1 });
@@ -301,16 +314,57 @@ export function createSfx(E) {
         // weapon voice: what struck (blade ring, blunt thud, pierce, arrow, shot, whip crack, arcane chime)
         weaponVoice(opts.weapon)?.(c, t, crit ? 1.25 : 1);
         // Heavier blows of a chain carry more low end; the finisher cracks and rings on.
-        if (opts.tier === 'heavy') tone(c, { f0: 120, f1: 44, t, a: .001, d: .2, g: .3, fixed: true });
-        else if (opts.tier === 'finisher') { tone(c, { f0: 98, f1: 34, t, a: .001, d: .36, g: .5, fixed: true }); noise(c, { kind: 'pink', type: 'lowpass', f0: 3600, f1: 260, t, a: .001, d: .2, g: .34 }); crackle(c, 5, t + .015, .09, 1900, .16); }
+        if (opts.tier === 'heavy') tone(c, { f0: 120, f1: 44, t, a: .001, d: .2, g: .3 });
+        else if (opts.tier === 'finisher') { tone(c, { f0: 98, f1: 34, t, a: .001, d: .36, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 3600, f1: 260, t, a: .001, d: .2, g: .34 }); crackle(c, 5, t + .015, .09, 1900, .16); }
         if (opts.block) { tone(c, { type: 'square', f0: 620, f1: 410, t, a: 0.001, d: 0.09, g: 0.16 }); fm(c, { f: 930, ratio: 1.41, index: 2.2, t, a: 0.001, d: 0.22, g: 0.1 }); }
-        // element tail
-        const tail = CAST[element];
-        if (tail) tail(sub(c, crit ? 0.7 : 0.5), t + 0.012, crit ? 0.7 : 0.4);
         if (crit) {
           fm(c, { f: 1800, ratio: 2.41, index: 3, t, a: 0.001, d: 0.3, g: 0.07 });
           noise(c, { kind: 'white', type: 'highpass', f0: 6500, t: t + 0.005, a: 0.001, d: 0.12, g: 0.12 });
-          tone(c, { f0: 75, f1: 34, t, a: 0.002, d: 0.32, g: 0.28, fixed: true });
+          tone(c, { f0: 75, f1: 34, t, a: 0.002, d: 0.32, g: 0.28 });
+        }
+        tail(element, c, crit ? 0.7 : 0.5, t + 0.012, crit ? 0.7 : 0.4);
+      });
+    },
+    /** A marked blow comes down: crack, burst, boom, then what it threw up. `size` is its radius in metres. */
+    blast(element, pos, listener, size = 4) {
+      if (!E.ready) return; const s = spatial(pos, listener, 70); if (!s) return;
+      const k = clamp(size / 8, .35, 1);
+      safe(() => {
+        const c = chain(null, s.pan, s.gain * (1.1 + k * .9), .22, 'blast', s.gain > .5 ? 3 : 2, 0); if (!c) return;
+        const t = E.now() + .005; strike();
+        noise(c, { kind: 'white', type: 'highpass', f0: 3200, t, a: .0005, d: .018, g: .34 });
+        noise(c, { kind: 'pink', type: 'lowpass', f0: 2600, f1: 220, t, a: .002, d: .16 + .18 * k, g: .5 }); tone(c, { type: 'triangle', f0: 320, f1: 90, t, a: .001, d: .12, g: .24 });
+        tone(c, { f0: 108 - 30 * k, f1: 32, t, a: .002, d: .3 + .35 * k, g: .5 }); noise(c, { kind: 'brown', type: 'lowpass', f0: 320, f1: 70, t, a: .004, d: .5 + .4 * k, g: .3 });
+        crackle(c, 7, t + .05, .28, 1500, .1);
+        tail(element, c, .4, t + .02, .7);
+      });
+    },
+    /**
+     * Something very large is on its way: two slow breaths, felt before they are heard. The lowest partials are for those with a
+     * subwoofer; the pair at 62 and 93 Hz and the breath over them carry it on a telephone. strength 0..1 is how near it is.
+     */
+    giant(pos, listener, strength = .5) {
+      if (!E.ready) return; const k = clamp(strength, 0, 1), s = spatial(pos, listener, 1e4);
+      safe(() => {
+        const c = chain(null, s.pan * .6, .35 + k * .65, .6, 'giant', 3, 60); if (!c) return;
+        const t = E.now() + .02, lp = E.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180 + 160 * k; lp.connect(c);
+        for (const [at, d, up] of [[0, 2.6, 1], [2.9, 3.4, .84]]) {
+          tone(c, { f0: 33 * up, f1: 27 * up, t: t + at, a: d * .45, d: d * .8, g: .34 }); tone(lp, { type: 'triangle', f0: 62 * up, f1: 51 * up, t: t + at, a: d * .4, d: d * .75, g: .3 });
+          tone(lp, { type: 'sawtooth', f0: 92.6 * up, f1: 77 * up, t: t + at + .1, a: d * .45, d: d * .6, g: .12, det: 6 }); tone(lp, { type: 'sawtooth', f0: 93.4 * up, f1: 76 * up, t: t + at + .1, a: d * .45, d: d * .6, g: .12, det: -7 });
+          noise(c, { kind: 'brown', type: 'lowpass', f0: 90, f1: 240 * up, t: t + at, a: d * .5, d: d * .7, g: .3 });
+        }
+      });
+    },
+    /** A murmur under a companion's words: a throat and two formants a syllable, no language. Seeded by the line, so it is always said alike. */
+    mumble(text = '') {
+      if (!E.ready) return; const line = String(text); let h = 2166136261; for (let i = 0; i < line.length; i++) h = Math.imul(h ^ line.charCodeAt(i), 16777619);
+      const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296), n = clamp(Math.round(line.length / 9), 2, 8);
+      safe(() => {
+        const c = chain(null, .12, .6, .04, 'voice', 1, 0); if (!c) return; let t = E.now() + .02;
+        for (let i = 0; i < n; i++) {
+          const open = rnd(), d = .07 + rnd() * .07, f = (126 - 26 * i / n) * (1 + (rnd() - .5) * .16) * (line.endsWith('?') && i === n - 1 ? 1.22 : 1);
+          for (const [hz, q, g] of [[330 + open * 360, 5, 1], [1000 + (1 - open) * 900, 8, .5]]) { const b = E.ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz; b.Q.value = q; b.connect(c); tone(b, { type: 'sawtooth', f0: f, f1: f * .93, t, a: .018, d, g: .2 * g, fixed: true }); }
+          t += d + .03 + (rnd() > .78 ? .09 : 0);
         }
       });
     },
@@ -319,13 +373,13 @@ export function createSfx(E) {
       if (!E.ready) return;
       const f = clamp(frac, 0, 1);
       safe(() => {
-        const c = chain(null, 0, (0.75 + f * 0.6) * 2.3, 0.12, 'hurt', 4, 40); if (!c) return;
-        const t = E.now() + 0.005;
+        const c = chain(null, 0, (0.75 + f * 0.6) * 2.3, 0.12, 'hurt', 4, 0); if (!c) return;
+        const t = E.now() + 0.005; strike();
         tone(c, { f0: 105, f1: 38, t, a: 0.002, d: 0.26, g: 0.45 });
         noise(c, { kind: 'brown', type: 'lowpass', f0: 900, f1: 140, t, a: 0.002, d: 0.22, g: 0.35 });
         noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.16, g: 0.5 }); // "oof" formant
         tone(c, { type: 'triangle', f0: 430, f1: 150, t, a: 0.002, d: 0.11, g: 0.32 + f * 0.2 }); // the part small speakers carry
-        if (crit || f > 0.2) noise(c, { kind: 'white', type: 'highpass', f0: 5000, t, a: 0.0005, d: 0.02, g: 0.2 });
+        noise(c, { kind: 'white', type: 'highpass', f0: crit || f > .2 ? 5000 : 3800, t, a: 0.0005, d: 0.016, g: crit || f > .2 ? .24 : .13 });
       });
       E.muffle?.(1500 - 900 * f, 0.25 + f * 0.6);
     },
@@ -356,16 +410,18 @@ export function createSfx(E) {
     kill(element, pos, listener, { mine = false, big = false } = {}) {
       if (!E.ready) return; const s = spatial(pos, listener, 110); if (!s) return;
       safe(() => {
-        const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9) * (mine ? 1.6 : 1), 0.35, 'kill', mine ? 4 : 2, 50); if (!c) return;
-        const t = E.now() + 0.01;
+        const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9) * (mine ? 1.6 : 1), 0.35, 'kill', mine ? 4 : 2, 0); if (!c) return;
+        const t = E.now() + 0.01; strike(true);
+        noise(c, { kind: 'white', type: 'highpass', f0: 4200, t, a: .0005, d: .014, g: .3 });
         for (let i = 0; i < 9; i++) noise(c, { kind: 'white', type: 'bandpass', f0: R(900, 3200), q: 5, t: t + i * 0.008 + Math.random() * 0.01, a: 0.0005, d: 0.02, g: R(0.12, 0.22) });
         tone(c, { f0: big ? 95 : 120, f1: 30, t, a: 0.002, d: big ? 0.5 : 0.32, g: 0.5 });
         noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 180, t, a: 0.002, d: 0.3, g: 0.28 });
-        const tail = CAST[element]; if (tail) tail(sub(c, 0.45), t + 0.03, 0.8);
+        tail(element, c, .45, t + .03, .8);
         if (mine) fm(c, { f: kf(12, 1), ratio: 2.76, index: 0.6, t: t + 0.06, d: 0.45, g: 0.045, fixed: true });
         if (big) { boom(c, t, 0.4, 70); crash(c, t, 0.06, 1.4); }
       });
-      if (mine) E.duck?.(big ? 0.5 : 0.2, big ? 0.5 : 0.08, big ? 1 : 0.35);
+      if (!mine) return;
+      if (big) E.hitDuck?.(); else E.duck?.(.2, .08, .35);
     },
     /** Combo milestone: a rising pluck in key (count drives pitch). */
     combo(count = 1) {
@@ -412,7 +468,8 @@ export function createSfx(E) {
     interrupt() {
       if (!E.ready) return;
       safe(() => {
-        const c = chain(null, 0, 3, 0.1, 'misc', 3); if (!c) return; const t = E.now() + 0.005;
+        const c = chain(null, 0, 3, 0.1, 'misc', 3, 0); if (!c) return; const t = E.now() + 0.005; strike();
+        tone(c, { f0: 140, f1: 52, t, a: .001, d: .14, g: .15 }); noise(c, { kind: 'white', type: 'highpass', f0: 5200, t, a: .0005, d: .012, g: .09 });
         tone(c, { type: 'square', f0: 600, f1: 120, t, a: 0.002, d: 0.15, g: 0.05 }); noise(c, { kind: 'white', type: 'highpass', f0: 3000, f1: 800, t, d: 0.12, g: 0.08 });
       });
     },
@@ -474,13 +531,18 @@ export function createSfx(E) {
       safe(() => {
         trim = level('move', name);
         const c = chain(null, 0, 1, wet, 'move', name === 'perfectDodge' ? 4 : 2, 60); if (!c) return;
+        if (name.startsWith('land') || name === 'splash') strike();
         const t = E.now() + .003, cloth = (f0, f1, d, g, at = t, a = .02) => noise(c, { kind: 'pink', f0, f1, q: .9, t: at, a, d, g });
         switch (name) {
           case 'jump': tone(c, { f0: 150, f1: 80, t, a: .002, d: .06, g: .16 }); cloth(500, 1700, .16, .24); break;
           case 'dodge': cloth(420, 2400, .1, .4, t, .025); cloth(1500, 420, .2, .3, t + .11, .03); tone(c, { f0: 120, f1: 62, t: t + .2, a: .004, d: .09, g: .2 }); break;
           case 'stepIn': tone(c, { f0: 135, f1: 70, t, a: .002, d: .06, g: .15 }); cloth(700, 1900, .09, .2, t, .012); break;
-          case 'land': { const k = .45 + force * .8; tone(c, { f0: 128, f1: 46, t, a: .002, d: .1 + force * .12, g: .3 * k }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1300 + force * 900, f1: 260, t, a: .002, d: .1 + force * .08, g: .4 * k }); cloth(1500, 700, .12, .14 * k, t + .03); break; }
-          case 'landHard': tone(c, { f0: 105, f1: 34, t, a: .002, d: .34, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 160, t, a: .002, d: .24, g: .5 }); crackle(c, 7, t + .02, .16, 1700, .12); break;
+          case 'land': { const k = .45 + force * .8; noise(c, { kind: 'white', type: 'highpass', f0: 3600, t, a: .0005, d: .012, g: .16 * k }); tone(c, { f0: 128, f1: 46, t, a: .002, d: .1 + force * .12, g: .3 * k }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1300 + force * 900, f1: 260, t, a: .002, d: .1 + force * .08, g: .4 * k }); cloth(1500, 700, .12, .14 * k, t + .03); break; }
+          case 'landHard': noise(c, { kind: 'white', type: 'highpass', f0: 3800, t, a: .0005, d: .016, g: .3 }); tone(c, { f0: 105, f1: 34, t, a: .002, d: .34, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 160, t, a: .002, d: .24, g: .5 }); crackle(c, 7, t + .02, .16, 1700, .12); break;
+          case 'splash': { const k = .35 + force * .65; // the slap, the gulp under it, and the spray coming down
+            noise(c, { kind: 'white', type: 'highpass', f0: 2600, t, a: .001, d: .03, g: .2 * k }); tone(c, { f0: 150 - force * 40, f1: 48, t, a: .003, d: .16 + force * .2, g: .42 * k });
+            noise(c, { kind: 'pink', type: 'lowpass', f0: 1350, f1: 420, t, a: .008, d: .25 + force * .32, g: .42 * k }); noise(c, { kind: 'white', f0: 3200, q: .7, t: t + .03, a: .05, d: .3 + force * .25, g: .1 * k });
+            for (let i = 0; i < 4; i++) tone(c, { f0: R(420, 800), f1: R(900, 1500), t: t + .14 + i * R(.05, .09), a: .003, d: .04, g: .05 * k }); break; }
           case 'glideOpen': for (let i = 0; i < 3; i++) cloth(700 - i * 90, 1500, .05, .42 - i * .1, t + i * .055, .006); tone(c, { f0: 95, f1: 60, t, a: .004, d: .14, g: .22 }); cloth(400, 1500, .5, .16, t + .12, .15); break;
           case 'glideClose': cloth(1500, 380, .2, .3, t, .01); tone(c, { f0: 140, f1: 90, t: t + .1, a: .002, d: .05, g: .12 }); break;
           case 'mount': [0, 7, 12].forEach((s, i) => tone(c, { type: 'triangle', f0: kf(s, 0), t: t + i * .07, a: .012, d: .32, g: .07, fixed: true })); [.1, .22, .3].forEach((d, i) => { tone(c, { f0: 150 - i * 14, f1: 66, t: t + d, a: .002, d: .07, g: .22 }); noise(c, { kind: 'pink', f0: 1100, q: 1, t: t + d, a: .001, d: .035, g: .2 }); }); break;

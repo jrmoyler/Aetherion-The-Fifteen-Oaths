@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCombatTracker, createMusicDirector, createVoiceLimiter, createThrottle, bestRarity, jitter, LAYER_MIX, LAYERS } from './adaptive.js';
+import { createCombatTracker, createMusicDirector, createVoiceLimiter, createThrottle, createDucker, bestRarity, jitter, LAYER_MIX, LAYERS } from './adaptive.js';
 
 test('combat tracker enters on a player-involved hit and exits only after calm + dwell', () => {
   const c = createCombatTracker({ enter: 1, exitHeat: 0.3, calm: 6, minDwell: 6, halfLife: 2.5 });
@@ -99,4 +99,19 @@ test('helpers: rarity ranking, jitter range, throttle', () => {
   for (let i = 0; i < 200; i++) { const j = jitter(40); assert.ok(j > 0.976 && j < 1.024); }
   const th = createThrottle();
   assert.equal(th.allow('k', 0, 1), true); assert.equal(th.allow('k', 0.5, 1), false); assert.equal(th.allow('k', 1.2, 1), true);
+});
+
+test('a heavy blow takes the music to half in 40 ms and gives it back in 250', () => {
+  const d = createDucker(); assert.equal(d.at(5), 1); assert.ok(d.hit(5));
+  assert.ok(Math.abs(d.at(5.04) - .5) < 1e-9); assert.ok(d.at(5.02) > .7); assert.ok(Math.abs(d.at(5.1 + .125) - .75) < 1e-9); assert.equal(d.at(5.36), 1);
+});
+test('rapid blows neither stack nor pump, and a deeper duck keeps the music', () => {
+  const d = createDucker(); let low = 1, rises = 0, before = .5;
+  for (let t = 0; t < 4; t += .01) {
+    if (Math.round(t * 100) % 30 === 0) d.hit(t);
+    const v = d.at(t + .005); low = Math.min(low, v); if (t > .6) { if (v > before + 1e-6) rises++; before = v; }
+  }
+  assert.ok(low >= .5 - 1e-9, 'never below -6 dB'); assert.equal(rises, 0, 'held down through the flurry');
+  assert.equal(d.at(10), 1);
+  const s = createDucker(); s.push(0, .35, 1.6, 1.4); s.hit(.5); assert.ok(Math.abs(s.at(1) - .35) < 1e-9, 'a stinger is not cut short'); assert.ok(s.at(2.5) < 1);
 });

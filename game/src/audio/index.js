@@ -7,6 +7,7 @@
 //           riftOpen · riftStart · riftWave · riftClear · riftFail · mastery
 //   net:you (hp / mhp for the low-health heartbeat)
 //   juice:hit · juice:kill · juice:combo (combat juice; de-duplicated against net:ev)
+//   hit:landed {big} (ducks the music) · giant:near {x, z, strength} (a far rumble, before the thing itself)
 //   combat:cast · player:region · player:moved · game:start · world:weather · player:splash
 import { createEngine } from './engine.js';
 import { createAmbience } from './ambience.js';
@@ -100,6 +101,20 @@ export function createAudio(ctx, opts = {}) {
     sfx.cast(el, null, null, Number(p?.slot) === 5 ? 1.5 : 1);
   });
 
+  // A marked blow sounds as it lands, whether or not it finds anybody: until now only a hit was heard. Kept on the game's own clock,
+  // so a pause holds it, and dropped with the creature's mark when the cast is broken.
+  const falling = [], gameNow = () => ctx.gameplayNow?.() ?? performance.now();
+  function expect(e, el) {
+    const wind = Number(e.wind ?? e.castTime) || 0; if (wind < .3 || falling.length > 11) return;
+    const along = e.shape === 'line' || e.shape === 'cone' ? Math.min(4, (Number(e.radius) || 4) / 2) : 0;
+    falling.push({ src: e.src, move: e.move, el, at: gameNow() + wind * 1000, x: e.aim.x + (Number(e.dir?.x) || 0) * along, z: e.aim.z + (Number(e.dir?.z) || 0) * along, size: e.shape === 'line' ? Number(e.width) || 3 : Number(e.radius) || 4 });
+  }
+  function drop(src, move) { for (let i = falling.length - 1; i >= 0; i--) if (falling[i].src === src && (!move || !falling[i].move || falling[i].move === move)) falling.splice(i, 1); }
+  const offFalling = ctx.addUpdate?.(() => {
+    if (!falling.length) return; const t = gameNow();
+    for (let i = falling.length - 1; i >= 0; i--) if (t >= falling[i].at) { const f = falling.splice(i, 1)[0]; if (t - f.at < 250) sfx.blast(f.el, f, opts.listener?.(), f.size); }
+  }, 70);
+
   const posOf = (e, id) => (Number.isFinite(e?.x) ? { x: e.x, z: e.z } : opts.actorPos?.(id) || null);
   const handlers = {
     cast(e, L) {
@@ -111,6 +126,7 @@ export function createAudio(ctx, opts = {}) {
       if (e.telegraph && L && e.aim) {
         const d = Math.hypot(e.aim.x - L.x, e.aim.z - L.z);
         if (d < (Number(e.radius) || 4) + 6) { heat(0.8); if (throttle.allow('warn', nowS(), 0.35)) sfx.warn(e.aim, L, Number(e.castTime) || 1); }
+        if (d < 60 && (!e.follow || e.locked)) expect(e, el);
       }
       if (isSelf(e.src) && performance.now() - lastLocalCast.t < 600) return;
       if (e.src == null && !e.telegraph) return;
@@ -124,7 +140,7 @@ export function createAudio(ctx, opts = {}) {
         heat(1.2);
         const frac = mhp > 0 ? (Number(e.amount) || 0) / mhp : 0.1;
         sfx.hurt(frac, !!e.crit);
-        if (e.block || frac > 0.12) sfx.impact(el, null, null, !!e.crit, { mine: false, block: !!e.block }); // the body blow already speaks for a light hit
+        if (e.block || frac > 0.12) sfx.impact(el, null, null, !!e.crit, { mine: false, block: !!e.block, joins: true }); // the body blow already speaks for a light hit
       } else {
         if (mine) heat(0.8);
         // arsenal-client: your basic attack sounds like its weapon; a blocked hit rings on the shield
@@ -134,6 +150,7 @@ export function createAudio(ctx, opts = {}) {
     },
     heal(e, L) { if (isSelf(e.dst) && throttle.allow('heal', nowS(), 0.6)) sfx.heal(null, null); else if (throttle.allow('heal-o', nowS(), 0.4)) sfx.heal(opts.actorPos?.(e.dst), L); },
     death(e, L) {
+      drop(e.id);
       if (isSelf(e.id)) { director.died(nowS()); combat.reset(nowS()); pushMusicState(); setTimeout(pushMusicState, 4200); return; }
       if (lastKill.id === e.id && nowS() - lastKill.t < 0.5) return;
       lastKill = { id: e.id, t: nowS() };
@@ -144,7 +161,7 @@ export function createAudio(ctx, opts = {}) {
       sfx.kill(a?.element || null, opts.actorPos?.(e.id), L, { mine, big });
     },
     dodged(e) { if (e.perfect && isSelf(e.dst)) sfx.move('perfectDodge'); },
-    interrupt(e) { if (isSelf(e.id)) sfx.interrupt(); },
+    interrupt(e) { drop(e.id, e.move); if (isSelf(e.id)) sfx.interrupt(); },
     loot(e) { if (isSelf(e.id)) pendingLoot = { rarity: bestRarity(e.items) || 'common', t: nowS() }; },
     riftOpen(e, L) {
       const d = L && Number.isFinite(e.x) ? Math.hypot(e.x - L.x, e.z - L.z) : 0;
@@ -182,6 +199,11 @@ export function createAudio(ctx, opts = {}) {
     const n = Number(j?.count) || 0;
     if (n >= 3 && (n % 5 === 0 || n === 3) && throttle.allow('combo', nowS(), 0.15)) sfx.combo(n);
   });
+
+  // A heavy blow (a finisher, the fall of an elite or a boss, an explosion) takes the music down for a moment.
+  bus.on('hit:landed', (p) => { if (p?.big) E.hitDuck(); });
+  // The nearer it is, the sooner it calls again.
+  bus.on('giant:near', (p) => { const k = Math.max(0, Math.min(1, Number(p?.strength ?? .5))); if (E.ready && k > .02 && throttle.allow('giant', nowS(), 17 - 8 * k)) sfx.giant(Number.isFinite(p?.x) ? p : null, opts.listener?.(), k); });
 
   // the body in motion
   const surfaceHere = () => { const p = ctx.actors?.player?.position; return p ? surfaceAt(p) : 'earth'; };
@@ -235,8 +257,7 @@ export function createAudio(ctx, opts = {}) {
   bus.on('player:splash', ({ impactSpeed = 0 }) => {
     if (!E.ready) return;
     const force = Math.min(1, Math.abs(impactSpeed) / 9);
-    amb.oneShot.burst(E.sfx, 'pink', 'lowpass', 1350, .5, .015, .25 + force * .32, .13 + force * .13);
-    amb.oneShot.burst(E.sfx, 'white', 'bandpass', 3200, .7, .045, .35, .04 + force * .05);
+    sfx.move('splash', force);
   });
 
   return {
@@ -244,7 +265,7 @@ export function createAudio(ctx, opts = {}) {
       for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, unlock, true);
       document.removeEventListener('visibilitychange', visibility);
       clearInterval(poll);
-      subscriptions.forEach(off => off?.()); offBody?.();
+      subscriptions.forEach(off => off?.()); offBody?.(); offFalling?.();
       music.stop(); amb.dispose(); sfx.dispose(); E.dispose();
     },
     unlock,
@@ -252,6 +273,7 @@ export function createAudio(ctx, opts = {}) {
       if (name === 'loot') { const r = nowS() - pendingLoot.t < 1 ? pendingLoot.rarity : 'common'; pendingLoot.t = -1; sfx.loot(r); return; }
       sfx.ui(name);
     },
+    mumble: (text) => sfx.mumble(text),
     previewWarning() { unlock(); sfx.warn(null, null, 1.5); },
     setVolumes: (v) => E.setVolumes(v),
     setScene(s) { scene = s; if (!E.ready) return; if (s === 'title') { amb.setBiome('title'); music.setProfile('title'); } else applyRegion(region); pushMusicState(); },

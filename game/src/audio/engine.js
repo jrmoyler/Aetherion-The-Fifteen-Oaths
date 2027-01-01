@@ -8,6 +8,8 @@
 // Gain staging: individual voices are written to peak well below 1.0; the glue compressor
 // (-18 dB, 3:1) evens out the mix, the limiter (-3 dB, 20:1, 1 ms) catches transients and the
 // tanh soft clip (unity slope, saturates at ±0.95) guarantees the output never hard-clips.
+import { createDucker } from './adaptive.js';
+
 export function createEngine() {
   const E = {
     ac: null, master: null, music: null, sfx: null, amb: null, reverb: null, reverbSend: null, comp: null, limiter: null,
@@ -128,14 +130,24 @@ export function createEngine() {
     }
   };
 
+  const ducker = createDucker();
+  const follow = (t, before) => {
+    const g = E.musicDuck.gain, { to, down, up, end } = ducker.path();
+    g.cancelScheduledValues(t); g.setValueAtTime(before, t);
+    if (t < down) g.linearRampToValueAtTime(to, down);
+    g.setValueAtTime(to, up); g.linearRampToValueAtTime(1, end);
+  };
   /** Duck the music by `depth` (0..1) for stingers / big moments. */
   E.duck = (depth = 0.5, hold = 0.6, release = 0.8) => {
     if (!E.musicDuck) return;
-    const g = E.musicDuck.gain, t = E.now(), v = Math.max(0.05, 1 - depth);
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(Math.min(g.value, v), t + 0.04);
-    g.setValueAtTime(Math.min(g.value, v), t + 0.04 + hold);
-    g.linearRampToValueAtTime(1, t + 0.04 + hold + release);
+    const t = E.now(), before = ducker.at(t);
+    if (ducker.push(t, Math.max(0.05, 1 - depth), hold, release)) follow(t, before);
+  };
+  /** A heavy blow: about -6 dB for a moment. While a warning already holds the bed down, only what is missing to -6 dB. */
+  E.hitDuck = (level = .5) => {
+    if (!E.musicDuck || !E.audible('sfx')) return;
+    const t = E.now(), before = ducker.at(t);
+    if (ducker.hit(t, t < holdUntil ? Math.min(1, level / .58) : level)) follow(t, before);
   };
   /** Briefly muffle the music (player took a heavy hit). */
   E.muffle = (freq = 900, dur = 0.35) => {
