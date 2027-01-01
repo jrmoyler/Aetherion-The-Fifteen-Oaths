@@ -8,6 +8,7 @@ import { bladeClump, papyrusClump, fernPlant, boulderGeo, lin } from './biome-fl
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { createForest } from './flora/forest.js';
+import { translucent } from './flora/leafLight.js';
 import { boulderMaterial } from './ground/boulders.js';
 import { UNDERSTORY, plantGeometry, vegetationMotion } from './realmVegetation.js';
 
@@ -71,7 +72,7 @@ export function createRealmFlora(ctx, wind) {
   const forest = createForest(ctx, motion);
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
-  const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass');
+  const coverMaterial = translucent(sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass'), { through: .85, yellow: .6 });
   const rocks = new Map(), rockMaterial = (biome) => { const cover = biome === 'glacial' || biome === 'highland' ? 'snow' : ARID.has(biome) ? 'none' : 'moss'; if (!rocks.has(cover)) rocks.set(cover, boulderMaterial(low, cover)); return rocks.get(cover); };
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {

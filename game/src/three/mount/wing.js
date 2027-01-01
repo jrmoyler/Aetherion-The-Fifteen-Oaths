@@ -2,6 +2,7 @@
 // elbow and sweeps back to the tip, the trailing edge is cut to a point at every rib, and the Oath's star is painted
 // across the middle where the two halves meet. The cloth bellies between the ribs and flutters at its free edge.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TubeGeometry, Vector3 } from 'three';
+import { weathered } from '../weathering.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 
 const SPAN = 2.75, CHORD = 1.8, RIBS = 5, ELBOW = .4;
@@ -72,6 +73,7 @@ export function buildGlider(oath) {
   };
   cloth.customProgramCacheKey = () => 'glider-cloth';
   const wood = new MeshStandardMaterial({ color: '#7a5532', roughness: .62 }), metal = new MeshStandardMaterial({ color: pal.accent ?? '#c9a45a', roughness: .36, metalness: .75 });
+  for (const m of [wood, metal]) weathered(m, { held: true, amount: .7 });
   const root = new Group(); root.name = 'Glider';
   const left = half(1, cloth, wood, metal), right = half(-1, cloth, wood, metal);
   const add = (geometry, material, x = 0, y = 0, z = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = true; root.add(m); return m; };

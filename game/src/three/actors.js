@@ -27,6 +27,7 @@ import { strikeClips } from '@shared/signatures.js';
 import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
+import { soilBody } from './bodySoil.js';
 import { castRole, dyesOf } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
 import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
@@ -215,6 +216,7 @@ function createActors(ctx) {
       if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
       if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(actor.oath, castRole(actor.title, actor.oath), look.palette)); }
       if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
+      nb.soil = soilBody(nb, ctx, { floats: ['wraith', 'wisp'].includes(actor.creature?.archetype) }); // mud and snow on boots and hems
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
@@ -671,6 +673,7 @@ function createActors(ctx) {
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
         flex(a, dt, orbit.reducedMotion);
       }
+      if (d < 45) a.body.soil?.step(dt, a.root.position);
       a.contactShadow.update(shadowGround, shadowWater, now, a.fade);
     }
     for (const a of pending) finalize(a);
@@ -680,7 +683,7 @@ function createActors(ctx) {
       player.body.animator.interval = 0; feedGraph(player, true); unflex(player);
       player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
-      applyReaction(player, dt, hs, orbit.reducedMotion); flex(player, dt, orbit.reducedMotion, controller);
+      applyReaction(player, dt, hs, orbit.reducedMotion); flex(player, dt, orbit.reducedMotion, controller); player.body.soil?.step(dt, player.root.position);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;

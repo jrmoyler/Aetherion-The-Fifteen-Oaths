@@ -5,6 +5,7 @@
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardMaterial, OctahedronGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE, grained, throughPosition } from '../stuff.js';
+import { weathered } from '../weathering.js';
 
 const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
 const around = (n, make) => Array.from({ length: n }, (_, i) => make(i / n * Math.PI * 2, i));
@@ -141,7 +142,7 @@ const live = new WeakMap();
 /** Build the object an actor is. Unknown kinds become a wardstone, so a new one is never invisible. */
 export function buildProp(kind, glow = '#ffffff', shadows = true) {
   const spec = BUILD[kind] ?? BUILD.wardstone, g = geometry(BUILD[kind] ? kind : 'wardstone'), group = new Group();
-  const solid = new Mesh(g.solid, grained(new MeshStandardMaterial({ color: spec.body, vertexColors: true, roughness: spec.rough, metalness: spec.metal, transparent: true }), spec));
+  const solid = new Mesh(g.solid, weathered(grained(new MeshStandardMaterial({ color: spec.body, vertexColors: true, roughness: spec.rough, metalness: spec.metal, transparent: true }), spec)));
   const lit = new Mesh(g.lit, kindled(new MeshStandardMaterial({ color: new Color(glow).multiplyScalar(.35), emissive: glow, vertexColors: true, emissiveIntensity: 1, roughness: .32, transparent: true })));
   solid.castShadow = solid.receiveShadow = shadows;
   // Nothing in the world is picked by ray through a creature; the sim owns targeting.

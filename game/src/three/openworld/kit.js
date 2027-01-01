@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceMaps } from '../architecture/surfaces.js';
 import { boulderMaterial } from '../ground/boulders.js';
+import { translucent } from '../flora/leafLight.js';
+import { weathered } from '../weathering.js';
 
 const TAU = Math.PI * 2;
 export const seeded = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -144,6 +146,8 @@ function flat(P) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
 }
 
+/** What stands out in the weather and shows it. Rock has its own; fruit, crystals and leaves are renewed every year. */
+const WORN = new Set(['bark', 'wood', 'cloth', 'ashlar', 'metal', 'timber', 'glaze', 'ore']);
 /** One material per finish, shared by every object of the open world. `time` drives the leaves, reduced motion stills them. */
 export function openWorldMaterials({ low = false, time = { value: 0 }, wind = { value: 1 } } = {}) {
   const made = new Map(), size = low ? 256 : 512, canPaint = typeof document !== 'undefined';
@@ -174,11 +178,11 @@ export function openWorldMaterials({ low = false, time = { value: 0 }, wind = { 
     },
     glaze: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }), // fired clay, lacquer, fruit
     soil: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-    leaf: () => sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }), time, wind),
+    leaf: () => translucent(sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }), time, wind)),
     rock: () => boulderMaterial(low, 'none'), rockMoss: () => boulderMaterial(low, 'moss'), rockSnow: () => boulderMaterial(low, 'snow'),
   };
   return {
-    get(key) { if (!made.has(key)) { const m = make[key](); m.name = `openworld-${key}`; made.set(key, m); } return made.get(key); },
+    get(key) { if (!made.has(key)) { const m = WORN.has(key) ? weathered(make[key]()) : make[key](); m.name = `openworld-${key}`; made.set(key, m); } return made.get(key); },
     dispose() { for (const m of made.values()) { for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose(); m.dispose(); } made.clear(); },
   };
 }

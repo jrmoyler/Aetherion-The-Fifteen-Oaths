@@ -7,6 +7,7 @@ import { OATH_BY_ID, ROUTES, regionAt } from '@shared/oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt } from '@shared/terrain.js';
 import { cultivated } from '@shared/estates.js';
 import { grained } from './stuff.js';
+import { weathered } from './weathering.js';
 
 const EDGE = 5.3, KERB = 2.15, POST = 46, SHOW = { low: [0, 170], medium: [80, 260], high: [120, 380], ultra: [150, 460] };
 const roll = (a, b) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
@@ -90,7 +91,7 @@ export function poolDrape(x, z, ground = heightAt) {
 export function createRoadside(ctx, trunks, stoneOf) {
   if (typeof document === 'undefined' || !ctx.scene) return { update() {}, dispose() {}, stats: () => ({ posts: 0, kerbs: 0 }) };
   const tier = ctx.quality?.name ?? 'medium', [near, far] = SHOW[tier] ?? SHOW.medium, group = new THREE.Group(); group.name = 'Roadside';
-  const stone = grained(new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), { grain: [7, .012, .5] }), kerb = grained(new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 }), { grain: [5, .012, .45] });
+  const stone = weathered(grained(new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), { grain: [7, .012, .5] })), kerb = weathered(grained(new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 }), { grain: [5, .012, .45] }));
   const glass = new THREE.MeshBasicMaterial({ name: 'lantern', toneMapped: true }), glow = { value: 0 }, count = Math.ceil(far * 2 / POST) * 6;
   // The light around a lantern and the pool it throws on the road, as two soft discs of light: no real light, no cost per pixel elsewhere.
   const halo = new THREE.ShaderMaterial({ name: 'lantern halo', transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uGlow: glow, uTime: { value: 0 }, uFog: { value: 0 } },

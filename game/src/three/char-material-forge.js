@@ -5,6 +5,7 @@
 // per-class sheen/clearcoat, an element-tinted emissive inlay that breathes (and swells in combat) and the
 // shared rim term. One program per (family, tier).
 import { Color, MeshPhysicalMaterial, MeshStandardMaterial } from 'three';
+import { weathered } from './weathering.js';
 import { classParams, tierOf, GARMENT_CLASSIFY, DETAIL_CHANNEL } from './char-material-model.js';
 import { DETAIL_GLSL, bindDetail } from './char-material-detail.js';
 import { withRim } from './char-material-rim.js';
@@ -132,7 +133,7 @@ export function garmentMaterial(source, quality = 'high', { pulse = null, inlay 
 export function forgeMaterial(kind, roughness, quality = 'high', opts = {}) {
   const metal = kind === 'metal';
   const m = physicalTwin(new MeshStandardMaterial({ name: `arsenal-${kind}`, vertexColors: true, metalness: metal ? .88 : 0, roughness }), quality, { sheen: !metal });
-  return withClassDetail(m, { quality, cls: metal ? (roughness > .42 ? 'forged' : 'metal') : 'leather', ...opts });
+  return weathered(withClassDetail(m, { quality, cls: metal ? (roughness > .42 ? 'forged' : 'metal') : 'leather', ...opts }), { held: true, amount: .5 });
 }
 
 // Arsenal weapon GLB materials are shared by every clone of the model; their upgrade is shared the same way.
@@ -147,7 +148,7 @@ export function arsenalWeaponMaterial(source, quality = 'high') {
     const m = physicalTwin(source, quality, { sheen: !metal });
     const cls = metal ? ((source.roughness ?? .5) > .42 ? 'forged' : 'metal') : (source.roughness ?? 1) < .4 ? 'lacquer' : 'leather';
     if (cls === 'lacquer' && tierOf(quality).clearcoat) { m.clearcoat = 1; m.clearcoatRoughness = .15; }
-    withClassDetail(m, { quality, cls });
+    weathered(withClassDetail(m, { quality, cls }), { held: true, amount: .5 });
     m.userData.cmArsenal = true;
     byTier.set(quality, m);
   }
