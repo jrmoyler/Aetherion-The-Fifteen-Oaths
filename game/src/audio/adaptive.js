@@ -141,6 +141,38 @@ export function createVoiceLimiter({ max = 32, caps = {} } = {}) {
   };
 }
 
+/** One draw of a pitch multiplier, evenly within ±share: .05 is the ±5 % that keeps a repeated blow from sounding like one sample. */
+export const spread = (share = .05, rnd = Math.random) => 1 + (rnd() * 2 - 1) * share;
+
+/**
+ * The music's duck as one path: down to a level, held there, back to 1. Every duck goes through it, so two at once give
+ * the deeper of the two and never their product. `push` and `hit` say whether there is a new path to schedule.
+ */
+export function createDucker() {
+  let from = 1, to = 1, t0 = 0, down = 0, up = 0, end = 0, lastHit = -Infinity;
+  const at = (t) => (t >= end ? 1 : t >= up ? to + (1 - to) * (t - up) / (end - up) : t >= down ? to : from + (to - from) * Math.max(0, t - t0) / (down - t0));
+  function push(t, level, hold = .1, release = .25, attack = .04) {
+    const held = t < up;
+    if (held && level > to + .01) return false;            // something deeper has the music already
+    if (held && level > to - .01) {                         // the same again: stay down, do not dip afresh
+      if (t + hold <= up) return false;
+      up = t + hold; end = up + release; return true;
+    }
+    const now = at(t); if (!held && now <= level) return false; // on its way back from deeper
+    from = now; to = level; t0 = t; down = t + attack; up = Math.max(held ? up : 0, down + hold); end = up + release;
+    return true;
+  }
+  return {
+    at, push,
+    /** A heavy blow: 40 ms in, 250 ms out. Blows in quick succession hold the music down until they stop, so it never pumps. */
+    hit(t, level = .5) {
+      const gap = t - lastHit; lastHit = t;
+      return gap < .9 ? push(t, level, Math.max(.3, gap * 1.25), .4) : push(t, level, .06, .25);
+    },
+    path: () => ({ to, down, up, end }),
+  };
+}
+
 /** Random multiplicative pitch jitter of ±cents (default ±40 cents ≈ ±2.3%). */
 export const jitter = (cents = 40, rnd = Math.random) => Math.pow(2, ((rnd() * 2 - 1) * cents) / 1200);
 

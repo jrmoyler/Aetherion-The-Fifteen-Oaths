@@ -2,6 +2,8 @@
 // so it passes the same glue compressor, limiter and soft clip as every other effect (audio/engine.js).
 // `ultimateCue` is pure and unit tested; `createUltimateAudio` plays a cue on a live context.
 
+import { spread } from './adaptive.js';
+
 // f: root in Hz, wave: oscillator, ratio: second partial, noise: colour of the texture, q: band sharpness, sweep: +1 rises, -1 falls
 const V = (f, wave, ratio, noise, q, sweep) => ({ f, wave, ratio, noise, q, sweep });
 export const ULT_VOICE = Object.freeze({
@@ -30,6 +32,7 @@ export function ultimateCue(def, kind, { self = true } = {}) {
     { type: 'tone', wave: 'sine', f0: v.f * v.ratio * 2, f1: v.f * v.ratio * 2.02, t: w * 0.3, d: w * 0.7, g: 0.1, attack: w * 0.5 }];
   else if (kind === 'peak') layers = [
     { type: 'tone', wave: 'sine', f0: Math.max(70, v.f * 1.6), f1: 36, t: 0, d: 0.5, g: 0.34 },               // the drop
+    { type: 'noise', color: 'white', f0: 5200, f1: 3400, q: .7, t: 0, d: 0.035, g: 0.16, attack: .001 },                 // the crack that starts it
     { type: 'noise', color: v.noise, f0: 3200, f1: 240, q: Math.min(2, v.q), t: 0, d: 0.42, g: 0.24 },         // the body
     { type: 'tone', wave: v.wave, f0: v.f * 2, f1: v.f * 2 * (v.sweep > 0 ? 1.01 : 0.97), t: 0.01, d: 0.9, g: 0.14 }, // the school's note
     { type: 'tone', wave: 'sine', f0: v.f * 2 * v.ratio, f1: v.f * 2 * v.ratio, t: 0.03, d: 1.1, g: 0.1 }];    // and its colour
@@ -48,13 +51,13 @@ export function createUltimateAudio(audio, { maxVoices = 10 } = {}) {
     const ac = audio?.context, bus = audio?.sfxBus; if (!ac || !bus || ac.state !== 'running') return false;
     if (kind === 'stage') { if (ac.currentTime - lastStage < 0.08) return false; lastStage = ac.currentTime; }
     const cue = ultimateCue(def, kind, opts); if (live + cue.layers.length > maxVoices && kind !== 'peak') return false;
-    const now = ac.currentTime + 0.005, out = ac.createGain(); out.gain.value = 1; out.connect(bus);
+    const now = ac.currentTime + 0.005, pitch = kind === 'peak' || kind === 'stage' ? spread(.05) : 1, out = ac.createGain(); out.gain.value = 1; out.connect(bus);
     if (audio.reverbSend) { const send = ac.createGain(); send.gain.value = cue.reverb; out.connect(send); send.connect(audio.reverbSend); }
     for (const l of cue.layers) {
       const g = ac.createGain(), t0 = now + l.t, a = Math.min(l.d * 0.9, l.attack ?? 0.008); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, l.g), t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + l.d);
       let src;
-      if (l.type === 'tone') { src = ac.createOscillator(); src.type = l.wave; src.frequency.setValueAtTime(l.f0, t0); src.frequency.exponentialRampToValueAtTime(Math.max(20, l.f1), t0 + l.d); src.connect(g); }
-      else { src = ac.createBufferSource(); src.buffer = noise(ac, l.color); src.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = l.q; f.frequency.setValueAtTime(l.f0, t0); f.frequency.exponentialRampToValueAtTime(Math.max(40, l.f1), t0 + l.d); src.connect(f); f.connect(g); }
+      if (l.type === 'tone') { src = ac.createOscillator(); src.type = l.wave; src.frequency.setValueAtTime(l.f0 * pitch, t0); src.frequency.exponentialRampToValueAtTime(Math.max(20, l.f1 * pitch), t0 + l.d); src.connect(g); }
+      else { src = ac.createBufferSource(); src.buffer = noise(ac, l.color); src.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = l.q; f.frequency.setValueAtTime(l.f0 * pitch, t0); f.frequency.exponentialRampToValueAtTime(Math.max(40, l.f1 * pitch), t0 + l.d); src.connect(f); f.connect(g); }
       g.connect(out); live++; src.onended = () => { live--; g.disconnect(); }; src.start(t0); src.stop(t0 + l.d + 0.03);
     }
     setTimeout(() => out.disconnect(), (cue.length + 0.3) * 1000);
