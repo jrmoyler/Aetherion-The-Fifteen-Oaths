@@ -901,8 +901,8 @@ class Sim {
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
-    // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
-    if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
+    // Whoever fell to the wilds, or is stuck on one fight, with an empty belt is handed one draught, so that one fall does not make the next.
+    if (!stuck && !p.bot && (p.fellTo === 'road' || again) && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
     p.fellTo = null;
     const back = stuck || (shrine && again) ? null : roadsideOf(p.fellAt); p.fellAt = null;
     if (back) return this.place(p, back.x, back.z, 'respawn');
@@ -1017,7 +1017,7 @@ class Sim {
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? 'You will wake on the road nearby.' : 'Respawn at your nearest attuned shrine.'}`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }

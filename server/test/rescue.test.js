@@ -69,7 +69,8 @@ test('a retry costs nothing: from the third fall the hero wakes whole at the edg
     const e = w.seen.filter((x) => x.type === 'death' && x.id === p.id).at(-1), d = () => Math.hypot(p.x - foe.home.x, p.z - foe.home.z);
     if (n < 3) { assert.ok(!e.again); rise(w, p); assert.ok(p.hp < p.mhp); continue; }
     assert.ok(e.again && e.wake, 'the client is told before it asks');
-    rise(w, p, n === 4 ? 'shrine' : null);
+    p.inventory = p.inventory.filter((i) => i.key !== 'potion'); rise(w, p, n === 4 ? 'shrine' : null);
+    assert.ok(p.inventory.some((i) => i.key === 'potion'), 'a spent belt does not make the next try worse');
     assert.equal(p.hp, p.mhp);
     if (n === 3) { assert.ok(d() > 40 && d() < 92, `${d()} m`); assert.ok(Math.hypot(p.x - e.wake[0], p.z - e.wake[1]) < 1); w.run(40); assert.notEqual(foe.tgt, p.id, 'not woken in front of it'); }
     else assert.ok(d() > 150, 'the shrine when they would rather');

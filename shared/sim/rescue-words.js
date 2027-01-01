@@ -5,7 +5,7 @@
 
 /** By move id: signatures and the few marks whose shape does not tell the way out. Keep each under 110 characters. */
 export const MECHANICS = Object.freeze({
-  'caldera-burst': 'The burst has an eye, and the eye is close to the wyrm. Run in when it glows.',
+  'caldera-burst': 'The burst has an eye, close to the wyrm. Go in.',
   'absolute-zero': 'That cold is fed by the stones it raises. Break them.',
   polarity: 'The charge goes where you go. Do not flee with it. Carry it.',
   undertow: 'The ripple follows until the water settles. Step off it then.',

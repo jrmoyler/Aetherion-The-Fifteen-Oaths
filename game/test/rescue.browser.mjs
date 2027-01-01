@@ -56,7 +56,7 @@ try {
     await page.locator('.cn-rescue__fallen button').click(); await page.waitForTimeout(700); await shot('taken');
     await page.getByText('Return to the shrine instead').click();
     assert.deepEqual(await page.evaluate(() => sent), [{ t: 'rescue', op: 'accept', key: KEY }, { t: 'respawn', at: 'shrine' }]);
-    await page.evaluate(() => { const { ctx } = stage; ctx.bus.emit('net:ev', { type: 'respawn', id: ctx.net.selfId }); stage.ui.dialogs.hideDeath?.(); });
+    await page.evaluate(() => { const { ctx } = stage; const at = ctx.actors.player.position; ctx.bus.emit('net:ev', { type: 'teleport', id: ctx.net.selfId, x: at.x, y: at.y, z: at.z }); });
     await page.waitForSelector('.ae-death', { state: 'hidden' });
 
     await page.evaluate((text) => say({ op: 'won', key: 'furnace-wyrm-vahl', text, n: 5, gold: 50, shards: 2, helped: true }), won);

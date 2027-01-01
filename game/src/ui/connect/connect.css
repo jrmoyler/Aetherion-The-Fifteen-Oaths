@@ -133,6 +133,7 @@
 .cn-rescue__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .cn-rescue__acts:empty { display: none; }
 #ui .cn-rescue__acts .ae-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 10px; font: 600 13px var(--sans); }
+#ui .ae-death .ae-btn--primary + .ae-btn { margin-left: 12px; }
 .cn-rescue__fallen { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 620px; margin: 14px auto 0; text-align: left; }
 .cn-rescue__fallen[hidden] { display: none; }
 #ui .ae-death .cn-rescue__fallen p { margin: 0; font: 14px/1.4 var(--sans); text-wrap: pretty; }
