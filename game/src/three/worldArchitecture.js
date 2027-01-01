@@ -1,7 +1,7 @@
 import { shadowBatch } from './shadowBatch.js';
 import * as THREE from 'three';
 import { createForegroundCutaway } from './foreground.js';
-import { createPracticalLights, lavaLights } from './practical-lights.js';
+import { createPracticalLights, lavaLights, litWalls } from './practical-lights.js';
 import { heightAt, lavaAt } from '../../../shared/terrain.js';
 import { OATHS } from '../../../shared/oaths.js';
 import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.js';
@@ -195,7 +195,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     }
   };
   group.sanctuaries=[];
-  const lightSources=[];
+  const lightSources=[],lightWindows=[];
   // Build gameplay data for the entire continent before spawning. Dry *emitters*
   // skip geometry only: a dry context would also suppress collision and lights.
   function plan(m, visual) {
@@ -286,6 +286,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     if (!stream) for (const _ of assemble(m,S)) {}
     m.shown = m.built;
     const world=(x,y,z)=>{const [wx,wz]=toWorld(m,x,z);return {x:wx,y:m.Y+y,z:wz};};
+    lightWindows.push(...litWalls(S.houses,world));
     const shrine=S.shrine||{x:0,y:.9,z:31},sp=S.spawn?.local||[0,.16,-12];
     group.sanctuaries.push({oathId:m.id,center:m.oath.center,y:m.Y,shrine:world(shrine.x,shrine.y,shrine.z),spawn:{...world(...sp),ry:m.theta},npcSpots:S.npcs,qa:S.qa});
   }
@@ -359,7 +360,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
   const stopLost = handheld ? ctx.bus?.on?.('render:lost', () => { for (const m of metas) if (m.built) raze(m); }) : null;
   group.dispose=()=>{stopLost?.();yard?.dispose();};
   for(const o of OATHS)if(o.biome==='volcanic')lightSources.push(...lavaLights(lavaAt,heightAt,o.center));
-  const practical=createPracticalLights(ctx.quality,lightSources);group.add(practical.group);
+  const practical=createPracticalLights(ctx.quality,lightSources,lightWindows);group.add(practical.group);
   let time=0;
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;
   group.update=(dt)=>{
@@ -371,7 +372,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
     dusk.value = 1 - Math.min(1, Math.max(0, Math.sin(((ctx.render?.timeOfDay ?? 12) - 6) / 12 * Math.PI)) * 2.2);
-    practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
+    practical.update(dt,position,ctx.render?.timeOfDay ?? 12,reduced);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);
     for(const fm of scroll){if(!reduced){fm.fall.offset.y=(fm.fall.offset.y+dt*.55)%1;fm.ripple.offset.x=(fm.ripple.offset.x+dt*.004)%1;fm.ripple.offset.y=(fm.ripple.offset.y+dt*.0025)%1;}}

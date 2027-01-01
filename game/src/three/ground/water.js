@@ -11,6 +11,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { fbm, cells } from '../flora/bark.js';
 import { rng } from '../flora/leaf-atlas.js';
 import { ATLAS_GLSL } from './ground-atlas.js';
+import { AIR_PARS, AIR_UNIFORMS } from '../aerial.js';
 
 const marsh = new THREE.Vector2(...OATH_BY_ID['oath-08'].center);
 /** The swells of shared/environment.js waveHeightAt, so what floats rides what is seen. */
@@ -54,6 +55,7 @@ const VERTEX = /* glsl */`
 uniform float uTime, uSwell; varying vec3 vWorld; ${SWELL_GLSL}
 void main() { vec4 w = modelMatrix * vec4(position, 1.); w.y += swellAt(w.xz, uTime).x * uSwell * (1. - smoothstep(14., 24., length(position.xz))); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAGMENT = /* glsl */`
+${AIR_PARS}
 uniform float uTime, uSwell, uLevel, uChop, uSurf, uFogDensity, uGroundFarSpan, uReach; uniform bool uPool; uniform vec2 uMarsh; uniform vec3 uSun, uSunColour, uZenith, uHorizon, uFog, uDeep, uAbsorb;
 uniform sampler2D uWaves; uniform highp sampler2D uGroundFar; varying vec3 vWorld;
 #ifdef MIRROR
@@ -116,7 +118,7 @@ void main() {
   float path = depth / max(.62, sqrt(1. - (1. - V.y * V.y) * .566)), through = exp(-path * uAbsorb.y * 1.7); vec3 light = uSunColour * max(0., uSun.y) + uZenith * 1.2;
   vec3 body = uDeep * light * (1. - through) * (1. + .5 * clamp(slope.x * uSun.x + slope.y * uSun.z, -.4, .6));
   float clear = through * (1. - F) * (1. - foam); vec3 colour = mix(body * (1. - F) + sky * F + glitter, (uSunColour * (.35 + .5 * max(0., uSun.y)) + uZenith) * .62, foam);
-  float mist = 1. - exp(-uFogDensity * uFogDensity * away * away); colour = mix(colour, uFog * (1. - clear), mist);
+  float air = uFogDensity * away * airShare(cameraPosition.y, vWorld.y), mist = 1. - exp(-air * air); colour = mix(colour, airTone(-V, mist, uFog) * (1. - clear), mist);
   gl_FragColor = vec4(colour, 1. - clear);
 }`;
 
@@ -167,7 +169,7 @@ export function createWaterBody(ctx, { pool, level, atlas, shared, hide }) {
   // Without a canvas (tests, server) the same sheet in a stock material.
   const material = plain ? new THREE.MeshStandardMaterial({ roughness: .06, transparent: true, opacity: .8 }) : new THREE.ShaderMaterial({
     name: pool ? 'marsh water' : 'sea water', vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    defines: reflective ? { MIRROR: 1 } : {}, uniforms: { ...shared, ...atlas.uniforms, uWaves: { value: waveTexture() }, uPool: { value: pool }, uMarsh: { value: marsh }, uLevel: { value: level }, uSwell: { value: pool ? .18 : 1 }, uSurf: { value: 1 }, uChop: { value: pool ? .022 : .085 },
+    defines: reflective ? { MIRROR: 1 } : {}, uniforms: { ...AIR_UNIFORMS, ...shared, ...atlas.uniforms, uWaves: { value: waveTexture() }, uPool: { value: pool }, uMarsh: { value: marsh }, uLevel: { value: level }, uSwell: { value: pool ? .18 : 1 }, uSurf: { value: 1 }, uChop: { value: pool ? .022 : .085 },
       uDeep: { value: new THREE.Color() }, uAbsorb: { value: pool ? new THREE.Vector3(.5, .62, 1.1) : new THREE.Vector3(.42, .1, .07) }, uReach: { value: quality === 'low' || quality === 'medium' ? 300 : 440 }, uMirror: { value: mirror?.target.texture ?? null }, uMirrorMatrix: { value: mirror?.matrix ?? new THREE.Matrix4() } },
   });
   const mesh = new THREE.Mesh(geometry, material); mesh.name = pool ? 'Marsh pool' : 'Sea'; mesh.position.y = level; mesh.renderOrder = 1; mesh.frustumCulled = false;
