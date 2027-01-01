@@ -2,9 +2,9 @@
 // asks the key light's own near shadow map, the one that shades the ground and the shafts. Out in the open nobody sees
 // dust, so a speck shows by how much shade stands round its light. Medium has no light shafts; there the specks alone
 // say that the light comes down in beams. Low has no shadow map and draws none.
-import { BufferAttribute, BufferGeometry, Color, Matrix4, Points, ShaderMaterial, Sphere, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Sphere, Vector2, Vector3 } from 'three';
 
-const COUNT = { medium: 240, high: 520, ultra: 700 }, BOX = [22, 9, 22];
+const COUNT = { medium: 240, high: 520, ultra: 700 }, BOX = [20, 8, 20];
 /** How dusty each realm's air is, and what floats in it (a tint on the sunlight). */
 export const DUST = Object.freeze({
   forest: [1, '#ffeec2'], marsh: [.9, '#f2f5b8'], industrial: [1, '#ffd9ae'], canyon: [.85, '#ffe0bd'], badlands: [.85, '#ffdcc0'], plateau: [.8, '#ffe6b8'], volcanic: [.8, '#ffc9a0'],
@@ -34,8 +34,8 @@ const VERTEX = /* glsl */`
     float here = sunAt(w), round = (sunAt(w + vec3(1.7, .6, 0.)) + sunAt(w + vec3(-1.2, .9, 1.3)) + sunAt(w + vec3(-.3, 1.8, -1.9)) + sunAt(w + vec3(2.6, -.4, 2.2))) * .25;
     // Dust throws light forward: it gleams between the eye and the sun, and is hardly there the other way.
     float toward = .5 + .5 * dot(normalize(w - uEye), uToSun), glint = .6 + .4 * sin(t * (.5 + seed.z * 1.1) + a * 7.);
-    vShow = here * (.1 + .9 * smoothstep(.02, .6, 1. - round)) * (.22 + .78 * toward * toward * toward) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .3, length(w - uEye));
-    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.006 + .007 * seed.y) / max(away, .5), 1.2, 5.);
+    vShow = here * (.16 + .84 * smoothstep(.02, .6, 1. - round)) * (.34 + .66 * toward * toward) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .3, length(w - uEye));
+    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.01 + .009 * seed.y) / max(away, .5), 1.6, 6.);
     if (vShow < .01) gl_Position = vec4(2., 2., 2., 1.);
   }`;
 const FRAGMENT = /* glsl */`
@@ -51,7 +51,7 @@ export function createAirMotes(ctx) {
   const at = new Float32Array(count * 3), seed = new Float32Array(count * 3);
   for (let i = 0; i < count * 3; i++) { at[i] = rnd() * BOX[i % 3]; seed[i] = rnd(); }
   const geometry = new BufferGeometry(); geometry.setAttribute('position', new BufferAttribute(at, 3)); geometry.setAttribute('seed', new BufferAttribute(seed, 3)); geometry.boundingSphere = new Sphere(new Vector3(), 1e5);
-  const uniforms = { uShade: { value: null }, uSunMatrix: { value: new Matrix4() }, uEye: { value: new Vector3() }, uToSun: { value: new Vector3(0, 1, 0) }, uWind: { value: new Vector2() }, uTime: { value: 0 }, uTall: { value: 720 }, uTint: { value: new Color() }, uShow: { value: 0 } };
+  const uniforms = { uShade: { value: null }, uSunMatrix: { value: null }, uEye: { value: new Vector3() }, uToSun: { value: new Vector3(0, 1, 0) }, uWind: { value: new Vector2() }, uTime: { value: 0 }, uTall: { value: 720 }, uTint: { value: new Color() }, uShow: { value: 0 } };
   const material = new ShaderMaterial({ name: 'dust in the beams', uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false });
   const points = new Points(geometry, material); points.name = 'Dust in the beams'; points.frustumCulled = false; points.visible = false; points.renderOrder = 2; ctx.scene.add(points);
   const tint = new Color('#fff'), goal = new Color(); let known = '', kind = null;
@@ -64,10 +64,11 @@ export function createAirMotes(ctx) {
       if (compare !== kind) { kind = compare; material.defines = compare ? { COMPARE: '' } : {}; material.needsUpdate = true; }
       if (biome !== known) { known = biome; goal.set(DUST[biome]?.[1] ?? '#fff2d8'); }
       tint.lerp(goal, 1 - Math.exp(-dt / 2));
-      uniforms.uShade.value = map; uniforms.uSunMatrix.value.copy(sun.shadow.matrix); uniforms.uToSun.value.copy(direction).normalize(); uniforms.uEye.value.copy(ctx.camera.position);
+      uniforms.uShade.value = map; uniforms.uSunMatrix.value = sun.shadow.matrix; // itself, not a copy: the map may be drawn anew before the dust is
+      uniforms.uToSun.value.copy(direction).normalize(); uniforms.uEye.value.copy(ctx.camera.position);
       uniforms.uWind.value.set(wind?.x ?? 0, wind?.z ?? 0).multiplyScalar(.25); uniforms.uTime.value += ctx.actors?.orbit?.reducedMotion ? dt * .25 : dt; uniforms.uTall.value = ctx.postprocessing?.field?.y ?? 720;
       // As bright as sunlit dust, and no brighter: well under the bloom threshold.
-      uniforms.uTint.value.copy(tint).multiply(sun.color).multiplyScalar(1.15); uniforms.uShow.value = show * .85;
+      uniforms.uTint.value.copy(tint).multiply(sun.color).multiplyScalar(1.15); uniforms.uShow.value = Math.min(.95, show * 1.1);
     },
     dispose() { points.removeFromParent(); geometry.dispose(); material.dispose(); },
   };

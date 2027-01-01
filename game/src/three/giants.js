@@ -124,7 +124,7 @@ function walker() {
 }
 const MAKE = { leviathan, ray, walker };
 /** What each does: metres a second, height of its own zero over sea or ground, how it moves. */
-const LIFE = { leviathan: { pace: 2.6, wave: [1.5, .045, .5], sink: 1 }, ray: { pace: 4.2, wave: [2.2, .035, .55], sink: 130 }, walker: { pace: 3.1, wave: [0, 0, .62], sink: -2 } };
+const LIFE = { leviathan: { pace: 2.6, wave: [1.5, .045, .5], sink: 1 }, ray: { pace: 4.2, wave: [2.2, .035, .55], sink: 95 }, walker: { pace: 3.1, wave: [0, 0, .62], sink: -2 } };
 export const giantBody = (kind) => MAKE[kind]();
 
 const VERTEX = /* glsl */`
@@ -180,14 +180,18 @@ export function createGiants(ctx) {
     const g = bodies[kind] ??= MAKE[kind](); first.geometry = second.geometry = g;
     uniforms.uWave.value.set(...life.wave); uniforms.uFloor.value = kind === 'walker' ? 6 : kind === 'ray' ? -40 : -2;
     now = { ...c, kind, life, land: kind === 'leviathan' ? 0 : Math.max(0, heightAt(from.x, from.z)) };
+    // What swims in the sky goes over the highest thing in its way, or a ridge would hide it from the valley.
+    if (kind === 'ray') for (let i = 0; i <= 12; i++) now.land = Math.max(now.land, heightAt(ax + (from.x - ax) * i / 12, az + (from.z - az) * i / 12));
     group.visible = true; ctx.render?.warm?.(group);
     return now;
   }
   function pose(t, show, eye) {
     const go = (t - CROSSING / 2) * now.life.pace, x = from.x + ahead.x * go, z = from.z + ahead.z * go;
     // Uneven ground under it is taken slowly, as by something that hardly notices.
-    if (now.kind !== 'leviathan') now.land += (Math.max(0, heightAt(x, z)) - now.land) * .004;
+    if (now.kind === 'walker') now.land += (Math.max(0, heightAt(x, z)) - now.land) * .004;
     group.position.set(x, now.land + now.life.sink, z); group.rotation.y = Math.atan2(ahead.x, ahead.z);
+    // A ray leans into its turn, so that the span of it is seen and not only its edge.
+    group.rotation.z = now.kind === 'ray' ? now.side * (.5 + .12 * Math.sin(t * .11)) : 0;
     uniforms.uShow.value = show * smooth(0, FADE, t) * (1 - smooth(CROSSING - FADE, CROSSING, t)) * smooth(GONE_BY, GONE_AT, Math.hypot(eye.x - x, eye.z - z));
     group.visible = uniforms.uShow.value > .01;
   }

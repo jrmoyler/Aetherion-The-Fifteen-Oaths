@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFarLights, flicker } from './farLights.js';
-import { burning } from './practical-lights.js';
+import { burning, litWalls } from './practical-lights.js';
 import { DUST, createAirMotes, dustShown } from './airMotes.js';
 import { REALM_MOOD } from './cinematic-profile.js';
 
@@ -18,4 +18,8 @@ test('a flame flickers around its own strength, and only flames do', () => {
 test('dust hangs in every realm\'s sunlight, never at night, in rain or on the low tier', () => {
   for (const biome of Object.keys(REALM_MOOD)) { assert.ok(DUST[biome], biome); assert.ok(dustShown(biome, 1, 0) > .3); assert.equal(dustShown(biome, 0, 0), 0); assert.equal(dustShown(biome, 1, 1), 0); }
   assert.equal(createAirMotes({ quality: { name: 'low', shadows: false } }), null);
+});
+test('a town has lit windows for whoever is far off: on its houses, under the eaves, never more than about a hundred', () => {
+  const solids = [{ x: 0, z: 0, hw: 4, hd: 3, ry: 0, y0: 0, y1: 8 }, { x: 9, z: 0, r: 1, y0: 0, y1: 9 }, { x: 0, z: 9, hw: .3, hd: 30, y0: 0, y1: 6 }, ...Array.from({ length: 300 }, (_, i) => ({ x: i, z: i, hw: 3, hd: 3, ry: .5, y0: 0, y1: 7 }))], lit = litWalls(solids, (x, y, z) => ({ x, y, z }));
+  assert.ok(lit.length > 20 && lit.length <= 150); assert.ok(lit[0].y > 4 && lit[0].y < 8); assert.ok(Math.max(Math.abs(lit[0].x) - 4, Math.abs(lit[0].z) - 3) > .4);
 });

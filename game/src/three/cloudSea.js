@@ -111,15 +111,15 @@ const FRAGMENT = /* glsl */`
     const vec3 UNIT = vec3(${[1150, 410, 128].map((t, i) => (SWELL * [.64, .3, .05][i] * SLOPE / t).toFixed(5)).join(', ')});
     vec2 sa = (a.gb - .5) * 2. * UNIT.x, sb = (b.gb - .5) * 2. * mat2(.8, -.6, .6, .8) * UNIT.y, sc = (c.gb - .5) * 2. * mat2(.28, .96, -.96, .28) * UNIT.z * fine;
     vec3 n = normalize(vec3(-(sa.x + sb.x + sc.x), .7, -(sa.y + sb.y + sc.y)));
-    float lit = smoothstep(-.28, .8, dot(n, uSun)), open = 1.;
+    float lit = smoothstep(-.4, .85, dot(n, uSun)), open = 1.;
     #ifdef SHADOWED
       vec2 along = uSun.xz / max(length(uSun.xz), .01); float climb = max(uSun.y / max(length(uSun.xz), .01), .09), from = rise * ${SWELL.toFixed(1)};
-      for (int i = 1; i <= 4; i ++) { float s = float(i * i) * 7.; vec2 o = p + along * s; float h = (textureLod(uBillow, P1(o), 1.).r * .64 + textureLod(uBillow, P2(o), 1.).r * .36) * ${SWELL.toFixed(1)}; open = min(open, 1. - smoothstep(0., 9., h - from - climb * s) * .8); }
+      for (int i = 1; i <= 4; i ++) { float s = float(i * i) * 7.; vec2 o = p + along * s; float h = (textureLod(uBillow, P1(o), 1.).r * .64 + textureLod(uBillow, P2(o), 1.).r * .36) * ${SWELL.toFixed(1)}; open = min(open, 1. - smoothstep(0., 12., h - from - climb * s) * .7); }
     #endif
     lit *= open;
     // Light goes in and comes out again: seams stay blue, crowns glow, and toward the sun every thin edge burns.
     float deep = smoothstep(.1, .62, rise), toward = pow(max(0., dot(way, uSun)), 5.);
-    vec3 colour = mix(uShade * (.62 + .38 * deep), uTop, lit * (.55 + .45 * deep));
+    vec3 colour = mix(uShade * (.74 + .34 * deep), uTop, lit * (.55 + .45 * deep));
     colour += uGlow * toward * (.12 + .5 * lit) * (1. - .5 * deep);
     colour += uShade * .22 * pow(1. - max(0., dot(-way, n)), 3.);
     float air = fogDensity * away * airShare(cameraPosition.y, vAt.y) * 1.15, far = max(1. - exp(-air * air), smoothstep(2500., 3800., away));

@@ -8,7 +8,24 @@ import { cinematicProfile } from './cinematic-profile.js';
 const tone = new Color();
 export const burning = (color) => { tone.set(color); return Math.max(0, Math.min(1, (tone.r - tone.b * 1.25) * 2.2)); };
 
-export function createPracticalLights(quality, sources) {
+/**
+ * Where a town's windows are, for an eye too far off to see a window: some on every side of a house, under the eaves of the
+ * bodies the plan keeps (`solids`, in the town's own metres). `world` turns them into places.
+ */
+export function litWalls(solids, world, most = 110) {
+  const houses = solids.filter((s) => s.hw > 1.6 && s.hd > 1.6 && s.hw < 16 && s.hd < 16 && s.y1 - s.y0 > 4 && s.y1 - s.y0 < 26), step = Math.max(1, houses.length * 3 / most), out = [];
+  for (let i = 0; i < houses.length; i += step) {
+    const s = houses[i | 0], c = Math.cos(s.ry ?? 0), d = Math.sin(s.ry ?? 0);
+    for (let face = 0; face < 4; face++) {
+      const n = Math.abs(Math.sin(s.x * 12.99 + s.z * 78.23 + face * 3.7) * 43758.5) % 1; if (n < .25) continue; // nobody home
+      const sx = [1, -1, 0, 0][face] * (s.hw + .5), sz = [0, 0, 1, -1][face] * (s.hd + .5);
+      out.push({ ...world(s.x + sx * c + sz * d, s.y1 - 1.2 - (n * 7 % 1) * 1.6, s.z - sx * d + sz * c), color: n > .6 ? '#ffb25e' : '#ff9440' });
+    }
+  }
+  return out;
+}
+
+export function createPracticalLights(quality, sources, windows = []) {
   const group = new Group(); group.name = 'Authored sanctuary illumination';
   const slots = Array.from({ length: cinematicProfile(quality).practicalLights }, () => {
     const light = new PointLight(0xffffff, 0, 1, 2); group.add(light);
@@ -20,7 +37,7 @@ export function createPracticalLights(quality, sources) {
       if (!position) return;
       const dusk = 1 - Math.max(0, Math.sin((hour - 6) / 12 * Math.PI)); time += dt;
       // Cities arrive one by one, each with its lamps.
-      if (far.count !== sources.length) far.set(sources);
+      if (far.count !== sources.length + windows.length) far.set([...sources, ...windows]);
       far.update(dt, Math.max(0, Math.min(1, dusk * 1.5 - .45)), calm);
       const nearest = sources.map(source => ({ source, distance: Math.hypot(position.x-source.x, position.y-source.y, position.z-source.z) }))
         .filter(x => x.distance < Math.max(40, x.source.range * 2)).sort((a,b) => a.distance-b.distance).slice(0,slots.length).map(x => x.source);
