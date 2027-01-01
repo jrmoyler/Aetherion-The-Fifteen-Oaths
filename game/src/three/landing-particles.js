@@ -43,7 +43,11 @@ export function createLandingParticles(ctx) {
       void main() {
         vec2 delta = gl_PointCoord * 2.0 - 1.0;
         float edge = clamp(1.0 - dot(delta, delta), 0.0, 1.0);
-        float alpha = edge * edge * (1.0 - smoothstep(.04, .55, age)) * (.36 + wet * .45);
+        // Each puff is torn grain, more so as it thins; a wet one is a whole drop.
+        vec2 g = delta * (3.1 + vSeed * 2.0) + vSeed * 17.0;
+        float torn = .5 + .25 * sin(g.x * 1.9 + sin(g.y * 2.7)) + .25 * sin(g.y * 3.7 + sin(g.x * 4.3));
+        float body = mix(smoothstep(.15 + age * .9, .6 + age * .9, edge * .75 + torn * .5), 1.0, wet);
+        float alpha = edge * body * (1.0 - smoothstep(.04, .55, age)) * (.36 + wet * .45);
         if (alpha < .006) discard;
         gl_FragColor = vec4(tint * (.75 + vSeed * .42), alpha);
         #include <tonemapping_fragment>
@@ -63,6 +67,9 @@ export function createLandingParticles(ctx) {
     uniforms.power.value = Math.min(1.6, impactSpeed / 9);
     uniforms.wet.value = wet ? 1 : 0;
     uniforms.tint.value.set(snow ? '#d9e3e2' : wet ? '#99b4c3' : '#998979');
+    // Dry ground goes up in its own colour; paving and rock keep their pale dust.
+    const under = snow || wet ? null : ctx.surface?.under?.(x, z);
+    if (under && under.kind !== 'none') uniforms.tint.value.copy(under.colour);
     uniforms.pixelScale.value = (ctx.renderer?.domElement?.height ?? 720) * .7;
     uniforms.age.value = 0;
     particles.position.set(x, y + .02, z);

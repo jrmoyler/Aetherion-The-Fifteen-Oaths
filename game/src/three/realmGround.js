@@ -13,6 +13,7 @@ import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, W
 import { REALM_WORLD } from './realmAir.js';
 import { surfaceUniforms } from './surfaceState.js';
 import { createWaterBody } from './ground/water.js';
+import { patternOf } from './ground/pattern.js';
 import { groundLayers, GROUND_GLSL, GROUND_COLOUR, REALM_SOIL, SPAN } from './ground/ground-layers.js';
 
 /** Realm biomes in a fixed order: the index is what each terrain vertex carries to pick its world's shader settings. */
@@ -128,7 +129,7 @@ export function realmTerrainMaterial(quality = 'high') {
     tb.push(new THREE.Vector2(d.band[0] ? Math.PI * 2 / d.band[0] : 0, d.band[1])); glow.push(new THREE.Vector3(...d.glowCol));
   }
   const layers = typeof document === 'undefined' ? null : groundLayers(low ? 256 : 512); if (layers) material.map = null;
-  const uniforms = { uSoilColour: { value: layers?.colour ?? null }, uSoilRelief: { value: layers?.relief ?? null }, uSoilSpan: { value: SPAN }, uSoil: { value: REALM_ORDER.map((biome) => new THREE.Vector3(...REALM_SOIL[biome])) }, uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
+  const uniforms = { uSoilColour: { value: layers?.colour ?? null }, uSoilRelief: { value: layers?.relief ?? null }, uSoilSpan: { value: SPAN }, uSunWorld: VU.uSunDir, uGroundHabit: { value: REALM_ORDER.map((biome) => new THREE.Vector2(...patternOf(biome))) }, uSoil: { value: REALM_ORDER.map((biome) => new THREE.Vector3(...REALM_SOIL[biome])) }, uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
     uBtPool: { value: new THREE.Vector4(MARSH_CENTRE[0], MARSH_CENTRE[1], MARSH_RADIUS, MARSH_LEVEL - SEA_LEVEL) } };
   material.onBeforeCompile = (shader) => {
     if (low) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '');
@@ -141,13 +142,13 @@ export function realmTerrainMaterial(quality = 'high') {
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
-    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0, slabbed = 0.0; vec2 slabLift = vec2(0.0);\n`);
+    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : low ? '#define SOIL_PLAIN\n#define SOIL_LOW\n' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0, slabbed = 0.0; vec2 slabLift = vec2(0.0);\n`);
     // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
     const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
     if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
     fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.27, .23); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
-    // Ripples belong to level sand; stretched over a dune's face they turn into planks.
-    fragment = fragment.replace('(1.0 - ice)*uTD.y', '(1.0 - ice)*uTD.y*(1.0 - smoothstep(.02, .1, slope))');
+    // The source's ripples are one sine at one width; ground/pattern.js lays the wind's.
+    fragment = fragment.replace('(1.0 - ice)*uTD.y', '0.0*uTD.y');
     // Ice glints are crystals, not coins: smaller cells, close by, and no brighter than snow in the sun can flash.
     fragment = fragment.replace('floor(vWP*24.0)', 'floor(vWP*110.0)').replace('step(0.988, hgl)', 'step(0.9955, hgl)').replace('smoothstep(4.0, 30.0, length(vViewPosition))) * smoothstep(0.0', 'smoothstep(2.0, 14.0, length(vViewPosition))) * smoothstep(0.0').replace('gl * uTF.x * 2.5', 'gl * uTF.x * .9');
     const firstLine = fragment.indexOf('\n') + 1;
@@ -206,7 +207,7 @@ export function realmTerrainMaterial(quality = 'high') {
         // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
         totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v5-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v6-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   // The ground is the lowest layer of all: everything laid on it (architecture/kit.js `plaza`) wins at any distance.
   material.polygonOffset = true; material.polygonOffsetFactor = 1.5; material.polygonOffsetUnits = 12;

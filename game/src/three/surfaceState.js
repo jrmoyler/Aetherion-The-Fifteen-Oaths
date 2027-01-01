@@ -10,6 +10,9 @@ import * as THREE from 'three';
 import { createBiomeSurfaceLayer, ELEMENTS } from '@shared/biome-surface/index.mjs';
 import { groundMaterialAt, climateAt, describeGround } from '@shared/biome-ground.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+import { printUniforms, PRINT_GLSL } from './ground/prints.js';
+import { createGroundMarks } from './ground/marks.js';
+import { paintGround } from './realmGround.js';
 
 const CELL = 3, WINDOW = 96; // 96 x 96 cells = 288 m around the player
 const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); blank.needsUpdate = true;
@@ -19,9 +22,11 @@ export const surfaceUniforms = {
   uSurfaceRect: { value: new THREE.Vector4(0, 0, 0, 0) }, // min x, min z, 1 / width, 1 / depth
   uSurfaceAmbient: { value: new THREE.Vector4(0, 0, 0, 0) }, // wet, frost, char, ember outside the window
   uSurfaceTime: { value: 0 },
+  uSurfaceDamp: { value: .45 }, // how damp the air of this realm is: what moss needs
+  ...printUniforms, // what has been pressed into the ground (ground/prints.js)
 };
 const HEAD = `
-  uniform sampler2D uSurfaceMap; uniform vec4 uSurfaceRect; uniform vec4 uSurfaceAmbient; uniform float uSurfaceTime;
+  uniform sampler2D uSurfaceMap; uniform vec4 uSurfaceRect; uniform vec4 uSurfaceAmbient; uniform float uSurfaceTime, uSurfaceDamp;
   float surfHash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
   float surfNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     return mix(mix(surfHash(i),surfHash(i+vec2(1,0)),f.x),mix(surfHash(i+vec2(0,1)),surfHash(i+vec2(1)),f.x),f.y);}
@@ -31,7 +36,8 @@ const HEAD = `
     // Break the 3 m cells up with a little world-space jitter so scars have ragged edges.
     vec2 jitter=(vec2(surfNoise(world.xz*.9),surfNoise(world.zx*.9+7.))-.5)*uSurfaceRect.zw*2.4;
     return texture2D(uSurfaceMap,uv+jitter);
-  }`;
+  }
+  ${PRINT_GLSL}`;
 /**
  * Adds surface-state shading to a MeshStandardMaterial whose fragment shader has a world-position varying.
  * `flat` is a GLSL float expression that is 1 on walkable faces and 0 on walls (snow and puddles do not climb walls).
@@ -46,10 +52,23 @@ export function applySurfaceShading(shader, worldVarying, flat = '1.') {
       float surfWet=smoothstep(.12,.7,surf.r+surfGrain*.14);
       float surfFrost=smoothstep(.1,.55,surf.g+surfGrain*.2);
       float surfChar=smoothstep(.06,.5,surf.b+surfGrain*.12);
+      // Nobody sweeps the whole town: trodden earth in the low places, old stains, and moss where the air is damp.
+      float surfFloor=(${flat}),surfSoil=0.,surfMoss=0.; vec2 surfLean=vec2(0.);
+      if(surfFloor>0.){
+        vec2 sp=${worldVarying}.xz; float broad=surfNoise(sp*.23+3.),mid=surfNoise(sp*1.3+9.),fine=surfNoise(sp*9.),dark=1.-smoothstep(.05,.3,dot(diffuseColor.rgb,vec3(.3,.6,.1)));
+        surfSoil=smoothstep(.46,.86,broad*.62+mid*.3+fine*.13+dark*.12); surfMoss=smoothstep(.55,.8,surfNoise(sp*.41+21.)*.7+fine*.2+dark*.2)*smoothstep(.42,.72,uSurfaceDamp)*(1.-surfSoil*.6);
+        float ring=smoothstep(.16,.0,abs(surfNoise(sp*.62+31.)-.56))*smoothstep(.5,.75,mid);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.55+vec3(.032,.023,.014),surfSoil*.62); diffuseColor.rgb*=1.-ring*.16; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.072,.024)*(.7+fine*.7),surfMoss*.55);
+      }
       diffuseColor.rgb*=1.-surfWet*.4;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.04,.037),surfChar*.86);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),surfFrost*.82);`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),surfFrost*.82);
+      // Snow on the paving takes feet like any other snow.
+      if(surfFloor>0.&&surf.g>.3){ vec4 tread=printAt(${worldVarying}.xz)*surfFrost; diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.68,.84),smoothstep(0.,-.05,tread.x)); surfLean=-tread.yz; }`)
+    .replace('#include <lights_physical_fragment>', `normal=normalize(normal+mat3(viewMatrix)*vec3(surfLean.x,0.,surfLean.y)*.8);
+      #include <lights_physical_fragment>`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,.94,max(surfSoil*.7,surfMoss));
       roughnessFactor=mix(roughnessFactor,.16,surfWet*.85*(1.-surfFrost));
       roughnessFactor=mix(roughnessFactor,.42,surfFrost*.5);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -94,6 +113,7 @@ export function initSurfaceState(ctx) {
   flames.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(maxFlames * 3), 3);
   ctx.scene.add(flames);
   const firelight = new THREE.PointLight('#ff7a2a', 0, 26, 1.6); ctx.scene.add(firelight);
+  const marks = createGroundMarks(ctx, { paint: paintGround, sample: (x, z) => surface.sample(x, z) });
   let weather = { kind: 'clear', intensity: 0 }, wind = [.8 * 2.5, .6 * 2.5], rebuild = 0, reading = '', readingAt = 0, sequence = 0, disposed = false;
   const offs = [];
   const on = (name, fn) => { const off = ctx.bus?.on?.(name, fn); if (typeof off === 'function') offs.push(off); };
@@ -188,6 +208,7 @@ export function initSurfaceState(ctx) {
     surfaceUniforms.uSurfaceTime.value += dt;
     const live = ctx.render?.weather; if (live?.kind) weather = live;
     const climate = climateAt(p.x, p.z);
+    surfaceUniforms.uSurfaceDamp.value += (climate.humidity - surfaceUniforms.uSurfaceDamp.value) * Math.min(1, dt);
     const wetWeather = weather.kind === 'rain' || weather.kind === 'storm' || weather.kind === 'snow';
     layer.update(dt, {
       rain: wetWeather ? weather.intensity : 0, wind,
@@ -211,9 +232,11 @@ export function initSurfaceState(ctx) {
   }
   const stop = ctx.addUpdate?.(update, 44);
   return {
-    layer, strike, update,
+    layer, strike, update, marks,
+    /** What is underfoot: kind, colour and wetness (ground/footfall.js). The object is reused. */
+    under: (x, z) => marks.look(x, z),
     sample: (x, z) => surface.sample(x, z),
     get stats() { return { genesisCells: genesis.grid.cells.size, cells: surface.cells.size, tick: surface.tick, flames: flames.count, ambient: { wetness: surface.ambient.wetness, snow: surface.ambient.snow } }; },
-    dispose() { disposed = true; stop?.(); offs.forEach((off) => off()); ctx.scene.remove(flames, firelight); flameGeo.dispose(); flameMat.dispose(); map.dispose(); surfaceUniforms.uSurfaceMap.value = blank; surfaceUniforms.uSurfaceRect.value.set(0, 0, 0, 0); },
+    dispose() { disposed = true; marks.dispose(); stop?.(); offs.forEach((off) => off()); ctx.scene.remove(flames, firelight); flameGeo.dispose(); flameMat.dispose(); map.dispose(); surfaceUniforms.uSurfaceMap.value = blank; surfaceUniforms.uSurfaceRect.value.set(0, 0, 0, 0); },
   };
 }
