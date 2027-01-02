@@ -281,6 +281,8 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  // the war grounds
+  import('./three/warGround.js').then((m) => { if (!stopped) ctx.warGround = m.initWarGround(ctx); }).catch((error) => console.warn('[war ground] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
@@ -324,7 +326,7 @@ async function startClient() {
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
     ctx.wildlife?.dispose(); // wildlife
-    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
+    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.warGround?.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
     ctx.sourceEnvironmentTexture?.dispose(); ctx.lens?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);

@@ -476,6 +476,7 @@ function build(ctx) {
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));
   ui.companion = import('./companion-voice.js').then((m) => m.mount(ui)).catch((err) => failed('companion', err)); // the road companion's remarks
   ui.ladder = import('./ladder.js').then((m) => m.mount(ui)).catch((err) => failed('ladder', err)); // what each level opens, what comes next, and what this sitting came to
+  ui.wars = import('./wars.js').then((m) => m.mount(ui)).catch((err) => failed('wars', err)); // the war grounds: signing up, the match at a glance
   ui.daily = import('./daily.js').then((m) => m.mount(ui)).catch((err) => failed('daily', err)); // the day's board
   ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 

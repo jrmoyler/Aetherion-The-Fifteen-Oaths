@@ -1,6 +1,7 @@
 // The war grounds: a match runs from the muster stone to the lease, by choice only, and is paid once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createSim } from '../../shared/sim/index.js';
 import { GROUND_BY_ID, GROUNDS, PHASES, WARS, WALLS, matchBlow, payFor, portal, ranking, sheltered, walled, wayPoint } from '../../shared/wars.js';
 import { pvpHostile } from '../../shared/sim/social.js';
@@ -66,7 +67,7 @@ test('a siege: breach, hold, one lease, one reward, and the keep stands again', 
   put(w, h, g.x, g.z + 60); assert.ok(sheltered(g, 0, false, h.x, h.z)); assert.equal(pvpHostile(h, warden), false, 'nobody fights out of their own camp');
   // No walking through a shut gate, and no reaching over it
   put(w, h, g.x, g.z + 8); put(w, warden, g.x, g.z + 4); assert.equal(pvpHostile(h, warden), false);
-  const z0 = h.z; w.S.t += 400; w.sim.handle('hero', { t: 'move', x: h.x, y: h.y, z: h.z - 3, ry: 0 }); assert.ok(h.z >= z0 - 0.5, 'the gate holds');
+  const z0 = h.z; w.S.t += 400; w.sim.handle('hero', { t: 'move', x: h.x, y: h.y, z: h.z - 3, ry: 0 }); assert.ok(h.z >= z0 - 0.5, 'the gate holds'); const at = [h.x, h.z]; w.S.place(h, h.x, h.z - 12, 'ability'); assert.equal(walled('keep', { gate: true, wall: true }, 0, at[0], at[1], h.x, h.z), null, 'nor is it blinked through'); put(w, h, ...at);
   // The gate falls to blows, once
   const gold = h.gold, shards = h.mastery.shards; let blows = 0;
   while (m.phase === 'assault' && blows++ < 400) w.S.warBlow(h, h.x, h.z - 1, 3, 4, () => true, new Set());
@@ -185,4 +186,11 @@ test('old and broken saves load, a young hero is told when, and every message is
   assert.ok(good(ok({ op: 'join', id: 'keep', n: 1, pledge: 2 })));
   for (const m of [{ op: 'win' }, { op: 'join', id: 'keep', n: 9 }, { op: 'join', id: 'keep', n: 0, pledge: 99 }, { op: 'join', id: 'x'.repeat(50), n: 0 }, { op: 'join', id: 'keep', n: 0.5 }, { op: 'join', id: 'keep', n: 0, practice: 'yes' }]) assert.ok(!good(ok(m)), JSON.stringify(m));
   const q = world(); q.add('hero'); for (const m of [{ op: 'join', id: '__proto__', n: 0 }, { op: 'join', id: 'keep' }, { op: 'aim', option: '__proto__' }, { op: 'aim', option: 'gate' }, { op: 'ready' }, { op: 'leave' }]) q.war('hero', m); assert.ok([...q.S.wars.grounds.values()].every((f) => !f.match));
+});
+
+test('the ledger accounts for every match record and every contract, each once', () => {
+  const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), rows = read('docs/canon/wars.md').split('\n').filter((l) => l.startsWith('| `'));
+  const ids = ['16_PVP_AND_TERRITORY/PVP_MODE_CONTRACTS', '18_IMPLEMENTATION_CONTRACTS/IMPLEMENTATION_CONTRACTS'].flatMap((f) => { const d = JSON.parse(read(`AETHERION_CANON/${f}.json`)); return (d.records ?? d.contracts ?? d).map((r) => r.id); });
+  assert.equal(ids.length, 23);
+  for (const id of ids) { const mine = rows.filter((l) => l.startsWith(`| \`${id}\` |`)); assert.equal(mine.length, 1, id); assert.match(mine[0].split('|')[2].trim(), /^(IN|BUILT NOW|PART|MISSING|DIFFERS|NEEDS OWNER)$/, id); }
 });

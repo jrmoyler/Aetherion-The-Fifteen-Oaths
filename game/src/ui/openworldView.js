@@ -1,5 +1,6 @@
 // What the Covenant, Craft and Camp screens and the saga journal say, as plain data: no DOM, no clock of its own, no network.
 // The words of a refusal come from the same tables the simulation refuses with (shared/covenant.js, shared/crafting.js).
+import { warAction } from './warsView.js';
 import { questMarker } from './kiln-markers.js';
 import { MAX_LEVEL, OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
 import { UNLOCK_BY_ID, campsFor } from '../../../shared/unlocks.js';
@@ -319,6 +320,7 @@ export function objectAction(e, you, now = 0) {
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
   }
+  if (e.obj === 'war') return warAction(e, you);
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };

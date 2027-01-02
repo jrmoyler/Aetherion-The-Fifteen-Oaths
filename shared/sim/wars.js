@@ -416,6 +416,8 @@ function revive(S, m, p) {
   p.warWave = true; S.respawn(p); p.warWave = false;
   p.hp = p.mhp; p.mp = p.mmp; p.invuln = true; p.invulnUntil = S.t + WARS.shieldMs; p.warShield = S.t + WARS.shieldMs; p.warGcd = p.gcd; p.warSwing = Math.max(S.t, p.cds[0]); p.brainless = 0;
 }
+/** What others see of a fighter: their side, and '+' while they carry a load. */
+export const warTag = (p) => (p.match ? `${p.match.side}${p.warLoad ? '+' : ''}` : '');
 /** The fallen of a match wake with their side, never at a shrine. */
 export function respawnAt(S, p) { const m = live(S, p); return m ? rally(S, m, p.match.side) : null; }
 /** Asking to rise early does nothing: everybody waits for the wave. */

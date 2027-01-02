@@ -18,7 +18,7 @@ import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
-import { barred, held as waveHeld, warLedger } from './wars.js';
+import { barred, held as waveHeld, warLedger, warTag } from './wars.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
 import { makeRoom, payFor } from './bag.js';
@@ -877,6 +877,10 @@ class Sim {
   }
 
   place(p, x, z, reason, extra) {
+    if (reason === 'ability' && barred(this, p, x, z)) { // a blink or a dash stops short of a wall that stands for this hero
+      const x0 = p.x, z0 = p.z; let f = .9; while (f > 0 && barred(this, p, x0 + (x - x0) * f, z0 + (z - z0) * f)) f -= .1;
+      f = Math.max(0, f - .05); x = x0 + (x - x0) * f; z = z0 + (z - z0) * f;
+    }
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
     this.grid.move(p); this.pgrid.move(p);
@@ -1088,7 +1092,7 @@ class Sim {
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
       st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.air = e.air; st.ver = 1;
-      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
+      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; st.mw = warTag(e); }
       return st;
     }
     let d = null;
@@ -1104,6 +1108,7 @@ class Sim {
     if (st.fx !== e.fxVer) { (d ??= { id: e.id }).fx = e.st.map((s) => s.id); st.fx = e.fxVer; }
     if (st.air !== e.air) { (d ??= { id: e.id }).air = !!e.air; st.air = e.air; } // creature-sim: aloft, out of a blade's reach
     if (pl) {
+      if (st.mw !== warTag(e)) { (d ??= { id: e.id }).mw = st.mw = warTag(e); }
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
       if (st.duel !== e.duel) { (d ??= { id: e.id }).duel = e.duel; st.duel = e.duel; }
@@ -1125,7 +1130,7 @@ class Sim {
     if (e.pub) Object.assign(f, e.pub);
     if (e.air) f.air = true; // creature-sim
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
-    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
+    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mw) f.mw = st.mw; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
     return f;
   }
@@ -1134,7 +1139,7 @@ class Sim {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
     if (e.air != null) st.dyn.air = !!e.air; // creature-sim
-    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
+    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mw = st.mw ?? ''; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;
   }
