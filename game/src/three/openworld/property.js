@@ -12,7 +12,7 @@ const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 /** The street's timber, by realm: pale birch, black oak, bamboo. Everything else comes from the realm's own palette. */
 const TIMBER = ['#6b4a36', '#a08a72', '#94704a', '#b39770', '#9a7248', '#c4a764', '#7d6040', '#6f5a3c', '#b08a5a', '#6a5a66', '#5a5054', '#6e4034', '#8a5a50', '#97703e', '#77685a'];
 const looks = new Map();
-function look(oath) {
+export function look(oath) {
   if (looks.has(oath)) return looks.get(oath);
   const o = OATH_BY_ID[oath], p = o.palette, wood = new THREE.Color(TIMBER[o.index - 1]), own = mix(o.accent, p.accent, .5);
   const L = { o, wood, pale: mix(wood, '#e0c69a', .45), dark: mix(wood, '#241a14', .4), cloth: mix(p.accent, own, .4), cream: mix('#e6dcc4', p.secondary, .22), clay: mix('#b4673f', p.trim, .38), slip: mix(p.accent, '#f0e2c4', .2), stone: mix(p.stone, '#a9a296', .45), iron: mix(p.trim, '#4a4a4c', .55), glow: mix(p.glow, '#fff0c8', .35), wicker: mix('#c39a58', wood, .25),
@@ -24,7 +24,7 @@ function look(oath) {
 // ---------------------------------------------------------------------------------------------- pieces shared by several kinds
 const JAR = [[.001, 0], [.13, 0], [.2, .1], [.235, .24], [.215, .37], [.13, .47], [.105, .5], [.105, .545], [.135, .575], [.125, .585], [.085, .56], [.085, .5], [.001, .46]];
 /** A jar with a painted shoulder; `lid` ties a cloth over the mouth. */
-function jar(k, L, at, s, { rot = [0, 0, 0], tone = 0, lid = false, tall = 1 } = {}) {
+export function jar(k, L, at, s, { rot = [0, 0, 0], tone = 0, lid = false, tall = 1 } = {}) {
   const clay = tone ? mix(L.clay, L.slip, tone) : L.clay, band = mix(clay, L.slip, .75), foot = mix(clay, '#2a1a12', .3);
   const g = new THREE.LatheGeometry(JAR.map(([r, y]) => new THREE.Vector2(r, y * tall)), k.detail > .7 ? 20 : 11), p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const y = p.getY(i) / tall, q = y < .07 ? foot : y > .3 && y < .4 || y > .55 ? band : clay; c.set([q.r, q.g, q.b], i * 3); }
@@ -54,7 +54,7 @@ function boards(k, L, r, n, { len = .8, w = .13, y = .02 } = {}) {
 function splinter(k, L, at, r, up = 1) { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.strut('wood', [at[0] + Math.cos(a) * r * .5, at[1] - .03 * up, at[2] + Math.sin(a) * r * .5], [at[0] + Math.cos(a) * r * .7, at[1] + (.07 + .1 * k.rnd()) * up, at[2] + Math.sin(a) * r * .7], r * .34, { r2: .002, seg: 4, color: L.pale }); } }
 const post = (k, L, a, b, r = .04, color = L.wood) => k.strut('wood', a, b, r, { color });
 /** A boarded crate with corner posts and a rope handle. */
-function crate(k, L, at, [w, h, d], ry, { lid = true, gap = false } = {}) {
+export function crate(k, L, at, [w, h, d], ry, { lid = true, gap = false } = {}) {
   const c = Math.cos(ry), s = Math.sin(ry), to = (x, y, z) => [at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c], rows = 3, bh = h / rows;
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.block('wood', [.055, h, .055], { at: to(x * (w / 2 - .035), 0, z * (d / 2 - .035)), rot: [0, ry, 0], color: L.dark });
   for (let i = 0; i < rows; i++) for (const q of [-1, 1]) {
@@ -87,18 +87,18 @@ function wheel(k, L, at, r, rot) {
   k.strut('wood', P(0, 0, -.08), P(0, 0, .08), .062, { color: L.dark });
 }
 function sack(k, L, at, s, ry = 0) { const g = new THREE.SphereGeometry(.24, k.detail > .7 ? 14 : 9, 9); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / .24, t = Math.max(0, y - .45); p.setXYZ(i, p.getX(i) * (1 - t * .55), p.getY(i) * .8 + (y > .8 ? .05 : 0), p.getZ(i) * (.8 - t * .3)); } g.computeVertexNormals(); k.add('cloth', g, { at: [at[0], at[1] + .17 * s, at[2]], rot: [0, ry, 0], scale: s, color: L.cream }); g.dispose(); k.lash([at[0], at[1] + .345 * s, at[2]], .075 * s, { color: L.dark }); }
-function lampHead(k, L, at, s, lit, rot = [0, 0, 0]) {
+export function lampHead(k, L, at, s, lit, rot = [0, 0, 0]) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot, 'YXZ')), new THREE.Vector3(s, s, s)), P = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(m).toArray(), n = 6;
   k.turned('metal', [[.001, 0], [.13, 0], [.15, .03], [.12, .05], [.001, .05]], { at, rot, scale: s, seg: n, color: L.iron }).turned('metal', [[.001, .52], [.03, .5], [.02, .46], [.09, .42], [.2, .33], [.19, .31], [.001, .32]], { at, rot, scale: s, seg: n, color: L.iron });
   for (let i = 0; i < n; i++) { const a = i / n * TAU + LAID; k.strut('metal', P(Math.cos(a) * .125, .04, Math.sin(a) * .125), P(Math.cos(a) * .15, .33, Math.sin(a) * .15), .011 * s, { color: L.iron, seg: 4 }); }
   k.turned(lit ? 'glow' : 'glaze', [[.108, .05], [.13, .32]], { at, rot, scale: s, seg: n, color: lit ? L.glow : mix(L.glow, '#4a4a48', .72) });
 }
 const course = (k, L, y, w, h, d, o = {}) => k.block('ashlar', [w, h, d], { at: [0, y, 0], knock: .012, color: L.stone, ...o });
-function leafy(k, L, at, s, i, bloom = true) {
+export function leafy(k, L, at, s, i, bloom = true) {
   const dark = [.09, .2, .07], light = [.4, .56, .22]; k.add('leaf', i % 2 ? fernPlant(5 + i, { fronds: k.detail > .7 ? 6 : 4, len: .4, leaflets: k.detail > .7 ? 6 : 4, dark, light }) : broadleafPlant(11 + i, { leaves: k.detail > .7 ? 9 : 5, len: .36, dark, light }), { at, scale: s, rot: [0, i * 1.7, 0] });
   if (bloom) for (let q = 0; q < 3; q++) { const a = q * 2.1 + i, tip = [at[0] + Math.cos(a) * .12 * s, at[1] + (.3 + .07 * q) * s, at[2] + Math.sin(a) * .12 * s]; k.strut('leaf', at, tip, .007, { color: '#6d8a3e', seg: 4 }); for (let n = 0; n < 5; n++) { const b = n / 5 * TAU, g = new THREE.CircleGeometry(.036 * s, 5); g.scale(1.5, .8, 1); g.translate(.045 * s, 0, 0); g.rotateX(-LAID); k.add('leaf', g, { at: tip, rot: [.3, b, .3], color: L.goods[(q + i) % 2 ? 0 : 3] }); g.dispose(); } }
 }
-function soilHeap(k, at, r, h) { const g = new THREE.SphereGeometry(1, 14, 5, 0, TAU, 0, LAID), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + .3 * Math.sin(p.getX(i) * 7 + p.getZ(i) * 5))); g.computeVertexNormals(); k.add('glaze', g, { at, scale: [r, h, r * .8], color: '#4a3524' }); g.dispose(); }
+export function soilHeap(k, at, r, h) { const g = new THREE.SphereGeometry(1, 14, 5, 0, TAU, 0, LAID), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + .3 * Math.sin(p.getX(i) * 7 + p.getZ(i) * 5))); g.computeVertexNormals(); k.add('glaze', g, { at, scale: [r, h, r * .8], color: '#4a3524' }); g.dispose(); }
 
 // ---------------------------------------------------------------------------------------------- the eleven kinds; s: 0 whole, 1 cracked, 2 broken
 const MAKE = {

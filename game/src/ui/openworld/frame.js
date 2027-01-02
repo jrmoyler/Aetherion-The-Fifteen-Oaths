@@ -3,13 +3,13 @@
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
 
-export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ',']];
+export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ','], ['elements', 'Elements', null]];
 
 export function createFrame(ui, id, title) {
   const close = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close', html: ICONS.close });
   close.onclick = () => ui.closeWindow(id);
   const tabs = h('nav', { class: 'ae-ow__tabs', 'aria-label': 'Life in the realms' }, ...PAGES.map(([page, label, key]) => {
-    const b = h('button', { type: 'button', class: 'ae-ow__tab', 'data-action': page, 'aria-current': page === id ? 'page' : null }, h('span', null, label), h('kbd', null, key));
+    const b = h('button', { type: 'button', class: 'ae-ow__tab', 'data-action': page, 'aria-current': page === id ? 'page' : null }, h('span', null, label), key ? h('kbd', null, key) : null);
     b.onclick = () => { if (page !== id) { ui.sfx('click'); ui.openWindow(page); } };
     return b;
   }));

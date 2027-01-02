@@ -15,6 +15,8 @@ import { SAFE_RADIUS } from './world.js';
 import { segDist2, q2, clamp } from './util.js';
 import { creditOf, hostile } from './combat.js';
 import { allow, lacking, makeObject, spend } from './wilds.js';
+import { touched } from './meetings.js'; // answering matter out in the country
+import { struck } from './rites.js'; // what a keeper leans on
 
 export const id = 'property';
 /** The town sets a piece right itself when nobody has touched it for this long. */
@@ -53,7 +55,9 @@ const say = (S, op, e, src, el) => S.ev({ type: 'prop', op, id: e.id, sub: e.pub
  */
 export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
   const P = S.property;
-  if (!P || !(force > 0)) return;
+  if (!(force > 0)) return;
+  touched(S, src, x, z, reach, element, covers, tag); struck(S, src, x, z, reach, force, covers);
+  if (!P) return;
   for (const town of P.towns) {
     const span = SAFE_RADIUS + reach;
     if ((town.x - x) ** 2 + (town.z - z) ** 2 > span * span) continue;
