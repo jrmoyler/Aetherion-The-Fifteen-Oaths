@@ -22,3 +22,8 @@ for (let n = 1; n <= 15; n++) test(`${DUNGEONS[n - 1].name} is built as it is pl
   for (const room of hall.posted.keys()) { hall.out(room, 1, true); hall.out(room, 1, false); }
   hall.dispose(); buildPorch(n, DUNGEONS[n - 1].name, { low: true }).dispose();
 });
+test('the hero can stand in a hall: the edge of the map does not hold them outside it', async () => {
+  const { edge } = await import('../../actors/controller.js'), { originOf } = await import('../../../../shared/dungeons.js');
+  for (const n of [1, 8, 15]) { const o = originOf(n, 0); assert.equal(edge(o.x, o.x, o.z), o.x); assert.equal(edge(o.z, o.x, o.z), o.z); }
+  assert.equal(edge(2700, 2700, 0), 2600); assert.equal(edge(-9999, -9999, 0), -2600);
+});

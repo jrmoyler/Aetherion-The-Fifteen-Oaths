@@ -1,6 +1,6 @@
 /* The named dungeons (ui/dungeons.js): tracker and cards. Uses the HUD tokens from ui.css. */
 .dn-layer { position: fixed; inset: 0; pointer-events: none; z-index: 37; font-family: var(--sans); color: var(--text, #e9e3d4); }
-.dn-tracker { position: absolute; left: calc(var(--gut, 16px) + var(--sal, 0px)); top: calc(40% + var(--sat, 0px)); width: min(290px, 44vw); padding: 9px 12px 9px 12px;
+.dn-tracker { position: absolute; right: calc(var(--gut, 16px) + var(--sar, 0px)); top: calc(16px + var(--sat, 0px)); width: min(270px, 34vw); padding: 9px 12px 9px 12px;
   background: linear-gradient(100deg, rgba(var(--slate, 15, 20, 30), .88), rgba(var(--slate-2, 22, 29, 42), .62)); border: 1px solid var(--rule-2, rgba(226, 212, 180, .4)); border-left: 3px solid var(--gold, #c9a866); border-radius: 4px; }
 .dn-tracker[hidden], .dn-card[hidden], .dn-tracker > [hidden] { display: none; }
 .dn-title { font-family: var(--serif); font-variant: small-caps; letter-spacing: .04em; font-size: 17px; line-height: 1.15; color: var(--gold-2, #e6cd8e); }
@@ -19,7 +19,7 @@
 .dn-card p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .dn-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 7px; font-size: 13.5px; color: #f0d9a8; }
 .dn-item { margin-top: 5px; font-weight: 600; font-size: 14px; }
-@media (max-height: 480px) { .dn-tracker { top: calc(27% + var(--sat, 0px)); width: min(250px, 32vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
+@media (max-height: 480px) { .dn-tracker { top: calc(8px + var(--sat, 0px)); width: min(230px, 28vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .dn-card.is-in { animation: none; } }
 /* Under a roof there is nothing for the small map to show. */
 #ui.is-under .ae-minimap, .is-under .ae-minimap { visibility: hidden; }

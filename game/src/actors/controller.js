@@ -8,10 +8,12 @@ import { DODGE_DURATION, setTravelDirection } from '../three/character/locomotio
 import { CLASSES, regionAt } from '@shared/oaths.js';
 import { trialHeight } from '../../../shared/ward-trials.js';
 import { MOVE_HZ } from '@shared/protocol.js';
-import { WORLD_HALF } from '@shared/terrain.js';
+import { WORLD_HALF, offMap } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
 import { SPRINT, STRIDE_RESERVE, strideLeft, strideFactor, GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
 
+/** The edge of the map, unless (x, z) is in a dungeon's hall, which lies beyond it. */
+export const edge = (v, x, z) => offMap(x, z) ? Math.max(-WORLD_HALF, Math.min(WORLD_HALF, v)) : v;
 export const TUNING = {
   accelGround: 11, decelGround: 13, accelAir: 2.2,
   turnRate: 13, walkFactor: 0.38, sprintFactor: SPRINT, backFactor: 1.0,
@@ -406,7 +408,7 @@ export class PlayerController {
     const p = this.pos; p.x = nx; p.y = pos.y; p.z = nz;
     ctx.collision?.resolve?.(p, riding ? 0.7 : T.radius, (a.body?.height ?? 1.8) * 0.95 + (riding ? MOUNT.saddle * 0.6 : 0), T.stepUp);
     ctx.world?.resolveTrunks?.(p, riding ? 0.7 : T.radius * 0.8, pos.y); // trees are solid up to their crown
-    nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)); nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
+    nx = edge(p.x, p.x, p.z); nz = edge(p.z, p.x, p.z);
 
     // ---- water
     const wl = this.waterLevel(nx, nz);
@@ -571,7 +573,7 @@ export class PlayerController {
       g.s = Math.max(0.5, g.s - (pushed / Math.max(dt, 1e-4)) * 0.8);
       if (g.s < GLIDE.stall * 0.7) { this.closeGlide('wall'); return this.finishAir(dt, p.x, pos.y, p.z); }
     }
-    const nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)), nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
+    const nx = edge(p.x, p.x, p.z), nz = edge(p.z, p.x, p.z);
     let ny = this.clipRise(nx, nz, pos.y, pos.y + out.dy, h * 0.95);
     // no free height: the wing never carries more energy than it opened with, plus the lift it met
     const spare = this.eCap - ny;

@@ -21,7 +21,7 @@ export async function open(n, { w = 960, h = 540, low = false, porch = false, pl
 export function shot({ eye, look, at = -1, fov = 60, out, solved }) {
   const cam = new THREE.PerspectiveCamera(fov, R.domElement.width / R.domElement.height, .1, 400); cam.position.set(...eye); cam.lookAt(...look);
   hall.show?.(at); if (out) hall.out(...out); if (solved) hall.puzzle(solved);
-  L.sun.position.set(look[0], 0, look[2]).add(KEY_OFFSET); L.sun.target.position.set(look[0], 0, look[2]); scene.updateMatrixWorld(true);
+  L.sun.position.set(look[0], 0, look[2]).add(KEY_OFFSET); L.sun.target.position.set(look[0], 0, look[2]); for (const l of scene.children) if (l.shadow) { if (l !== L.sun) { l.position.copy(L.sun.position); l.target?.position.copy(L.sun.target.position); } l.shadow.needsUpdate = true; } scene.updateMatrixWorld(true); // the game asks for its shadows by hand, so the stage must
   R.info.reset?.(); R.render(scene, cam); return { px: R.domElement.toDataURL('image/png').split(',')[1], calls: R.info.render.calls, tris: R.info.render.triangles };
 }
 /** The hall's own rule part way through gathering, in the room where it is fought with. */
