@@ -7,7 +7,7 @@ import { STORIES } from '@shared/district-stories.js';
 import { DISTRICTS } from '@shared/districts.js';
 import { DISTRICT_RANGE, districtStatus, trails } from '@shared/district-life.js';
 import { migration } from '@shared/migrations.js';
-import { trackDistrict, trackTrailStart } from './questNavigation.js';
+import { trackDistrict, trackMark, trackTrailStart } from './questNavigation.js';
 import { ESTATES } from '@shared/estates.js';
 import { atClue, clueAt } from '@shared/district-clues.js';
 import { h } from './dom.js';
@@ -33,7 +33,7 @@ export function createRoads(ui) {
   const win = h('div', { class: 'ae-roads ae-window ae-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'District journal' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'All Roads'), back, close), body, notice);
   const journal = button('All Roads · Districts and story trails', () => open(), 'roads', 'ae-roads-link ae-roads-journal');
-  let trailStart = null, sheet = false;
+  let trailStart = null, sheet = false, marked = null;
   let site = null, tab = 'Nearby', signature = '', indexScroll = 0, lastRow = null;
   const status = n => districtStatus(gs.you.districts, n);
   const local = place => gs.alive && distance(gs.pos(), place) <= DISTRICT_RANGE;
@@ -41,7 +41,7 @@ export function createRoads(ui) {
 
   function pin(place) {
     gs.districtTarget = place;
-    trailStart = null;
+    trailStart = null; clearInterval(marked?.watch); marked = null;
     trackDistrict(gs.quests, place);
     ui.emit('quests');
   }
@@ -174,6 +174,7 @@ export function createRoads(ui) {
       const dest = sites.get(origin.next);
       if (dest) page.append(button(`Deliver ${origin.goods} · ${dest.name} · ${status(dest.n).payout}g`, () => view(dest), 'cargo'));
     }
+    if (marked) page.append(note(`Marked for you: ${marked.label}`), button('Stop following', () => { pin(null); refresh(true); }, 'stop', 'ae-roads-link'));
     if (gs.districtTarget) page.append(row(gs.districtTarget, 'pin'),
       button('Stop following', () => { pin(null); refresh(true); }, 'stop', 'ae-roads-link'));
     if (book?.trial) page.append(button('Active · ' + trialFor(book.trial.n).name,
@@ -301,11 +302,16 @@ export function createRoads(ui) {
   }
   ctx.bus.on('net:ev', packet => {
     const e = packet?.e ?? packet;
+    if (e?.type === 'mark' && gs.isSelf(e.id) && Number.isFinite(e.x) && Number.isFinite(e.z)) {
+      const place = { x: e.x, z: e.z, label: String(e.label ?? 'A marked place').slice(0, 60) };
+      pin(null); trackMark(gs.quests, place); ui.emit('quests'); ui.toast?.(`Marked on your map: ${place.label}`, 'good');
+      marked = { ...place, watch: setInterval(() => { if (distance(gs.pos(), place) < 30) pin(null); }, 1000) };
+    }
     if (!win.hidden && e?.type === 'system' && e.text) say(e.text);
   });
   return {
-    win, journal, action, open, refresh, dispose: clock.dispose,
-    clearPin() { if (gs.districtTarget || trailStart) pin(null); },
+    win, journal, action, open, refresh, dispose() { clearInterval(marked?.watch); clock.dispose(); },
+    clearPin() { if (gs.districtTarget || trailStart || marked) pin(null); },
     onOpen() { showPage(); body.scrollTop = 0; },
   };
 }

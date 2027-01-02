@@ -19,6 +19,11 @@ export function trackTrailStart(quests, trail, estate) {
   });
 }
 
+/** A place somebody at a desk pointed out (`mark`, shared/sim/services.js): led to until the player is there or follows something else. */
+export function trackMark(quests, { x, z, label }) {
+  roadPins.set(quests, { id: `mark:${x},${z}`, district: null, chapter: 'Marked for you', objective: label, title: label, text: '', kind: 'interact', waypoint: { x, z, label } });
+}
+
 /**
  * The one objective the marker leads to. A tale of the saga (`saga`, see openworldView.sagaObjective) leads when the player
  * chose to follow it, or when the campaign has no thread of its own.
