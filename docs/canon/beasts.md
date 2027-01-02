@@ -3,7 +3,7 @@
 Sources: AETHERION_CANON/12_CREATURES_AND_MOUNTS and 21_WORLD_CONSTRUCTION_PHASE_II (REGIONAL_ECOLOGY_PROFILES.json, WORLD_ECOLOGY_SYSTEM.md).
 States: IN, BUILT NOW, PART, MISSING, DIFFERS, NEEDS OWNER. Held to the records by server/test/beasts-ledger.test.js.
 
-BUILT NOW 45, PART 38, DIFFERS 15, MISSING 7, IN 4. No device, GPU, art or multiplayer validation is claimed here.
+BUILT NOW 47, PART 38, DIFFERS 13, MISSING 7, IN 4. No device, GPU, art or multiplayer validation is claimed here.
 
 ## How it plays
 
@@ -97,13 +97,13 @@ BUILT NOW 45, PART 38, DIFFERS 15, MISSING 7, IN 4. No device, GPU, art or multi
 | creature-o13-natural | mirror-mantled fox | BUILT NOW | shared/beasts.js mirror-fox; shared/sim/beasts.js; game/src/three/beasts/ | Bands of 2. Feeds, shelters from weather and night, changes ground after rain, flees together. Cannot be struck. |
 | creature-o13-altered | Mirror-copy stalker | PART | shared/creatures.js mirror-spider | Mirror copies are fought on a spider body, not a fox. |
 | creature-o13-guardian | Stage geometry construct | PART | shared/creatures.js folded-construct | The construct that holds this post is fought; its body is a shared kind, not the anatomy written. |
-| creature-o13-boss | The Audience of One | DIFFERS | shared/sim/bosses.js the-unfolded | The realm's boss stands under its older name and body. Records, medals, feats and story steps are saved against that id, and the fight is balanced by test. A rename or a new body needs its own piece of work. |
+| creature-o13-boss | The Audience of One | BUILT NOW | shared/creatures.js audience-of-one; shared/sim/bosses.js audience-of-one; shared/dungeons.js | The canon's boss is its own kind and its own fight: a living person who can be beaten and lives. Ends the realm's story arc and holds its hall. The older boss (the-unfolded) keeps its id and its lair as the step before, so records and medals stand. |
 | creature-o13-mount | foldscreen litter | BUILT NOW | shared/beasts.js foldscreen-litter; shared/sim/motion.js; game/src/three/mount/ | Turns in its own length. No great speed. Answers its own Oath at once, others after three things known. The stag stays. |
 | creature-o13-morph | Mirror-double form | BUILT NOW | shared/beasts.js mirror-form; shared/sim/motion.js | Turns like paper. A reflection runs a step behind it. 12 s, then 40 s of rest. Seen by all, ended by a real blow. |
 | creature-o14-natural | steppe longrunner | BUILT NOW | shared/beasts.js steppe-longrunner; shared/sim/beasts.js; game/src/three/beasts/ | Bands of 4. Feeds, shelters from weather and night, changes ground after rain, flees together. Cannot be struck. |
 | creature-o14-altered | Lag-stepping runner | PART | shared/creatures.js clockwork-raptor | A two-legged runner with uneven timing. |
 | creature-o14-guardian | Interval-maintenance construct | PART | shared/creatures.js pendulum-construct | The construct that holds this post is fought; its body is a shared kind, not the anatomy written. |
-| creature-o14-boss | The Final Schedule | DIFFERS | shared/sim/bosses.js escapement-engine | The realm's boss stands under its older name and body. Records, medals, feats and story steps are saved against that id, and the fight is balanced by test. A rename or a new body needs its own piece of work. |
+| creature-o14-boss | The Final Schedule | BUILT NOW | shared/creatures.js final-schedule; shared/sim/bosses.js final-schedule; shared/dungeons.js | The canon's boss is its own kind and its own fight: a living person who can be beaten and lives. Ends the realm's story arc and holds its hall. The older boss (escapement-engine) keeps its id and its lair as the step before, so records and medals stand. |
 | creature-o14-mount | flywheel road mount | BUILT NOW | shared/beasts.js flywheel-mount; shared/sim/motion.js; game/src/three/mount/ | The fastest of all once it is wound up. Winding takes time, and so does turning. Answers its own Oath at once, others after three things known. The stag stays. |
 | creature-o14-morph | Afterimage form | BUILT NOW | shared/beasts.js afterimage-form; shared/sim/motion.js | The quickest start of any shape. 9 s, then 40 s of rest. Seen by all, ended by a real blow. |
 | creature-o15-natural | scrap-nesting scavenger | BUILT NOW | shared/beasts.js scrap-scavenger; shared/sim/beasts.js; game/src/three/beasts/ | Bands of 3. Feeds, shelters from weather and night, changes ground after rain, flees together. Cannot be struck. |
