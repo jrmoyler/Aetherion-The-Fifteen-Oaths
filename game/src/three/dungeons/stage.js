@@ -11,7 +11,7 @@ export function lampLight(lamps, amb) {
     let r = amb.r, g = amb.g, b = amb.b;
     for (const l of lamps) {
       const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r * 9) continue;
-      const d = Math.sqrt(d2) || 1, face = Math.max(0, (dx * n.x + dy * n.y + dz * n.z) / d), k = l.k * (.3 + .7 * face) / (1 + d2 / (l.r * l.r) * 2.4);
+      const d = Math.sqrt(d2) || 1, face = Math.max(0, (dx * n.x + dy * n.y + dz * n.z) / d), q = 1 + d2 / (l.r * l.r) * 1.5, k = l.k * (.3 + .7 * face) / (q * q); // falls off fast, so that lamps make pools and do not add up to one even light
       r += l.c.r * k; g += l.c.g * k; b += l.c.b * k;
     }
     out[0] = Math.min(2.1, r); out[1] = Math.min(2.1, g); out[2] = Math.min(2.1, b); return out;
@@ -65,7 +65,7 @@ export function hallMaterials(dress, low) {
   const base = openWorldMaterials({ low, bare: true }), made = new Map(), size = low ? 256 : 512;
   const build = ([family, variant, rough = 1]) => {
     const s = surfaceMaps(family, variant, size), t = (x) => { const c = x.clone(); c.repeat.set(1 / s.tile, 1 / s.tile); c.needsUpdate = true; return c; };
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: family === 'metal' ? .55 : 0, map: t(s.map), normalMap: t(s.normalMap), roughnessMap: t(s.roughnessMap) }); m.normalScale.setScalar(s.normalScale ?? 1); return m;
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: family === 'metal' ? .55 : 0, map: t(s.map), normalMap: t(s.normalMap), roughnessMap: t(s.roughnessMap) }); m.normalScale.setScalar((s.normalScale ?? 1) * (family === 'metal' ? .35 : 1)); return m; // a beaten metal at full depth sparkles from across a room
   };
   return {
     get(key) { const d = dress[key] ?? (key === 'rock' ? ['cliff', '', 1] : null); if (!Array.isArray(d)) return base.get(key); if (!made.has(key)) { const m = build(d); m.name = `hall-${key}`; made.set(key, m); } return made.get(key); },

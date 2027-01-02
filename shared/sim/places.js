@@ -20,23 +20,32 @@ const oathOf = (n) => `oath-${String(n).padStart(2, '0')}`, near = (a, b, r) => 
 const RING = Array.from({ length: 12 }, (_, k) => [Math.sin(k * Math.PI / 6), Math.cos(k * Math.PI / 6)]);
 
 /** Level, dry, quiet ground near (x, z): the first that will do, loosening what counts as level before giving up. */
-export function ground(S, n, x0, z0, clear) {
-  const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
+export function ground(S, n, x0, z0, clear, fit = null) {
+  let spare = null; const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
   for (const slope of [2.2, 3.4, 5]) for (let i = 0; i < 620; i++) {
     const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
     if (y == null || S.regionOf(x, z) !== oath || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || lavaAt(x, z) > .1) continue;
     const at = { x, z };
     if (clear.some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17 || homeGround(x, z, 20)) continue;
     if (!RING.every(([s, c], k) => { const q = k % 2 ? GROUND : GROUND * .6, h = landOk(x + s * q, z + c * q); return h != null && Math.abs(h - y) < slope && lavaAt(x + s * q, z + c * q) < .1; })) continue;
-    return { x, z, y };
+    const how = fit ? fit(at) : 2; if (how === 2) return { x, z, y }; if (how) spare ??= { x, z, y };
   }
-  return null;
+  return spare;
 }
 /** The nearest point of a road to (x, z), or null: places are found by people who walk the roads. */
-export function wayside(x, z, oath, S) {
-  for (let r = 0; r <= 420; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
+export function wayside(x, z, oath, S, far = 420) {
+  for (let r = 0; r <= far; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
   return null;
 }
+/** 2: seen from its road and walked to. 1: walked to, over a rise. 0: at the foot of a cliff, or the top of one. */
+function inView(S, at, oath) {
+  const w = wayside(at.x, at.z, oath, S, 120); if (!w) return 0; const d = Math.hypot(w.x - at.x, w.z - at.z), n = Math.ceil(d / 2), y0 = S.groundY(w.x, w.z), yAt = S.groundY(at.x, at.z), up = Math.abs(y0 - yAt); let last = y0, seen = up < 12;
+  if (up > 18) return 0;
+  for (let i = 1; i < n; i++) { const f = i / n, y = S.groundY(w.x + (at.x - w.x) * f, w.z + (at.z - w.z) * f); if (Math.abs(y - last) > d / n * 1.15) return 0; if (y > (y0 + 1.7) * (1 - f) + (yAt + 3) * f) seen = false; last = y; }
+  return seen ? 2 : 1;
+}
+// The relay's country is cliffs: the sides of its capital where a road and level ground meet.
+const CLIFFS = { '3-town': [-560, 1554], '3-village': [337, 1447], '3-watch': [320, 1359] };
 export function init(S) {
   const clear = [...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })).concat((S.dungeonDoors ?? []).map((d) => ({ x: d.x, z: d.z, r: 34 })), (S.storyEncounters ?? []).map((c) => ({ x: c.x, z: c.z, r: 50 })), S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 15 })), S.wilds.herds.map((c) => ({ x: c.x, z: c.z, r: 32 })));
   S.places = [];
@@ -45,7 +54,8 @@ export function init(S) {
     // The town beside the place the story already calls by its name; the village and the watch house on the way up to the capital.
     const base = town ?? site ?? { x: c[0], z: c[1] + 260 }, dx = base.x - c[0], dz = base.z - c[1], side = p.n % 2 ? 1 : -1;
     const want = p.kind === 'town' ? base : p.kind === 'village' ? { x: c[0] + dx * .72 + dz * .42 * side, z: c[1] + dz * .72 - dx * .42 * side } : { x: c[0] + dx * .86 - dz * .55 * side, z: c[1] + dz * .86 + dx * .55 * side };
-    const beside = wayside(want.x, want.z, oathOf(p.n), S) ?? want, at = ground(S, p.n, beside.x, beside.z, clear); if (!at) throw new Error(`No ground for ${p.name}`);
+    // A town stays by the story's own site, even over a rise.
+    const from = CLIFFS[p.key] ? { x: CLIFFS[p.key][0], z: CLIFFS[p.key][1] } : want, beside = wayside(from.x, from.z, oathOf(p.n), S) ?? want, fit = (q) => { const how = inView(S, q, oathOf(p.n)); return how && p.kind === 'town' ? 2 : how; }, at = ground(S, p.n, beside.x, beside.z, clear, fit); if (!at) throw new Error(`No ground for ${p.name}`);
     clear.push({ ...at, r: 78 });
     const way = wayside(at.x, at.z, oathOf(p.n), S) ?? { x: c[0], z: c[1] }, ry = Math.atan2(way.x - at.x, way.z - at.z), host = { x: at.x + Math.sin(ry) * 5.2, z: at.z + Math.cos(ry) * 5.2 };
     S.places.push({ ...p, x: q2(at.x), z: q2(at.z), y: q2(at.y), ry: Math.round(ry * 1000) / 1000, wx: q2(way.x), wz: q2(way.z) });

@@ -163,7 +163,7 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     for (const p of L.pillars) lamps.push({ x: p.x - L.s.x * p.g * .9, y: 3.3, z: p.z - L.s.z * p.g * .9, r: 2.8, c: lampC, k: 1.7, post: p });
     if (big) { const [x, z] = along(big, big.len / 2, 5); lamps.push({ x, y: 5.6, z, r: 6.5, c: sky, k: 1.7 }); }
     lamps.push({ x: r.cx, y: h - .6, z: r.cz, r: Math.max(5, Math.min(r.w, r.d) * .24), c: sky, k: h > 6 ? 1.15 : .7 });
-    for (const l of lamps) l.k *= 1.45; // pools of light, and dusk between them
+    for (const l of lamps) l.k *= n > 15 ? 1.25 : 1.75; // pools of light, and dusk between them
     const k = new Stage(n * 97 + r.i * 13, detail, lampLight(lamps, amb)), cell = low ? 2.4 : 1.25, C = D.c;
 
     // ---- the shell
