@@ -1,4 +1,4 @@
-// The pop of a blow that landed: for two frames the struck body is unlit warm white, and by a tenth of a second it is itself
+// The pop of a blow that landed: for two frames the struck body is washed warm white, its own shading still in it, and by a tenth of a second it is itself
 // again. A blow a shield, a ward or an armoured front took answers in cyan instead, so the two never read alike.
 //
 // One uniform a body, mixed over the lit colour just before tone mapping. It is in the body's programs from the day it is
@@ -14,6 +14,8 @@ export const HOLD = .033, GONE = .09;
 export const HERO_BLUSH = .22;
 /** Fewer than three full pops a second on one body; what lands between them is told at a third of the strength. */
 export const FULL_EVERY = .36, BETWEEN = .34;
+/** The most a body is ever covered. With the lit shading kept inside the colour (see `join`), a struck creature is a white creature and not a paper cut-out. */
+export const PEAK = .8;
 const CALM = .3, GIANT = .7, DIM = .34; // reduced motion; a boss fills the screen, so it asks for less
 
 /** How white a body is `age` seconds after the blow. */
@@ -37,7 +39,7 @@ function join(material, uniform) {
   material.onBeforeCompile = function (shader, renderer) {
     if (own) prior.call(this, shader, renderer);
     shader.uniforms.uHitFlash = uniform;
-    if (!shader.fragmentShader.includes('uniform vec4 uHitFlash;')) shader.fragmentShader = 'uniform vec4 uHitFlash;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uHitFlash.rgb, uHitFlash.a);');
+    if (!shader.fragmentShader.includes('uniform vec4 uHitFlash;')) shader.fragmentShader = 'uniform vec4 uHitFlash;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float hitLit = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uHitFlash.rgb * (.1 + .95 * hitLit / (hitLit + .3)), uHitFlash.a); }');
   };
   material.onBeforeCompile.hitFlash = uniform;
   material.customProgramCacheKey = function () { const k = key.call(this); return k.endsWith('|hit') ? k : `${k}|hit`; }; material.needsUpdate = true;
@@ -54,7 +56,7 @@ export class HitFlashes {
   constructor({ gain = () => 1, calm = () => false, dark = () => 0 } = {}) { this.gain = gain; this.calm = calm; this.dark = dark; this.live = new Map(); this.clock = 0; this.told = new WeakMap(); }
   flash(actor, color = CLEAN, strength = 1) {
     const u = actor?.hitFlash; if (!u) return 0;
-    let s = strength * this.gain() * (this.calm() ? CALM : 1) * (actor.kind === 'player' ? HERO_BLUSH : actor.role === 'boss' ? GIANT : 1);
+    let s = PEAK * strength * this.gain() * (this.calm() ? CALM : 1) * (actor.kind === 'player' ? HERO_BLUSH : actor.role === 'boss' ? GIANT : 1);
     if (!(s > .01)) return 0;
     if (this.clock - (this.told.get(actor) ?? -1e9) < FULL_EVERY) s *= BETWEEN; else this.told.set(actor, this.clock);
     const was = this.live.get(actor);

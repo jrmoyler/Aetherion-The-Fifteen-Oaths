@@ -5,7 +5,7 @@ import { Bus } from '../core/bus.js';
 import { FX_HDR_CEILING, FX_KEYS, FX_PALETTE, DECAL_VARIANT, DEBRIS_SHAPE, STATUS_FX, fxKey, fxTier, hdr, impactLevel, linear, tierCount } from './fx-palette.js';
 import { BLOOM_INPUT_CEILING } from './postprocessing.js';
 import { Emission, ObjectPool, ParticleStore } from './fx-pool.js';
-import { TrailBuffer, buildRibbon, centripetal, createRibbonMesh, ribbonRows } from './fx-trail.js';
+import { TrailBuffer, buildCut, buildRibbon, centripetal, createRibbonMesh, ribbonRows } from './fx-trail.js';
 import { decalMaterial, ringMaterial, sigilMaterial, streakMaterial } from './fx-materials.js';
 import { createRiftVisuals } from './rift-visual.js';
 import { guardMaterial } from './fight-clarity.js';
@@ -337,13 +337,13 @@ test('rift visuals clamp shaders <= 2.0, guard effects for fight clarity, and ga
   }
 });
 
-test('a cut runs past the steel, never sweeps more than an arc, and is eaten in strips rather than faded', () => {
-  const buf = new TrailBuffer(64), rows = ribbonRows(128);
-  for (let i = 0; i <= 40; i++) { const a = i * .12; buf.push(i * .006, Math.sin(a) * .4, 1, Math.cos(a) * .4, Math.sin(a) * 1.4, 1, Math.cos(a) * 1.4); }
-  buf.trim(0, 1, 0, 2.8); const j = buf.idx(0) * 3, k = buf.last() * 3, turn = Math.acos((buf.b[j] * buf.b[k] + buf.b[j + 2] * buf.b[k + 2]) / 1.96);
-  assert.ok(turn > 2.5 && turn <= 2.95, `${turn}`);
-  const n = buildRibbon(buf, .24, rows, { life: 1, over: 1.18, refSpeed: 1 }); for (let i = 0; i < n; i++) assert.ok(Math.abs(Math.hypot(rows.b[i * 3], rows.b[i * 3 + 2]) - 1.58) < .02);
-  const r = createRibbonMesh(16, 0), f = r.mesh.material.fragmentShader; assert.match(f, /smoothstep\(gone, gone \+ bite, m\)/); assert.match(f, /max\(\.08/); r.dispose();
+test('a cut is eaten in strips with a hard bite rather than faded, and has an end to it both ways', () => {
+  const rows = ribbonRows(64), fit = { centre: new Vector3(0, .2, 0), x: new Vector3(1, 0, 0), y: new Vector3(0, 0, 1), reach: 1.6, width: .5, from: -1.4, to: 1.4 };
+  for (const run of [0, .5, 1]) {
+    const n = buildCut(fit, { x: 0, y: 1, z: 0 }, rows, { run, points: 48 }), wide = (k) => Math.hypot(rows.b[k * 3] - rows.a[k * 3], rows.b[k * 3 + 2] - rows.a[k * 3 + 2]);
+    assert.ok(wide(0) < .01 && wide(n - 1) < .01 && wide(Math.round(n * .65)) > .4, 'a point at either end'); for (let i = 0; i < n; i++) assert.ok(Math.abs(Math.hypot(rows.b[i * 3], rows.b[i * 3 + 2]) - 1.6) < 1e-5);
+  }
+  const r = createRibbonMesh(16, 0), f = r.mesh.material.fragmentShader; assert.match(f, /smoothstep\(gone, gone \+ bite, m\)/); assert.match(f, /max\(\.07/); r.dispose();
 });
 
 test('a hero\'s cut is drawn by the blade itself, waits with a held arm, burns away and gives its ribbon back', async () => {
