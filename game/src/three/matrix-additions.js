@@ -50,7 +50,7 @@ export function createMatrixAdditions(ctx, fx) {
     const bolts = [];
     const handle = {
       sourceId: ab.id, sourcePack: ab.id.split('/')[0],
-      get done() { return done; },
+      get done() { return done; }, get view() { return mesh; },
       update(dt) {
         age += dt;
         if (age >= life) return handle.stop();
@@ -78,7 +78,7 @@ export function createMatrixAdditions(ctx, fx) {
           const line = shape === 'line', spot = line ? origin : bolts[0].landed;
           if (spot) {
             const yaw = Math.atan2(target.x - origin.x, target.z - origin.z);
-            mesh = field(ctx, ab, key, spot, line ? 1 : Math.min(1.8, Math.max(.8, radius * 1.2)), line ? { yaw, length: ab.range, pace: ab.range / ab.speed } : { yaw, family: 'landing' });
+            mesh = field(ctx, ab, key, spot, line ? 1 : Math.min(2.1, Math.max(1.15, radius * 1.3)), line ? { yaw, length: ab.range, pace: ab.range / ab.speed } : { yaw, family: 'landing' });
             ctx.scene.add(guardEffects(mesh)); marked = phase;
           }
         }
