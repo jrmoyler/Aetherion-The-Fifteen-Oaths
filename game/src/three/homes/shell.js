@@ -29,6 +29,11 @@ function wall(S, a, b, holes, { H: tall, mat, trim, base, ext }) {
       }
     }
     run(-ext, L + ext, tall - .16, tall + .02, trim, .1, .06);
+    // A blind wall still shows how it stands: posts between two courses, and slots that let the room breathe.
+    if (!holes.length && L > 4.5) {
+      const n = Math.round(L / 2.3); for (let i = 0; i <= n; i++) { const x = .2 + (L - .4) * i / n; B.box(mat, x, .42, W + .05, .34, tall - .62, .16); B.box(base, x, .42, W + .07, .44, .24, .2); B.box(trim, x, tall - .46, W + .07, .46, .16, .22); }
+      for (let i = 0; i < n; i++) { const x = .2 + (L - .4) * (i + .5) / n; if (i % 2 && n > 3) { B.box(trim, x, 1.3, W, 1.1, .1, .12); B.box(trim, x, 2.1, W, 1.1, .1, .12); B.box(base, x, 1.4, W - .02, .98, .7, .06); } else { B.box(trim, x, tall - 1.06, W + .01, .74, .44, .09); for (let k = 0; k < 3; k++) B.box(SOOT, x, tall - 1 + k * .12, W + .05, .58, .06, .03); } }
+    }
   });
 }
 /** The four, or eight, walls. windows: {side: [[position 0..1, width, sill, head], ...]}; side 0 is the front. */

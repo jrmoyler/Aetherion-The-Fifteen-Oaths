@@ -30,7 +30,7 @@ export function init(S) {
   S.homes = { sites: new Map(), taken: {}, yards: [] }; // sites: owner id -> [{owner, oath, rec, plot, e}]
   for (const o of OATHS) {
     const at = HOME_PLOTS[o.id]; S.homes.taken[o.id] = at.plots.map(() => null);
-    const [x, z, ry, y] = at.yard; S.homes.yards.push(makeObject(S, { name: WORK[o.id].station, oath: o.id, x, z, ry, y, radius: 1.5, pub: { obj: 'yard', sub: 'yard', oath: o.id, stage: 'open', owner: null } }));
+    const [x, z, ry, y] = at.yard; S.homes.yards.push(makeObject(S, { id: `yard-${o.id}`, name: WORK[o.id].station, oath: o.id, x, z, ry, y, radius: 1.5, pub: { obj: 'yard', sub: 'yard', oath: o.id, stage: 'open', owner: null } }));
   }
 }
 

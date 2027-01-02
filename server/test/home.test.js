@@ -1,4 +1,6 @@
 // Homes that are kept, and the trades worked in them (shared/homes.js, shared/trades.js, shared/sim/home.js).
+import { UNLOCK_BY_ID } from '../../shared/unlocks.js';
+import { HOME_LEVEL } from '../../shared/homes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
@@ -50,7 +52,7 @@ test('all fifteen forms have a doorway, a way in, room for a household and one f
 
 test('a home is asked for at the yard, given once for nothing, bought after that, and refused in plain words', () => {
   const sim = make(), S = sim._S, p = join(sim, 'oath-04'); p.lvl = 2; toYard(S, p, 'oath-04');
-  assert.match(send(sim, p, { op: 'claim', oath: 'oath-04' }), /level 3/); p.lvl = 3; at(S, p, OATHS[3].center); assert.match(send(sim, p, { op: 'claim', oath: 'oath-04' }), /steward's board/);
+  assert.match(send(sim, p, { op: 'claim', oath: 'oath-04' }), /level 4/); p.lvl = 4; at(S, p, OATHS[3].center); assert.match(send(sim, p, { op: 'claim', oath: 'oath-04' }), /steward's board/);
   toYard(S, p, 'oath-04'); const gold = p.gold; assert.match(send(sim, p, { op: 'claim', oath: 'oath-04' }), /yours, and stays yours/); assert.equal(p.gold, gold); assert.equal(p.home.store.bed, 1);
   toYard(S, p, 'oath-09'); p.gold = HOME_PRICE - 1; assert.match(send(sim, p, { op: 'claim', oath: 'oath-09' }), /once/); p.gold = HOME_PRICE; send(sim, p, { op: 'claim', oath: 'oath-09' }); assert.equal(p.gold, 0);
   assert.deepEqual(Object.keys(p.home.homes), ['oath-04', 'oath-09']); assert.equal(S.homes.sites.get(p.id).length, 2);
@@ -138,3 +140,4 @@ test('old saves and broken ones load; what cannot stand goes back to the store a
   const q = spot('oath-02', [], 'bed'), p = join(sim, 'oath-02', { oath: 'oath-02', cls: 'ninja', lvl: 4, home: { homes: { 'oath-02': { pieces: [q, q, ['future-thing', 1, 2, 3], ['chair', 99, 99, 0]], plot: 400 } }, store: { 'later-lamp': 2 } } }); assert.equal(p.home.homes['oath-02'].pieces.length, 1); assert.equal(p.home.store.bed, 1); assert.equal(p.home.store.chair, 1);
   const out = home.save(p); assert.deepEqual(out.homes['oath-02'].lost, [['future-thing', 1, 2, 3]]); assert.equal(out.odd['later-lamp'], 2); assert.equal(readPieces('oath-02', Array(900).fill(['rug', 0, -2, 0])).pieces.length, PIECE_MAX); let lamps = []; for (let i = 0; i < LAMP_MAX; i++) lamps.push(spot('oath-02', lamps, 'lamp')); assert.throws(() => spot('oath-02', lamps, 'lamp'));
 });
+test('the ladder and the stewards name the same level', () => assert.equal(UNLOCK_BY_ID.home.level, HOME_LEVEL));

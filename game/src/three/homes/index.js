@@ -4,7 +4,6 @@
 //   ctx.openworld.homes: stand(e), forget(id), update(...), furnish { begin, turn, confirm, cancel, state, nearest }
 import * as THREE from 'three';
 import { FOOT, HOMES, HOME_PLOTS, PIECES, TURNS, frontOf, into, outOf, readKit, refusal, settle } from '../../../../shared/homes.js';
-import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { heightAt } from '../../../../shared/terrain.js';
 import { Builder, Frame } from '../architecture/builder.js';
 import { makeContext } from '../architecture/gen.js';
@@ -111,4 +110,3 @@ export function createHomes(ctx, { root, low, reduced }) {
 }
 /** Indoors a piece stands on the boards, outdoors on the paving. */
 function yOf(oath, [, x, z]) { const h = HOMES[oath], f = frontOf(h); return z < f && (Array.isArray(h.room) ? x > h.room[0] && x < h.room[2] : Math.hypot(x - h.room.x, z - h.room.z) < h.room.r) ? .032 : .006; }
-export const realmOf = (oath) => OATH_BY_ID[oath];

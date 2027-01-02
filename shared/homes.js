@@ -10,7 +10,7 @@ import { FOOT, HOME_PLOTS, into, onPlot, outOf } from './home-ground.js';
 export { FOOT, HOME_PLOTS, into, onPlot, outOf };
 export const PIECE_MAX = 150, GRID = .25, TURNS = 24, LAMP_MAX = 8;
 export const HOME_PRICE = 300;     // the first home is given; each one after it is bought once
-export const HOME_LEVEL = 3;
+export const HOME_LEVEL = 4;
 export const FINE_STANDING = 25;   // at which a realm shows its own furnishing; what was learned stays learned
 
 // room: [x0, z0, x1, z1] of the walls' inner faces, or {r, x, z} for an eight-sided one. h: height under the ceiling.

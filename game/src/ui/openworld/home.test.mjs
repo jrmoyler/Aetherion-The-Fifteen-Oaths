@@ -15,7 +15,7 @@ function world(lvl = 5) {
   const you = () => ({ oath: p.oath, gold: p.gold, level: p.lvl, home: home.view(p, S), wilds: { materials: { ...p.wilds.materials } } }); return { sim, S, p, you, run: (m) => { p.combatUntil = 0; sim.handle('p1', { t: 'home', ...m }); for (let i = 0; i < 12; i++) sim.tick(.05); } };
 }
 test('before a home: the ground beside the board comes first, with what it asks and why not', () => {
-  const w = world(2), v = homeView(w.you(), { pos: w.p, level: 2 }); assert.equal(v.ground.length, 15); assert.equal(v.look.oath, 'oath-04'); assert.ok(v.look.at); assert.match(v.look.why, /level 3/); assert.ok(v.first && v.price === 0);
+  const w = world(3), v = homeView(w.you(), { pos: w.p, level: 3 }); assert.equal(v.ground.length, 15); assert.equal(v.look.oath, 'oath-04'); assert.ok(v.look.at); assert.match(v.look.why, /level 4/); assert.ok(v.first && v.price === 0);
   w.p.lvl = 4; assert.equal(homeView(w.you(), { pos: w.p, level: 4 }).look.why, ''); assert.match(homeView(w.you(), { pos: w.p, level: 4, chosen: 'oath-11' }).look.why, /\d+ m from here/);
 });
 test('with a home: where it stands, who may enter, what may be set down and what it lacks', () => {

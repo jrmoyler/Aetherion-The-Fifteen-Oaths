@@ -8,7 +8,7 @@ const key = (device, name, action, touch) => { const n = device === 'touch' ? nu
 export const HINTS = [
   { id: 'trainer', when: (s) => s.trainer, title: 'Another clan\'s teacher', text: () => 'A Trainer here will teach a stranger who has earned some standing. Your own clan will hear of it, so go gently.' },
   { id: 'foreign', when: (s) => s.foreign > 0, title: 'A borrowed technique', text: (d, name) => `Set it among your own: ${key(d, name, 'inventory', 'tap Gear')}, then Oath techniques.` },
-  { id: 'yard-home', when: (s) => !!s.yard && !s.homes && s.level >= 3, title: 'The steward\'s board', text: (d, name) => `The realm gives ground to those who ask, and the first home is free. Stand by the board and ${key(d, name, 'interact', 'tap the prompt')}.` },
+  { id: 'yard-home', when: (s) => !!s.yard && !s.homes && s.level >= 4, title: 'The steward\'s board', text: (d, name) => `The realm gives ground to those who ask, and the first home is free. Stand by the board and ${key(d, name, 'interact', 'tap the prompt')}.` },
   { id: 'yard-work', when: (s) => !!s.yard && !s.lessons, title: 'The realm at work', text: (d, name) => `Every realm makes one thing better than any other. The first lesson is free: ${key(d, name, 'interact', 'tap the prompt')} at the station.` },
   { id: 'furnish', when: (s) => s.atHome && !s.pieces, title: 'An empty house', text: (d, name) => `The neighbours left you a few things. To set them down, ${key(d, name, 'interact', 'tap the prompt')}, then choose Furnish it.` },
   { id: 'named', when: (s) => s.named, title: 'They have a name for you', text: (d, name) => `It can be lost by making amends. To see how, ${key(d, name, 'covenant', 'tap Realms')}.` },
