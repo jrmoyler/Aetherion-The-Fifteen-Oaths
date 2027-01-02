@@ -132,7 +132,7 @@ function explore(quests, base, atEnd) {
     // one quest: branch over each of its decisions
     let states = [st.choices];
     for (const s of q.steps) {
-      if (s.do !== 'choose') { for (const c of states) { const cx = { ...ctx, choices: c }; if (holds(s.if, cx)) assert.ok(pick(s.say, cx), `${q.id} falls silent`); } continue; }
+      if (s.do !== 'choose') { for (const c of states) { const cx = { ...ctx, choices: c }; if (holds(s.if, cx)) assert.ok(pick(s.do === 'check' ? s.ask : s.say, cx), `${q.id} falls silent`); } continue; }
       states = states.flatMap((c) => {
         const cx = { ...ctx, choices: c }, open = Object.entries(s.opts).filter(([, o]) => holds(o.when, cx));
         assert.ok(open.length >= 2 && pick(s.ask, cx), `${q.id}: ${s.key}`);
