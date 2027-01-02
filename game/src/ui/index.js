@@ -212,6 +212,7 @@ function build(ctx) {
       quests.journalBody.prepend(ui.roads.journal);
     });
   }
+  const loadDungeons = () => import('./dungeons.js').then(({ createDungeons }) => { ui.dungeons = createDungeons(ui); }).catch((err) => failed('dungeons', err));
   quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
   windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
   ui.on('quests', () => { quests.refresh(); storyObjective.refresh(); openworld.journal.refresh(true); });
@@ -362,7 +363,7 @@ function build(ctx) {
     setNet({ mode: ctx.net?.mode || gs.net.mode, connected: true });
   });
   ctx.bus.on('net:you', (p) => {
-    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads?.refresh();
+    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads?.refresh(); ui.dungeons?.refresh();
     quests.refresh(); storyObjective.refresh();
     if (!charpanel.win.hidden) charpanel.render();
   });
@@ -480,7 +481,7 @@ function build(ctx) {
   ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 
   const api = {
-    dispose() { ui.roads?.dispose(); },
+    dispose() { ui.roads?.dispose(); ui.dungeons?.dispose(); },
     async chooseCharacter() {
       const p = ctx.params || new URLSearchParams(location.search);
       let ch;
@@ -526,7 +527,7 @@ function build(ctx) {
     showDialog: (opts) => dialogs.showDialog(opts),
     // extras (debug / other modules)
     loadScreens: () => Promise.all([
-      loadRoads(),
+      loadRoads(), loadDungeons(),
       openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
     ]),
     openWindow: ui.openWindow, closeWindow, state: gs, audio, controls: ui.controls,

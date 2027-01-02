@@ -149,7 +149,7 @@ function flat(P) {
 /** What stands out in the weather and shows it. Rock has its own; fruit, crystals and leaves are renewed every year. */
 const WORN = new Set(['bark', 'wood', 'cloth', 'ashlar', 'metal', 'timber', 'glaze', 'ore']);
 /** One material per finish, shared by every object of the open world. `time` drives the leaves, reduced motion stills them. */
-export function openWorldMaterials({ low = false, time = { value: 0 }, wind = { value: 1 } } = {}) {
+export function openWorldMaterials({ low = false, bare = false, time = { value: 0 }, wind = { value: 1 } } = {}) {
   const made = new Map(), size = low ? 256 : 512, canPaint = typeof document !== 'undefined';
   const surfaced = (family, variant, o) => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, ...o });
@@ -182,7 +182,7 @@ export function openWorldMaterials({ low = false, time = { value: 0 }, wind = { 
     rock: () => boulderMaterial(low, 'none'), rockMoss: () => boulderMaterial(low, 'moss'), rockSnow: () => boulderMaterial(low, 'snow'),
   };
   return {
-    get(key) { if (!made.has(key)) { const m = WORN.has(key) ? weathered(make[key]()) : make[key](); m.name = `openworld-${key}`; made.set(key, m); } return made.get(key); },
+    get(key) { if (!made.has(key)) { const m = !bare && WORN.has(key) ? weathered(make[key]()) : make[key](); m.name = `openworld-${key}`; made.set(key, m); } return made.get(key); },
     dispose() { for (const m of made.values()) { for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose(); m.dispose(); } made.clear(); },
   };
 }

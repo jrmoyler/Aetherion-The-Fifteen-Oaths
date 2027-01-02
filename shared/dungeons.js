@@ -50,6 +50,12 @@ export const HALLS = PLAN.map(lay);
 export const hallOf = (n) => HALLS[n - 1];
 export const does = (room, job) => room.jobs.includes(job);
 
+const TASKS = ['board', 'fight', 'puzzle', 'boss', 'evidence'];
+/** The tasks of a hall in the order they are met. */
+export const tasksOf = (() => { const memo = []; return (n) => (memo[n] ??= hallOf(n).rooms.flatMap((r) => r.jobs.filter((j) => TASKS.includes(j)).map((job) => ({ room: r.i, job })))); })();
+/** The furthest room that may be entered with `at` tasks done. */
+export const openRoom = (n, at) => tasksOf(n)[at]?.room ?? ROOM_COUNT - 1;
+
 /** Where a hall's own origin stands in the world. */
 export const originOf = (n, slot) => ({ x: HALL_X + 200 + slot * HALL_COL, z: (n - 8) * HALL_ROW - 70 });
 /** Which hall a world position belongs to, and where in it. */

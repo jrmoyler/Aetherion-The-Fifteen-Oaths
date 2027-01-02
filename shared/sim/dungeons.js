@@ -4,7 +4,7 @@
 // everything before it is done. There is a way out in every room, at any time, and whoever comes back goes on from the last
 // place of rest. A guardian is never killed: at the last of its strength it yields.
 // State p.dungeons = {runs: {n: tasks done}, done: Set(n), secrets: Set(n), choices: {n: choice}, v}; p.hall = the hall one is in.
-import { HALL_X, HALL_COL, HALL_COLS, ROOM_COUNT, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, spot, posts, does, fixtures, puzzleOf, oathOf } from '../dungeons.js';
+import { HALL_X, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
 import { OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
 import { CREATURES, FIGHT } from '../creatures.js';
 import { makeGear, makeConsumable } from './items.js';
@@ -26,11 +26,7 @@ export const DUNGEON = Object.freeze({
   hurt: { fight: 0.07, boss: 0.1 }, // share of a hero's health one blow of the hall's own rule takes
   first: { xp: 0.5, shards: 12 }, again: { xp: 0.22, shards: 6 }, secret: { shards: 4, gold: 30 },
 });
-const TASKS = ['board', 'fight', 'puzzle', 'boss', 'evidence'];
-/** The tasks of a hall in the order they are met. */
-export const tasksOf = (() => { const memo = []; return (n) => (memo[n] ??= hallOf(n).rooms.flatMap((r) => r.jobs.filter((j) => TASKS.includes(j)).map((job) => ({ room: r.i, job })))); })();
-/** The furthest room that may be entered with `at` tasks done. */
-export const openRoom = (n, at) => tasksOf(n)[at]?.room ?? ROOM_COUNT - 1;
+export { tasksOf, openRoom };
 const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const whole = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 const numbers = (v) => new Set((Array.isArray(v) ? v : []).filter((n) => Number.isInteger(n) && n >= 1 && n <= 15));

@@ -339,7 +339,7 @@ export function normalAt(x, z, e = 1.5) {
 }
 
 /** Beyond the edge of the map, and not in one of the halls that are kept out there. */
-export const offMap = (x, z, pad = 0) => x < HALL_X && (Math.abs(x) > WORLD_HALF - pad || Math.abs(z) > WORLD_HALF - pad);
+export const offMap = (x, z, pad = 0) => (Math.abs(x) > WORLD_HALF - pad || Math.abs(z) > WORLD_HALF - pad) && !(x > HALL_X && x < HALL_X + 8000 && Math.abs(z) < 2600);
 
 /** Distance to the nearest road centerline and the route id. */
 export function roadInfo(x, z) {
