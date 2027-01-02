@@ -13,7 +13,7 @@ import { CREATURES } from '../creatures.js';
 import { allow, makeObject, removeObject } from './wilds.js';
 import { groundRefusal } from './camp.js';
 import { createMob, engage } from './mobs.js';
-import { creditOf } from './combat.js';
+import { creditOf, isStunned } from './combat.js';
 import { welcome } from './covenant.js';
 import { SAFE_RADIUS } from './world.js';
 import { makeRng, q2 } from './util.js';
@@ -73,7 +73,7 @@ const ev = (S, p, op, r, at = null, where = p) => S.ev({ type: 'rite', id: p.id,
 
 // ---------- what the hero reads
 function line(r, def) {
-  if (r.way === 'trial') return r.stage === 'call' ? 'Go to the proving ground and ring for the keeper.' : r.anchor ? `Break the ${TRIAL[r.oath]}. Nothing else will hurt the keeper.` : 'Face the keeper. Watch for what it sets up.';
+  if (r.way === 'trial') return r.stage === 'call' ? 'Go to the proving ground and ring for the keeper.' : r.anchor ? `Break the ${TRIAL[r.oath]}. Go to it and strike. Until then nothing hurts the keeper.` : 'Face the keeper. Watch for what it sets up.';
   if (def.way === 'share') return `${r.left} ${r.left === 1 ? 'measure' : 'measures'} left. Fill each place to its mark, and no higher.`;
   if (def.way === 'order') return r.step ? `${cap(def.parts[r.step - 1])}: done. What comes next?` : 'Four things to do. Which comes first?';
   return r.load == null ? `Take the next load from the ${def.store}.` : `You carry the ${def.parts[r.load][0]}. ${def.parts[r.load][2]}`;
@@ -127,7 +127,7 @@ function begin(S, p, oath, way) {
 }
 /** Lay the work out afresh. The same hero meets a new arrangement each time, and the same one on the server and at home. */
 function deal(S, p, r) {
-  const def = RITES[r.oath]; let seed = S.seed * 7919 + r.oath.slice(5) * 104729 + (p.rites.again[r.oath] ? Math.ceil(p.rites.again[r.oath]) * 31 : 0);
+  const def = RITES[r.oath]; r.art = false; let seed = S.seed * 7919 + r.oath.slice(5) * 104729 + (p.rites.again[r.oath] ? Math.ceil(p.rites.again[r.oath]) * 31 : 0);
   for (const c of p.name) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
   seed = (seed ^ (seed >>> 13)) >>> 0;
   if (def.way === 'share') { const s = shareOf(seed); Object.assign(r, { x: [0, 0, 0], left: s.store, store: s.store, marks: s.marks }); } else if (def.way === 'order') Object.assign(r, { step: 0, show: shuffled(seed, 4) });
@@ -141,6 +141,11 @@ export function interact(S, p, eid) {
   if (e?.pub?.obj !== 'rite') return false;
   if (!allow(S, p)) return true;
   if (near2(e, p) > (REACH + e.radius) ** 2) { S.sysTo(p, 'Too far away.'); return true; }
+  if (e.anchorOf) { // a hand on it counts as a blow: aim goes to the keeper by itself, and this must not
+    const t = [...S.rites.trials.values()].find((k) => k.r.anchor === e && k.key === company(p));
+    if (t && p.alive && !p.casting && !isStunned(p) && S.t >= (p.struckAt ?? 0)) { p.struckAt = S.t + 600; ev(S, p, 'step', t.r, null, e); wear(S, t, e, 1); }
+    return true;
+  }
   const r = p.rite, def = RITES[e.oath], n = e.pub.n;
   if (!r || r.oath !== e.oath) { S.sysTo(p, `${cap(realm(e.oath))} receives people here, by work or by trial. Ask the Trainer.`); return true; }
   if (p.combatUntil > S.t && !(r.way === 'trial')) { S.sysTo(p, 'Not while something is trying to kill you.'); return true; }
@@ -176,6 +181,27 @@ export function interact(S, p, eid) {
     step(n);
   }
   return true;
+}
+/** The valves still short of their hidden turn. The marks give the turns away, first place to last. */
+const openings = (r) => { let was = 0; return r.marks.map((m, i) => (was = (m - was) / 2, r.x[i] < was ? i : -1)).filter((i) => i >= 0); };
+/** A technique of the yard's own element, released there, does one right step of the work; once for each time it is laid out. */
+export function byArt(S, p) {
+  const r = p.rite; if (!r || r.way !== 'work' || r.art || p.combatUntil > S.t) return null;
+  const y = S.rites.yards.get(r.oath), def = RITES[r.oath]; if (near2(p, y) > 14 * 14) return null;
+  let n, text;
+  if (def.way === 'share') {
+    // The opening a sure hand would choose next: the first that leads to the marks.
+    n = openings(r)[0]; if (n == null) return null;
+    r.art = true; r.x[n]++; r.left--; text = `Your technique opens the way to the ${def.parts[n]}. One measure, and the right one.`;
+    if (levels(r.x).every((v, i) => v === r.marks[i])) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  } else if (def.way === 'order') {
+    n = r.show.indexOf(r.step); r.art = true; text = `Your technique does the next thing: ${def.parts[r.step]}.`;
+    if (++r.step === 4) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  } else {
+    n = r.load ?? r.todo[0]; r.art = true; r.load = null; r.todo = r.todo.filter((k) => k !== n); text = `Your technique bears the ${def.parts[n][0]} to the ${def.parts[n][1]}.`;
+    if (!r.todo.length) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  }
+  S.sysTo(p, text); ev(S, p, 'step', r, n + 1, y.parts[n]); touch(p); return true;
 }
 function finish(S, p, r, def) {
   const y = S.rites.yards.get(r.oath), first = !p.rites.done[r.oath];
@@ -229,10 +255,13 @@ export function struck(S, src, x, z, reach, force, covers) {
     const e = t.r.anchor; if (!e || t.key !== company(by)) continue;
     const half = e.radius, r = reach + half;
     if ((e.x - x) ** 2 + (e.z - z) ** 2 > r * r || !covers(e, half)) continue;
-    e.wear += Math.min(2, force);
-    const p = S.players.get(t.p);
-    if (e.wear >= 3 && p) { drop(S, t.r); S.sysTo(p, `The ${TRIAL[t.oath]} breaks. Now.`); ev(S, p, 'break', t.r, null, e); touch(p); } else if (e.pub.stage === 'still') { e.pub.stage = 'cracked'; S.republish(e); }
+    wear(S, t, e, Math.min(2, force));
   }
+}
+function wear(S, t, e, n) {
+  e.wear += n;
+  const p = S.players.get(t.p);
+  if (e.wear >= 3 && p) { drop(S, t.r); S.sysTo(p, `The ${TRIAL[t.oath]} breaks. Now.`); ev(S, p, 'break', t.r, null, e); touch(p); } else if (e.pub.stage === 'still') { e.pub.stage = 'cracked'; S.republish(e); }
 }
 const drop = (S, r) => { if (r.anchor) { removeObject(S, r.anchor); r.anchor = null; } };
 function stop(S, p) {

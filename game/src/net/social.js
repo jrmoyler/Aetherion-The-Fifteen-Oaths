@@ -89,7 +89,7 @@ export function createSocialStore(bus, { selfId, entities }) {
         break;
       }
       case 'pvp': st.pvp = !!e.on; if (Number.isFinite(e.cd)) st.pvpCd = e.cd; emit('pvp', { on: st.pvp, eff: st.pvpEff, cd: st.pvpCd }); break;
-      case 'warzone': st.war = e.zone ?? null; if (e.zone) st.pvpEff = 2; emit('warzone', st.war); break;
+      case 'warzone': st.war = e.zone ?? null; emit('warzone', st.war); break;
       case 'honor': st.honor = e.total ?? st.honor; st.pvpKills = e.kills ?? st.pvpKills; emit('honor', e); break;
       case 'trade': {
         if (e.state === 'open' || e.state === 'update') st.trade = e;

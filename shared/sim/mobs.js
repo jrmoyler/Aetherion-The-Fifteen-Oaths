@@ -168,8 +168,12 @@ export function resetMob(S, m) {
   m.state = 'return'; m.tgt = null;
   for (const add of [...S.mobs]) if (add.encounterOwner === m.id) S.despawnMob(add);
   m.threat.clear(); m.credit.clear();
-  m.invuln = true; clearStatuses(m);
+  m.invuln = !m.camp?.storyEncounter; clearStatuses(m);
 }
+
+/** A foe of the opening story is a new hero's first long fight, often fought walking backwards. It follows them this far
+ * from its post, gives up only on a hero who is really gone, can be struck on its way back, and keeps its wounds for a while. */
+const OPENING = { from: 110, target: 50, mend: 20000 }; // m, m, ms
 
 function wake(S, m, ms) {
   m.state = 'chase';
@@ -194,7 +198,7 @@ function raiseWard(S, m) {
 }
 
 export function engage(S, m, target) {
-  if (m.state === 'return' || !m.alive) return;
+  if ((m.state === 'return' && !m.camp?.storyEncounter) || !m.alive) return;
   if (!m.threat.has(target.id)) m.threat.set(target.id, 1);
   if (m.inert) return;
   if (m.state !== 'chase') wake(S, m, 3000 + S.rng() * 2500);
@@ -425,6 +429,7 @@ export function thinkMob(S, m, dt) {
   if (m.knock) slideKnock(S, m, dt);
   if (m.wild && m.wild(S, m, dt)) return; // game animals (wilds.js) graze and flee; a provoked one fights with the AI below
   if (m.state === 'idle') {
+    if (m.mendAt && S.t >= m.mendAt) { m.mendAt = 0; m.hp = m.mhp; }
     if (S.t >= m.awakeCheck) {
       m.awakeCheck = S.t + 1000;
       m.awake = S.pgrid.any(m.x, m.z, 170);
@@ -492,8 +497,9 @@ export function thinkMob(S, m, dt) {
       if (arena && t?.k === 'p' && drift > -14 && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} will not follow much farther. Go back, or the fight starts over.`); }
       // A Herald used to be tied to the spot on the road where it was struck, and turned its back on a fight that had drifted.
       if (!m.echo || !(drift > 0)) m.farAt = 0; else m.farAt ||= S.t;
-      const far = arena ? drift > 0 && (!m.echo || drift > ECHO_EDGE || S.t - m.farAt >= ECHO_WAIT) : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
+      const far = arena ? drift > 0 && (!m.echo || drift > ECHO_EDGE || S.t - m.farAt >= ECHO_WAIT) : m.camp?.storyEncounter ? hd > OPENING.from || off > OPENING.target : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
       if (m.roam && t?.k === 'p' && (hd > ROAD.from - 25 || off > ROAD.target - 18) && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} is turning back to its road. Stay close, or the fight starts over.`); }
+      if (m.camp?.storyEncounter && t?.k === 'p' && !far && (hd > OPENING.from - 20 || off > OPENING.target - 12) && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} is losing interest. Stay close to finish it.`); }
       const safe = t?.k === 'p' && inSanctuary(S, t);
       if (!t || far || safe) {
         // A guardian that gives up says so: its back, its mending and your blows doing nothing all have one reason.
@@ -541,7 +547,8 @@ export function thinkMob(S, m, dt) {
       const left = moveToward(S, m, m.home.x, m.home.z, m.speed * 1.4, dt);
       m.anim = 'run';
       if (left < 1) {
-        m.state = 'idle'; m.invuln = false; m.hp = m.mhp; m.anim = 'idle'; m.phase = 0; m.pow = 1;
+        m.state = 'idle'; m.invuln = false; m.anim = 'idle'; m.phase = 0; m.pow = 1;
+        if (m.camp?.storyEncounter && m.hp < m.mhp) m.mendAt = S.t + OPENING.mend; else m.hp = m.mhp;
         m.y = S.groundY(m.x, m.z) + (m.alt || 0);
         if (m.temp) S.despawnMob(m);
       }

@@ -6,6 +6,7 @@
 import { applyStatus, dealDamage, hasStatus, heal, hostile, removeStatus, schedule } from './combat.js';
 import { identityOf } from '../oath-identity.js';
 import { q2 } from './util.js';
+import { fed, pay } from './upkeep.js'; // what each Oath runs on
 
 export const id = 'identity';
 const AFTER = { followup: true, noStatus: true, noCrit: true };
@@ -438,10 +439,11 @@ const numbers = (p, S) => { const n = identityOf(p.oath, p.cls).n; return p.vow?
 export function identityCast(S, p, ab, slot) {
   if (slot < 1 || p?.k !== 'p') return null;
   const r = ruleOf(p); if (!r) return null;
+  const worth = pay(S, p, ab, slot);
   if (p.mastery) tierOne(S, p, ab, slot, held(p));
   const out = r.cast?.(S, p, numbers(p, S), held(p), ab);
   if (r.cast) p.youDirty = true;
-  return { mul: 1, tag: null, ...out, hits: 0, done: null, radius: ab.radius ?? 0 };
+  return { tag: null, ...out, mul: (out?.mul ?? 1) * worth, hits: 0, done: null, radius: ab.radius ?? 0 };
 }
 
 /** Before a hero's own blow lands: { mul, tag, h } or null when no rule speaks. */
@@ -460,7 +462,7 @@ export function identityStrike(S, p, dst, ability, base, cast) {
 }
 /** After it landed. */
 export function identityLanded(S, p, dst, k, amount) {
-  k.h.amount = amount;
+  k.h.amount = amount; if (k.h.cut && k.h.first) fed(p);
   k.r.landed?.(S, p, dst, k.h, numbers(p, S), k.v);
   if (p.mastery) choices(S, p, dst, k.h, k.v);
   if (k.r.meter) p.youDirty = true;

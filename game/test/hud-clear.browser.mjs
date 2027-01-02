@@ -1,5 +1,5 @@
 // Nothing on the playing screen may cover a control or stand on other text: the real interface (qa/ui-stage.html), with
-// everything that can be up at the same time shown at once, at seven sizes. Nor may a note stand on the hero, and a boss
+// everything that can be up at the same time shown at once, at eight sizes (402 by 714 is an iPhone held upright, with the browser's bars). Nor may a note stand on the hero, and a boss
 // fight has the screen to itself: the frame of another target stays readable, and rifts, borders and cards wait for its end. AETHERION_CAPTURES=DIR keeps a picture of each.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,8 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const SIZES = [[960, 540], [1366, 768], [1280, 720], [1920, 1080], [844, 390, true], [390, 844, true], [360, 640, true]];
+const only = process.env.AETHERION_SIZES?.split(','); // part of them, to run the rest beside it
+const SIZES = [[960, 540], [1366, 768], [1280, 720], [1920, 1080], [844, 390, true], [390, 844, true], [402, 714, true], [360, 640, true]].filter(([w, h]) => !only || only.includes(`${w}x${h}`));
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false } });
 let browser; const wrong = [];
 try {
@@ -35,16 +36,31 @@ try {
           if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.x < -1 || r.y < -1) out.push(`${name} leaves the screen`);
           else if (!b.contains(top)) out.push(`${name} is under ${top?.className || top?.tagName}`);
         }
-        const names = ['.ae-notes', '.ae-actionbar', '.ae-command-dock', '.ae-story-objective', '.ae-unit--player', '.ae-minimap', '.ae-touch__top', '.rf-mastery-btn', '.ae-ult', '.ae-compass', '.rf-tracker', '.ae-chat__open'], seen = names.map((s) => [s, box($(s))]).filter(([, r]) => r);
+        const tall = innerHeight > innerWidth;
+        const names = ['.ae-notes', '.ae-actionbar', '.ae-command-dock', '.ae-story-objective', '.ae-unit--player', '.ae-minimap', '.ae-touch__top', '.rf-mastery-btn', '.ae-ult', '.ae-compass', '.rf-tracker', '.ae-chat__open', ...(tall ? ['.ae-vow', '.ae-xpnext', '.dl-tag', '.ae-touch__move', '.cn-cta', '.ae-toasts'] : [])], seen = names.map((s) => [s, box($(s))]).filter(([, r]) => r);
         for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) if (shut(seen[i][1], seen[j][1])) out.push(`${seen[i][0]} on ${seen[j][0]}`);
-        const tall = innerHeight > innerWidth, w = tall ? innerWidth * .26 : innerHeight * .13, hero = { x: (innerWidth - w) / 2, right: (innerWidth + w) / 2, y: innerHeight * (tall ? .38 : .33), bottom: innerHeight * (tall ? .63 : .75) }; // where the camera keeps the hero
-        const notes = box($('.ae-notes')); if (!notes) out.push('the note does not show'); if (notes && shut(notes, hero)) out.push('the note on the hero'); if (notes) for (const b of document.querySelectorAll('.ae-touch-ui button')) { const r = box(b); if (r && shut(notes, r)) out.push(`the note on ${b.getAttribute('aria-label')}`); }
+        const w = tall ? innerWidth * .26 : innerHeight * .13, hero = { x: (innerWidth - w) / 2, right: (innerWidth + w) / 2, y: innerHeight * (tall ? .38 : .33), bottom: innerHeight * (tall ? .63 : .75) }; // where the camera keeps the hero
+        const notes = box($('.ae-notes')); if (!notes) out.push('the note does not show'); if (notes && shut(notes, hero)) out.push('the note on the hero'); const vow = box($('.ae-vow')); if (tall && vow && shut(vow, hero)) out.push('the Oath strip on the hero'); if (notes) for (const b of document.querySelectorAll('.ae-touch-ui button')) { const r = box(b); if (r && shut(notes, r)) out.push(`the note on ${b.getAttribute('aria-label')}`); }
         return out;
       }, note);
       wrong.push(...bad.map((b) => `${width}x${height} ${note}: ${b}`));
       if (process.env.AETHERION_CAPTURES) await page.screenshot({ path: `${process.env.AETHERION_CAPTURES}/clear-${width}x${height}${note.slice(1)}.jpg`, type: 'jpeg', quality: 80 });
     }
     if (touch) await page.locator('.ae-shortcuts-toggle').tap();
+    // An event far away asks from its own place: never on health, a target, the objective or a key (it lay on the health bar of an upright phone for a whole first fight).
+    const call = await page.evaluate(async () => {
+      const me = stage.ctx.actors.player.position, $ = (s) => document.querySelector(s), box = (s) => { const el = $(s), r = el?.getBoundingClientRect(); return r && r.width > 1 && getComputedStyle(el).visibility !== 'hidden' ? r : null; }, out = [];
+      document.querySelectorAll('.ae-notes > *').forEach((n) => { n.dataset.was = n.hidden ? '1' : ''; n.hidden = true; });
+      stage.ctx.bus.emit('net:ev', { type: 'world', state: 'start', kind: 'surge', id: 'far', region: 'oath-09', x: me.x + 120, z: me.z + 90, until: Date.now() + 9e5, phase: 'forecast', name: 'The Witness Ford Passage' });
+      await new Promise((r) => setTimeout(r, 700));
+      const c = box('.cn-cta'); if (!c) out.push('the call to a far event does not show');
+      const shut = (a, b) => a && b && a.x < b.right - 1 && a.right > b.x + 1 && a.y < b.bottom - 1 && a.bottom > b.y + 1;
+      for (const s of ['.ae-unit--player', '.ae-story-objective', '.ae-minimap', '.ae-touch__top', '.ae-actionbar .ae-hotrow', '.rf-mastery-btn', '.dl-tag']) if (shut(c, box(s))) out.push(`the call to a far event on ${s}`);
+      return out;
+    });
+    wrong.push(...call.map((b) => `${width}x${height}: ${b}`));
+    if (process.env.AETHERION_CAPTURES) await page.screenshot({ path: `${process.env.AETHERION_CAPTURES}/clear-${width}x${height}-far.jpg`, type: 'jpeg', quality: 80 });
+    await page.evaluate(() => { stage.ctx.bus.emit('net:ev', { type: 'world', state: 'end', kind: 'surge', id: 'far', region: 'oath-09' }); document.querySelectorAll('.ae-toast').forEach((t) => t.remove()); document.querySelectorAll('.ae-notes > *').forEach((n) => { n.hidden = !!n.dataset.was; }); });
     const fight = await page.evaluate(async () => {
       const { ctx, ui } = stage, $ = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms)), me = ctx.actors.player.position;
       const mob = (id, name, role, x) => ctx.actors.entities.set(id, { id, kind: 'mob', name, role, lvl: 20, level: 20, hp: 80, mhp: 100, alive: true, dist: 9, position: { x: me.x + x, y: 0, z: me.z }, oath: 'oath-12' });
