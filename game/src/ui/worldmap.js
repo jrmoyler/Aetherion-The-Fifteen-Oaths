@@ -167,6 +167,12 @@ export function createWorldMap(ui) {
       for (const r of ROUTE_SEGMENTS) { const a = toScreen(r.a[0], r.a[1]); const b = toScreen(r.b[0], r.b[1]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
       g.stroke();
     }
+    // a broken road and the signed way round it (three/caravans.js)
+    for (const r of ctx.caravans?.breaks() ?? []) {
+      const [a, b, v] = [r.a, r.b, r.via].map((c) => toScreen(c[0], c[1]));
+      g.lineWidth = rw; g.strokeStyle = '#c8452e'; g.setLineDash([rw * 2, rw * 2]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+      g.lineWidth = Math.max(1.5, rw * .6); g.strokeStyle = '#8fd0a0'; g.setLineDash([rw * 3, rw * 1.5]); g.beginPath(); g.moveTo(...a); g.lineTo(...v); g.lineTo(...b); g.stroke();
+    }
     g.setLineDash([]);
     // sanctuaries, labels, shrines
     hits.length = 0;

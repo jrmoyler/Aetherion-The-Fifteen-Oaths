@@ -731,6 +731,7 @@ class Sim {
   onInteract(p, msg) {
     if (!p.alive) return;
     const id = String(msg.id ?? '');
+    if (msg.option != null && msg.option !== '' && first('answer', this, p, id, String(msg.option))) return;
     if (msg.option != null && msg.option !== '') return this.onDialog(p, { npc: id, option: msg.option }); // {t:'interact', id, option} form
     if (id.startsWith('shrine:')) {
       const s = this.sanctuaries.find((x) => x.oathId === id.slice(7));
@@ -847,7 +848,7 @@ class Sim {
         } else r = '"I have no record of anything suitable nearby."';
         break;
       }
-      case 'events': { const ev = activeEvents(this); r = ev.length ? `"${ev.map((e) => `A ${e.kind === 'worldboss' ? 'herald walks' : e.kind} in ${OATH_BY_ID[e.region].name}`).join('. ')}."` : '"The ledgers are quiet - for now."'; break; }
+      case 'events': { const ev = activeEvents(this); r = ev.length ? `"${ev.map((e) => `A ${e.kind === 'worldboss' ? 'herald walks' : e.name ? `crew wanted at ${e.name.replace(/^The /, 'the ')}` : e.kind} in ${OATH_BY_ID[e.region].name}`).join('. ')}."` : '"The ledgers are quiet - for now."'; break; }
       default: return;
     }
     p.youDirty = true; p.saveDirty = true;

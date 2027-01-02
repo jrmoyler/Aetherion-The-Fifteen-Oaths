@@ -16,12 +16,12 @@ import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, work: 5.2 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
-const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
+const CHIP = { work: '#b9a888', timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
 const PROP_SOUND = { clay: 'frost', wood: 'earth', cloth: 'wind', metal: 'tech', stone: 'earth' }, SCUFF = { hit: .3, crack: .6, break: 1, mend: .15 };
-const CHIP_SOUND = { timber: 'earth', fibre: 'nature', herb: 'nature', stone: 'earth', ore: 'tech', vein: 'arcane', carcass: 'blood' };
+const CHIP_SOUND = { work: 'earth', timber: 'earth', fibre: 'nature', herb: 'nature', stone: 'earth', ore: 'tech', vein: 'arcane', carcass: 'blood' };
 export function initOpenWorld(ctx) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', detail = low ? .5 : 1, heightAt = (x, z) => ctx.world.heightAt(x, z);
   const root = new THREE.Group(); root.name = 'OpenWorld'; ctx.scene.add(root);
@@ -31,7 +31,7 @@ export function initOpenWorld(ctx) {
   const offs = [], on = (name, fn) => { const off = ctx.bus.on(name, fn); if (typeof off === 'function') offs.push(off); };
   const reduced = () => !!ctx.actors?.orbit?.reducedMotion;
   const daylight = () => Math.max(.16, Math.min(1, (7.2 - Math.abs((ctx.render?.timeOfDay ?? 12) - 12.5)) / 2)); // dust has no light of its own
-  let disposed = false;
+  let disposed = false, yards = null;
 
   // ---------- standing things on the ground
   const normal = new THREE.Vector3(), quat = new THREE.Quaternion(), yaw = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3();
@@ -88,6 +88,13 @@ export function initOpenWorld(ctx) {
       put('body', `prop:${e.sub}:${e.oath}:${e.stage}`, () => propModel(e.sub, e.oath, e.stage, detail), paved(e, .96 + (hashId(e.id) % 100) / 1100, 0));
       pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
       shaken.delete(e.id); if (!first) shake(e, .5);
+    } else if (e.obj === 'work') { // the yard of a regional event; its shapes are fetched with the first one in sight
+      if (!yards) { import('./openworld/regional.js').then((m) => { yards = m; for (const [id, w] of [...seen]) if (w.e.obj === 'work') { w.sig = ''; queue(w.e); } }).catch((err) => console.warn('[openworld] yard', err)); seen.set(e.id, { sig, e, placed }); return; }
+      const heart = e.sub.startsWith('heart');
+      put('body', `work:${e.sub}:${e.oath}:${e.stage}`, () => yards.workModel(e.sub, e.oath, e.stage, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: heart ? .05 : .25, span: heart ? 2.4 : .7 }), tint);
+      if (e.stage !== 'held') { shade(e.id, e.x, e.z, yards.shadeOf(e.sub)); placed.push(`${e.id}:shade`); }
+      if (e.sub === 'post' && !fires.has(e.id)) { const m = pool.entries.get(`${e.id}:body`).matrix; fires.set(e.id, createHearth(root, { at: new THREE.Vector3(...yards.BRAZIER).applyMatrix4(m).toArray(), size: 1.15, reduced: reduced(), seed: 4, low })); }
+      if (was && was.e.stage !== e.stage && heart) chips.burst({ x: e.x, y: heightAt(e.x, e.z) + 1, z: e.z }, CHIP.stone, 30);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
@@ -180,7 +187,7 @@ export function initOpenWorld(ctx) {
       const what = seen.get(e.node)?.e, who = ctx.actors?.get?.(e.id), at = what ? { x: what.x, y: heightAt(what.x, what.z), z: what.z } : who?.position;
       who?.playAnim?.('interact');
       if (!at) return;
-      const kind = e.obj === 'carcass' ? 'carcass' : e.sub;
+      const kind = e.obj === 'carcass' || e.obj === 'work' ? e.obj : e.sub;
       chips.burst(at, CHIP[kind] ?? CHIP.stone, low ? 12 : 20);
       const p = ctx.actors?.player?.position; if (p && Math.hypot(at.x - p.x, at.z - p.z) < 40) ctx.ui?.audio?.impact?.(kind === 'vein' ? OATH_BY_ID[e.oath]?.element ?? CHIP_SOUND.vein : CHIP_SOUND[kind] ?? 'earth', at, false);
     } else if (e?.type === 'prop') {
@@ -219,6 +226,7 @@ export function initOpenWorld(ctx) {
     }
   }
   const api = {
+    pool, detail, disc, // carts on the road are drawn with the same instances and finishes (caravans.js)
     get(id) { return seen.get(id)?.e ?? null; },
     /** The nearest object within reach of a position that `useful(e)` accepts. */
     nearest(p, useful = () => true) {

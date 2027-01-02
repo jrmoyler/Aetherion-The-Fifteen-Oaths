@@ -117,6 +117,7 @@ export function createFieldGuide(ui) {
       // A node, a kill or a camp close at hand; people and shrines keep the key unless the thing is nearer.
       const work = ui.openworld?.action?.(p);
       if (work && (!nearby || work.d < 0 || (!work.idle && work.d < distance))) nearby = work;
+      const cart = ctx.caravans?.action(p); if (cart && (!nearby || nearby.idle || (nearby !== work && cart.d < distance))) nearby = cart;
       // A citizen, shrine or closer resource keeps its prompt. The map and
       // journal also open the local district when standing among other actors.
       const road = ui.roads?.action(p);

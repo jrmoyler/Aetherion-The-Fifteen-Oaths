@@ -31,7 +31,7 @@ export const rockKey = (biome) => (COLD.has(biome) ? 'rockSnow' : ARID.has(biome
 export function realmTint(oath) { const c = realmRock(OATH_BY_ID[oath]?.biome); return { rock: c, rockMoss: c, rockSnow: c, ashlar: c.clone().lerp(new THREE.Color('#8d867c'), .35) }; }
 
 const shapes = new Map();
-const boulder = (seed, detail) => { const k = `${seed}:${detail}`; if (!shapes.has(k)) shapes.set(k, boulderGeo(seed, detail > .7 ? 4 : 2)); return shapes.get(k); };
+export const boulder = (seed, detail) => { const k = `${seed}:${detail}`; if (!shapes.has(k)) shapes.set(k, boulderGeo(seed, detail > .7 ? 4 : 2)); return shapes.get(k); };
 const chips = (k, n, spread, color) => { for (let i = 0; i < n; i++) { const a = k.rnd() * TAU, d = Math.sqrt(k.rnd()) * spread; k.block('wood', [.09 + k.rnd() * .1, .018, .05], { at: [Math.cos(a) * d, .008, Math.sin(a) * d], rot: [0, k.rnd() * TAU, (k.rnd() - .5) * .3], color }); } };
 const rubble = (k, key, n, spread, size) => { for (let i = 0; i < n; i++) { const a = k.rnd() * TAU, d = Math.sqrt(k.rnd()) * spread, s = size * (.5 + k.rnd()); k.add(key, boulder(20 + i % 4, .3), { at: [Math.cos(a) * d, s * .25, Math.sin(a) * d], rot: [k.rnd() * 3, k.rnd() * TAU, 0], scale: s }); } };
 

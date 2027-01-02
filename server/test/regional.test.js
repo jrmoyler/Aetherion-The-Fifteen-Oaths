@@ -1,0 +1,170 @@
+// The fifteen regional events and the goods on the roads, played through the real simulation.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createSim } from '../../shared/sim/index.js';
+import { OATHS, ROUTES } from '../../shared/oaths.js';
+import { startEvent, activeEvents } from '../../shared/sim/events.js';
+import { siteOf } from '../../shared/sim/regional.js';
+import { REGIONAL, REGIONAL_EVENTS, PHASE_MS, jobsIn } from '../../shared/regional.js';
+import { CARTS, FLOWS, ROADS, cartAt, journey, priceOf } from '../../shared/trade.js';
+import { shelf, indexOf, tick as tickTrade } from '../../shared/sim/trade.js';
+import { warZoneAt } from '../../shared/sim/world.js';
+import { openGround } from '../../shared/sim/wilds.js';
+
+const canon = (f) => JSON.parse(readFileSync(new URL(`../../AETHERION_CANON/${f}`, import.meta.url)));
+function world(opts = {}) {
+  const sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now: () => 1.7e12, ...opts }), S = sim._S, heard = [];
+  const w = { sim, S, heard, run(ms) { for (let t = 0; t < ms; t += 50) { sim.tick(.05); for (const m of S.out ?? []) heard.push(m); } } };
+  return w;
+}
+function hero(w, id = 'a', saved = null, hello = {}) { w.sim.addPlayer(id, { oath: 'oath-09', cls: 'sorcerer', name: 'Wren', ...hello }, saved); return w.S.players.get(id); }
+function at(w, p, e) { p.x = e.x; p.z = e.z; p.y = w.S.groundY(e.x, e.z); w.S.grid.move(p); w.S.pgrid.move(p); p.hp = p.mhp; }
+function use(w, p, e) { p.wildsBucket = null; w.S.onInteract(p, { id: e.id }); }
+/** Skip a phase without waiting for it. */
+function skip(w, ev) { ev.until = w.S.t; w.run(100); }
+function begin(w, oath) { const ev = startEvent(w.S, 'surge', oath); skip(w, ev); skip(w, ev); assert.equal(ev.phase, 'response'); ev.waveAt = Infinity; return ev; }
+const over = (w, ev) => !w.S.world.active.includes(ev);
+
+test('every realm has a yard of its own beside a real road, on dry level ground, outside the war zones', () => {
+  const w = world({ campaign: 'solo' });
+  for (const o of OATHS) {
+    const s = siteOf(w.S, o.id); assert.ok(s, o.id);
+    assert.ok(openGround(s.x, s.z, 6) != null, o.id); assert.equal(warZoneAt(s.x, s.z), null); assert.equal(w.S.inSafe(s.x, s.z), false);
+    assert.equal(w.S.regionOf(s.x, s.z), o.id); assert.ok(ROUTES.some((r) => r === s.route));
+  }
+});
+
+test('the fifteen carry the canon ids, realms, phases and three kinds of job', () => {
+  const list = canon('13_WORLD_EVENTS/WORLD_EVENT_REGISTRY.json').records;
+  assert.equal(list.length, 15);
+  for (const r of list) {
+    const e = REGIONAL_EVENTS.find((x) => x.id === r.id); assert.ok(e, r.id); assert.equal(e.oath, r.oath_id);
+    assert.equal(e.goals.length, 3); assert.equal(e.posts.length, REGIONAL.posts);
+    assert.deepEqual(r.phases.map((p) => p.duration_ms), Object.values(PHASE_MS));
+    for (const g of e.goals) if (g.k === 'judge') assert.ok(g.opts.some((o) => o[2]) && g.opts.some((o) => !o[2]));
+  }
+});
+
+test('all fifteen can be finished by hand, by one hero who never fights, and leave their mark', () => {
+  const w = world(), p = hero(w);
+  for (const o of OATHS) {
+    const ev = begin(w, o.id), gold = p.gold, xp = p.xp + p.lvl * 1e6;
+    assert.ok(w.S.ents.get(ev.lead.id), 'somebody is there to ask');
+    for (let guard = 0; guard < 60 && !over(w, ev); guard++) {
+      const j = ev.jobs.find((x) => x.state === 'open' && (x.act !== 'judge' || x.opt[2]));
+      if (j) { at(w, p, j.e); use(w, p, j.e); if (j.act === 'judge' && !p.regional.work) use(w, p, j.e); if (j.act !== 'carry') w.run(REGIONAL.work + 300); }
+      if (p.regional.load.length >= 2 || !j) { at(w, p, ev.post); w.run(300); }
+    }
+    assert.ok(over(w, ev), `${o.id} ends`);
+    assert.equal(w.S.regional.marks.get(o.id).ok, true); assert.equal(w.S.regional.hearts.get(o.id).pub.stage, 'mended');
+    assert.ok(p.gold > gold && p.xp + p.lvl * 1e6 > xp, 'thanked'); assert.ok(p.wilds.materials[`res-${o.index}`] >= 1);
+    assert.equal([...w.S.ents.values()].filter((e) => e.pub?.ev === ev.id).length, 0, 'nothing left lying about');
+  }
+  assert.equal(p.pvpEff, 0); assert.equal(!!p.pvp, false);
+});
+
+test('felling the raiders is enough, and so is reading the posts with a little help', () => {
+  const w = world(), p = hero(w), ev = begin(w, 'oath-09');
+  ev.waveAt = w.S.t; at(w, p, { x: ev.x, z: ev.z });
+  for (let i = 0; i < 9000 && !over(w, ev); i++) { w.run(50); p.hp = p.mhp; for (const id of ev.mobs) { const m = w.S.ents.get(id); if (m?.alive) w.S.kill(m, p); } }
+  assert.equal(w.S.regional.marks.get('oath-09').ok, true, 'combat alone');
+  const e2 = begin(w, 'oath-04');
+  for (const r of e2.read) { at(w, p, r.e); use(w, p, r.e); }
+  assert.equal(e2.hands >= 3, true);
+  w.run(PHASE_MS.response);
+  assert.ok(over(w, e2)); assert.equal(w.S.regional.marks.get('oath-04').ok, true, 'the posts free the crew to finish eight jobs');
+});
+
+test('left alone it fails: the road closes to carts only, a detour is signed, and the deadline opens it again', () => {
+  const w = world(), p = hero(w), ev = begin(w, 'oath-01'), s = siteOf(w.S, 'oath-01'), key = s.route.join(':');
+  assert.ok(jobsIn(REGIONAL_EVENTS[0]) > PHASE_MS.response / REGIONAL.help, 'the crew cannot do it all unasked');
+  w.run(PHASE_MS.response + 200);
+  assert.ok(over(w, ev)); assert.equal(w.S.regional.hearts.get('oath-01').pub.stage, 'scarred');
+  assert.ok(w.S.ents.get('reg-1-sign')); assert.equal(w.S.trade.closed.length, 1); assert.equal(w.S.trade.closed[0].key, key);
+  assert.equal(indexOf(w.S, 'oath-01', 1), 1.2);
+  w.run(PHASE_MS.result + PHASE_MS.mend + 1500);
+  assert.equal(w.S.ents.get('reg-1-sign'), undefined); assert.ok(w.S.trade.closed.every((c) => c.until <= w.S.serverTime()));
+  // The scar shows until somebody sets it right, and then it is gone.
+  const heart = w.S.regional.hearts.get('oath-01'); p.gold = 200; at(w, p, heart);
+  for (let i = 0; i < 3; i++) use(w, p, heart);
+  assert.equal(heart.pub.stage, 'mended'); assert.equal(p.gold, 200 - 3 * REGIONAL.mendCoins); assert.equal(p.regional.marks['oath-01'].ok, true);
+});
+
+test('a wrong answer costs a moment; a load put down by leaving can be taken up again; help survives a broken connection', () => {
+  const w = world(), p = hero(w), ev = begin(w, 'oath-01');
+  const bad = ev.jobs.find((j) => j.act === 'judge' && !j.opt[2]); at(w, p, bad.e); use(w, p, bad.e); use(w, p, bad.e); w.run(REGIONAL.work + 200);
+  assert.equal(bad.state, 'open'); assert.ok(p.regional.hush > w.S.t); assert.equal(ev.tally[2], 0);
+  const c = ev.jobs.find((j) => j.act === 'carry'); at(w, p, c.e); use(w, p, c.e); assert.equal(c.state, 'held');
+  at(w, p, { x: ev.x + 300, z: ev.z }); w.run(300); assert.equal(c.state, 'open'); assert.deepEqual(p.regional.load, []);
+  at(w, p, c.e); use(w, p, c.e); at(w, p, ev.post); w.run(300); assert.equal(c.state, 'done');
+  const saved = w.sim.removePlayer('a');
+  ev.until = w.S.t; w.run(200); assert.ok(over(w, ev));
+  const back = hero(w, 'b', saved, { token: saved.token });
+  assert.equal(back.regional.helped[1], 1, 'thanked on return');
+});
+
+test('no single hero is credited past the cap and the jobs do not grow with the crowd', () => {
+  const w = world(); for (let i = 0; i < 12; i++) hero(w, `p${i}`);
+  const ev = begin(w, 'oath-06'); assert.equal(ev.jobs.length, jobsIn(REGIONAL_EVENTS[5]));
+  const p = w.S.players.get('p0'); for (const r of ev.read) { at(w, p, r.e); use(w, p, r.e); use(w, p, r.e); }
+  assert.ok([...ev.helpers.values()][0].units <= 10);
+});
+
+test('saves: old, empty and nonsense all load; a kept mark comes back with its hero', () => {
+  for (const bad of [undefined, null, 7, 'x', [], { marks: 4, helped: [] }, { marks: { 'oath-01': 3, 'oath-99': { ok: 1, at: 5 }, 'oath-02': { ok: true, at: 'x' } }, helped: { 1: -4, 2: 1e99 } }]) {
+    const w = world(), p = hero(w, 'a', { oath: 'oath-09', cls: 'sorcerer', regional: bad, goods: bad }); assert.deepEqual(p.regional.marks, {}); assert.deepEqual(p.goods.buy, 0); JSON.stringify(w.S.serialize(p));
+  }
+  const w = world(); hero(w, 'a', { oath: 'oath-09', cls: 'sorcerer', regional: { marks: { 'oath-03': { ok: false, at: 1.6e12 } }, helped: { 3: 2 } } });
+  assert.equal(w.S.regional.hearts.get('oath-03').pub.stage, 'scarred');
+});
+
+test('what is running is told to those present and to late joiners, phase by phase', () => {
+  const w = world(); hero(w); const ev = begin(w, 'oath-12'), [e] = activeEvents(w.S);
+  assert.equal(e.phase, 'response'); assert.equal(e.name, 'The Open Hearth Vigil'); assert.deepEqual(e.done, [0, 0, 0]); assert.ok(e.until > w.S.serverTime()); assert.equal(ev.id, e.id);
+});
+
+// ------------------------------------------------------------------------------------------------ goods on the roads
+test('thirty roads and sixty flows, with the canon way round for each', () => {
+  const routes = canon('03_GEOGRAPHY/TRADE_ROUTES.json').records, flows = canon('14_LIFE_SKILLS_AND_ECONOMY/WORLD_RESOURCE_FLOWS.json').records;
+  assert.equal(ROADS.length, 30); assert.equal(FLOWS.length, 60);
+  for (const r of routes) { const k = r.id.slice(6).split('-').map((n) => `oath-${n}`), road = ROADS.find((x) => x.a === k[0] && x.b === k[1]); assert.ok(road, r.id); assert.equal(road.via, r.alternate_region_path[1].replace('region', 'oath'), r.id); assert.equal(road.name, r.name); }
+  for (const f of flows) { const [a, b] = f.id.slice(5).split('-').map((n) => `oath-${n}`), x = FLOWS.find((y) => y.from === a && y.to === b); assert.ok(x, f.id); assert.equal(x.mat, `res-${Number(f.resource_id.slice(-2))}`); assert.equal(x.wanted, f.demand_class === 'RECIPE_INPUT_DEMAND', f.id); assert.equal(x.via, f.fallback_route[1].replace('region', 'oath')); }
+});
+
+test('carts keep to the road, leave and arrive, and go round when it is closed', () => {
+  const f = FLOWS[0]; let seen = 0, last = null;
+  for (let t = 0; t < f.slot * 2; t += 1000) { const c = cartAt(f, 0, 1.7e12 + t, []); if (!c) { last = null; continue; } seen++; if (last && last.trip === c.trip) assert.ok(Math.hypot(c.x - last.x, c.z - last.z) < 2.3); last = { ...c }; }
+  assert.ok(seen > 100);
+  const t0 = journey(f, 0, 1.7e12, []).left + f.slot, shut = [{ key: f.road, from: t0 - 1000, until: t0 + 1000 }];
+  assert.equal(journey(f, 0, t0 + 5000, shut).round, true); assert.equal(journey(f, 0, t0 + 5000, []).round, false); assert.ok(f.slow > f.ms);
+});
+
+test('prices follow supply between 0.8 and 1.2, and a closed road is felt at the far end', () => {
+  assert.equal(priceOf(0), 1.2); assert.equal(priceOf(9), .8); assert.ok(Math.abs(priceOf(1) - 1) < 1e-9);
+  const w = world(), S = w.S, f = FLOWS.find((x) => x.from === 'oath-01' && x.to === 'oath-07'), mean = (S_, ms) => { let sum = 0, n = 0; for (let t = 0; t < ms; t += 20000) { S_.t += 20000; S_.tickN = 0; tickTrade(S_); sum += S_.trade.stock.get(f.n); n++; } return sum / n; };
+  mean(S, f.slot * 3); const open = mean(S, f.slot * 4);
+  S.closeRoad(['oath-01', 'oath-07'], S.t + 1e9); mean(S, f.slot * 2); const shut = mean(S, f.slot * 3);
+  assert.ok(open > .75 && open < 1.25, `open ${open}`); assert.ok(shut < open * .6, `shut ${shut} open ${open}`); assert.ok(shut > 0, 'never empty');
+  assert.ok(indexOf(S, 'oath-07', 1) > 1.1);
+  for (let i = 0; i < CARTS; i++) assert.ok(journey(f, i, S.serverTime(), S.trade.closed).round);
+});
+
+test('a hero buys at the source and sells where it is wanted, a few lots a watch, and never at a loop that pays itself', () => {
+  const w = world(), S = w.S, p = hero(w);
+  for (const o of OATHS) for (const r of shelf(S, o.id)) assert.ok(r.buy > r.sell, 'no profit in one town');
+  const q = S.npcs.find((n) => n.oath === 'oath-09' && n.role === 'quartermaster'); at(w, p, q); p.gold = 500;
+  for (let i = 0; i < 12; i++) S.onDialog(p, { npc: q.id, option: 'goods:b:9' });
+  assert.equal(p.wilds.materials['res-9'], 8); const spent = 500 - p.gold; assert.ok(spent >= 8 * 5 && spent <= 8 * 7);
+  const q2 = S.npcs.find((n) => n.oath === 'oath-06' && n.role === 'quartermaster'); at(w, p, q2); S.onDialog(p, { npc: q2.id, option: 'goods:s:9' });
+  assert.ok(!p.wilds.materials['res-9']); assert.ok(p.gold > 500 && p.gold < 560, `${p.gold}`);
+  S.onDialog(p, { npc: q2.id, option: 'goods:b:__proto__' }); S.onDialog(p, { npc: q2.id, option: 'goods:s:' });
+});
+
+test('a cart can be met on the road, and cannot be reached from anywhere else', () => {
+  const w = world(), S = w.S, p = hero(w), f = FLOWS.find((x) => cartAt(x, 0, S.serverTime(), [])), c = cartAt(f, 0, S.serverTime(), []), id = `car-${f.n}-0`;
+  p.gold = 100; S.onInteract(p, { id, option: 'cart:4' }); assert.equal(p.gold, 100, 'too far');
+  at(w, p, c); S.onInteract(p, { id, option: 'cart:4' }); assert.equal(p.wilds.materials[f.mat], 4); assert.ok(p.gold < 100);
+  p.wildsBucket = null; S.onInteract(p, { id, option: 'cart:mend' }); S.onInteract(p, { id, option: 'cart:mend' }); assert.equal(p.wilds.materials[f.mat], 5, 'one thanks a journey');
+  for (const bad of ['car-99-0', 'car-1-7', 'car-', 'car-1-0x']) S.onInteract(p, { id: bad, option: 'cart:1' });
+});
