@@ -22,7 +22,7 @@ import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
-import { personClips } from './creature/people.js';
+import { personClips } from './creature/person-clips.js';
 import { shiftClips } from './creatureProportions.js';
 import { ProceduralPose } from './anim-procedural.js';
 import { BeatWatch } from './anim-beats.js';

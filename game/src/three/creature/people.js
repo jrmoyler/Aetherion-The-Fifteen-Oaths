@@ -1,24 +1,8 @@
 // The people who are fought at the end of a story (STORY_BOSSES in shared/creatures.js): what each wears over a body the
-// realm's own folk already have, and which of that body's takes carry a fight. They are not creatures. Nothing here may
+// realm's own folk already have. They are not creatures. Nothing here may
 // burn them in, break them up or take them apart: when they give way they sit down.
 // Written like the recipes in bosses.js: group 0 always worn, 1 put away when the fight turns, 2 and 3 brought out later.
 
-
-/** What a fight asks of a body → the take a person answers with. */
-const TAKES = { attack: 'attack_2', roar: 'cast_aoe', death: 'sit' };
-/** Ground covered by the walk and the run in a second, and where in the blow it lands. */
-export const PERSON_GAIT = [1.5, 5.2, .42];
-const cast = new WeakMap();
-/** A person's clips under the names every creature's fight is asked for by. */
-export function personClips(raw) {
-  let list = cast.get(raw);
-  if (!list) {
-    const taken = Object.entries(TAKES).map(([name, from]) => { const take = raw.find((clip) => clip.name === from)?.clone(); if (take) take.name = name; return take; }).filter(Boolean);
-    list = [...raw.filter((clip) => !taken.some((t) => t.name === clip.name)), ...taken];
-    cast.set(raw, list);
-  }
-  return list;
-}
 
 export const PEOPLE = Object.freeze({
   // The patron: folded panels from one shoulder only, a mask he can put by, and the screens he works between.

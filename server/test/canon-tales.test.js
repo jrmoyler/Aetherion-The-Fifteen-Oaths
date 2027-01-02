@@ -19,7 +19,7 @@ test('every record of mine is in the ledger once, with a state and a reason', ()
 test('what the ledger points at is there', () => {
   for (const [id, , where, note] of rows) {
     for (const [, path] of where.matchAll(/`((?:shared|game|server)\/[^`]+)`/g)) assert.ok(existsSync(at(path)), `${id}: ${path}`);
-    for (const [q] of `${where} ${note}`.matchAll(/\b(?:kiln|rime|storm|tidal|fault|reed|graft|glass|dawn|star|court|blood|mask|clock|gear|rev|m[234]|rule|hesk|play|wen|hart|copy|box|sums|hour|gate|low|stop|way|care|proof|una)-\d+[a-z]?\b/g)) assert.ok(QUEST_BY_ID[q] || QUEST_BY_ID[`${q}r`], `${id}: ${q}`);
+    for (const [q] of `${where} ${note}`.matchAll(/\b(?:kiln|rime|storm|tidal|fault|reed|graft|glass|dawn|star|court|blood|mask|clock|gear|rev|m[234]|rule|hesk|play|wen|hart|copy|box|sums|hour|gate|low|stop|way|care|proof|una|vow|clamps|vale|rows|nurses|tides|founders|drill|crate)-\d+[a-z]?\b/g)) assert.ok(QUEST_BY_ID[q] || QUEST_BY_ID[`${q}r`], `${id}: ${q}`);
     for (const [, key] of where.matchAll(/`([a-z]+-[a-z0-9]+)`/g)) assert.ok(CHOICES[key], `${id}: ${key}`);
   }
 });

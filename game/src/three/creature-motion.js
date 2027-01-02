@@ -2,7 +2,7 @@
 // joint space. The graph snapshots these joints with its other procedural bones.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, smooth01 } from './anim-blend.js';
-import { PERSON_GAIT } from './creature/people.js';
+import { PERSON_GAIT } from './creature/person-clips.js';
 import { applyWorldRotation, legIK, rotateBoneToward } from './anim-ik.js';
 
 // Walk / run translation in metres per second at asset scale (approximate
