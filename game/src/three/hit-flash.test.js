@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, ShaderLib } from 'three';
-import { BETWEEN, CLEAN, FULL_EVERY, HERO_BLUSH, HitFlashes, WARDED, bindFlash, flashAt, flashOfHit } from './hit-flash.js';
+import { BETWEEN, CLEAN, FULL_EVERY, HERO_BLUSH, PEAK, HitFlashes, WARDED, bindFlash, flashAt, flashOfHit } from './hit-flash.js';
 import { cloneSurface } from './forge/clone.js';
 
 const dressed = (kind, role, material = new MeshStandardMaterial()) => {
@@ -28,9 +28,13 @@ test('a hit swaps no material, builds no program and lights nobody else', () => 
   const before = [a.mesh.material, a.material.version, a.material.customProgramCacheKey()];
   flashes.flash(a.actor); flashes.update(.016);
   assert.deepEqual([a.mesh.material, a.material.version, a.material.customProgramCacheKey()], before);
-  assert.equal(compiled(a.material).uniforms.uHitFlash.value.w, 1); assert.equal(compiled(b.mesh.material).uniforms.uHitFlash.value.w, 0);
+  assert.equal(compiled(a.material).uniforms.uHitFlash.value.w, PEAK); assert.equal(compiled(b.mesh.material).uniforms.uHitFlash.value.w, 0);
   assert.equal(a.material.customProgramCacheKey(), b.mesh.material.customProgramCacheKey(), 'and two bodies of one kind share a program');
   flashes.update(.05); flashes.update(.05); assert.equal(a.actor.hitFlash.value.w, 0); assert.equal(flashes.live.size, 0);
+});
+
+test('the body keeps its shading under the flash: what was lit stays brighter than what was not', () => {
+  const { material } = dressed('mob'); assert.match(compiled(material).fragmentShader, /uHitFlash\.rgb \* \(\.4 \+ \.7 \* hitLit/); assert.ok(PEAK <= .85);
 });
 
 test('a bare clone is bound anew, and added light is left alone', () => {
@@ -40,18 +44,18 @@ test('a bare clone is bound anew, and added light is left alone', () => {
 
 test('a hero only blushes, a boss less than a foe, and a slow frame still shows the flash', () => {
   const peak = (kind, role) => { const { actor } = dressed(kind, role), flashes = new HitFlashes(); flashes.flash(actor); flashes.update(.3); const w = actor.hitFlash.value.w; flashes.update(.3); assert.equal(actor.hitFlash.value.w, 0); return w; };
-  assert.equal(peak('mob', 'common'), 1); assert.ok(peak('mob', 'boss') < 1 && peak('mob', 'boss') > .4); assert.ok(peak('player') > .1 && peak('player') <= HERO_BLUSH + 1e-9);
+  assert.equal(peak('mob', 'common'), PEAK); assert.ok(peak('mob', 'boss') < PEAK && peak('mob', 'boss') > .4); assert.ok(peak('player') > .1 && peak('player') <= HERO_BLUSH + 1e-9);
 });
 
 test('no body is flashed at full strength three times in a second, whatever hits it', () => {
   const { actor } = dressed('mob'), flashes = new HitFlashes(); let full = 0, weak = 0, was = 0;
-  for (let t = 0; t < 1; t += .01) { if (Math.round(t * 100) % 10 === 0) flashes.flash(actor); flashes.update(.01); const w = actor.hitFlash.value.w; if (w > was) w > .9 ? full++ : weak++; was = w; }
+  for (let t = 0; t < 1; t += .01) { if (Math.round(t * 100) % 10 === 0) flashes.flash(actor); flashes.update(.01); const w = actor.hitFlash.value.w; if (w > was) w > PEAK * .9 ? full++ : weak++; was = w; }
   assert.ok(full >= 2 && full <= 3 && weak >= 4, `${full} full, ${weak} weak`); assert.ok(1 / FULL_EVERY < 3 && BETWEEN < .5);
 });
 
 test('reduced motion and the flash setting both quieten it', () => {
   const at = (o) => { const { actor } = dressed('mob'); return new HitFlashes(o).flash(actor); };
-  assert.ok(at({ calm: () => true }) < .4); assert.equal(at({ gain: () => .5 }), .5); assert.equal(at({ gain: () => 0 }), 0);
+  assert.ok(at({ calm: () => true }) < .4); assert.equal(at({ gain: () => .5 }), PEAK / 2); assert.equal(at({ gain: () => 0 }), 0);
 });
 
 test('steel that got through is white, steel that was stopped is cyan, a burn is neither', () => {

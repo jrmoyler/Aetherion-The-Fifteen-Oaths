@@ -66,9 +66,9 @@ function step() {
 const white = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 205) n++; return +(n / (d.length / 4) * 100).toFixed(1); };
 // The Attack button with the hero's own weapon in hand: clip, cut, signature and the foe's flash, each where the game puts it.
 const flashes = new HitFlashes({ dark: () => gloom(ctx.scene.fog?.color) });
-async function arm(hero) {
+async function arm(hero, weapon) {
   if (hero.armed) return; hero.armed = true;
-  const parts = loadoutParts({ gear: null, oath: hero.oath, cls: hero.cls }), got = await Promise.all(parts.map((p) => carryArsenal(hero.body, p.id, { lod: 1, actorRoot: hero.root, rarity: p.rarity, element: p.element, stowed: p.stowed })));
+  const parts = weapon ? [{ id: weapon }] : loadoutParts({ gear: null, oath: hero.oath, cls: hero.cls }), got = await Promise.all(parts.map((p) => carryArsenal(hero.body, p.id, { lod: 1, actorRoot: hero.root, rarity: p.rarity, element: p.element, stowed: p.stowed })));
   hero.body.arsenalHandles = got; hero.body.arsenalHandle = got[0]; hero.actionTime = () => now; hero.lungeFor = Actor.prototype.lungeFor; bindFlash(hero);
 }
 async function swing(hero, foe, beat, { ward, yaw }) {
@@ -77,7 +77,7 @@ async function swing(hero, foe, beat, { ward, yaw }) {
   ctx.vfx.castEffect(ability, { caster: hero, element: ability.element, local: true, target: foe?.position.clone(), targetActor: foe, combo: beat, dir: { x: Math.sin(yaw), z: Math.cos(yaw) } });
   return now + hero.strikeContact;
 }
-/** job: { oath, at: [x, z], hour, yaw, pitch, hero, foes: [[creature, dx, dz, ry]], ult?, spell?, strike?, swing?: beat 1..3, ward?, times: [s] } → rows of [off, on] canvases */
+/** job: { oath, at: [x, z], hour, yaw, pitch, hero, foes: [[creature, dx, dz, ry]], ult?, spell?, strike?, swing?: beat 1..3, weapon?: arsenal id, ward?, times: [s] } → rows of [off, on] canvases */
 export async function run(job) {
   const [x, z] = job.at, yaw = job.yaw ?? 0, rel = (dx, dz) => [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), z - dx * Math.sin(yaw) + dz * Math.cos(yaw)];
   for (const a of actors.values()) a.root.visible = false;
@@ -92,7 +92,7 @@ export async function run(job) {
   if (rec) { await director.preload(rec.id); }
   const cast = async (id, self) => { ctx.vfx ??= await initVFX(ctx); const { ABILITY_BY_ID } = await import('@shared/abilities.js'), ab = ABILITY_BY_ID[id]; await ctx.vfx.prepare([ab]); const foe = actors.get('m1'); const h = ctx.vfx.castEffect({ ...ab }, { caster: hero, element: ab.element, local: true, target: (self ? hero : foe).position.clone(), targetActor: self ? hero : foe, dir: { x: Math.sin(yaw), z: Math.cos(yaw) }, castTime: ab.castTime ?? .3 }); await Promise.race([h?.ready, new Promise((r) => setTimeout(r, 4000))]); hero.playAnim('cast_release'); };
   if (job.spell) await cast(job.spell);
-  let lands = Infinity; if (job.swing) { await arm(hero); for (let k = 0; k < 4; k++) step(); lands = await swing(hero, actors.get('m1'), job.swing, { ward: job.ward, yaw }) - start; }
+  let lands = Infinity; if (job.swing) { await arm(hero, job.weapon); for (let k = 0; k < 4; k++) step(); lands = await swing(hero, actors.get('m1'), job.swing, { ward: job.ward, yaw }) - start; }
   const begun = now; if (job.swing) lands += start - begun;
   if (job.phase) creatures.bossEvent(actors.get('m1'), { op: 'phase', phase: job.phase }, env, now);
   for (const t of job.times) {

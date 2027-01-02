@@ -38,16 +38,6 @@ export class TrailBuffer {
     this.a[j] = ax; this.a[j + 1] = ay; this.a[j + 2] = az;
     this.b[j] = bx; this.b[j + 1] = by; this.b[j + 2] = bz;
   }
-  /** Keep only the last `max` radians the tip has swept about a point: a cut is an arc, never a hoop. */
-  trim(x, y, z, max) {
-    let sum = 0, px = 0, py = 0, pz = 0, pl = 0;
-    for (let k = this.count - 1; k >= 0; k--) {
-      const j = this.idx(k) * 3, dx = this.b[j] - x, dy = this.b[j + 1] - y, dz = this.b[j + 2] - z, l = Math.hypot(dx, dy, dz);
-      if (pl > 0 && l > 0) sum += Math.acos(Math.max(-1, Math.min(1, (dx * px + dy * py + dz * pz) / (l * pl))));
-      if (sum > max && this.count - k > 2) { this.start = this.idx(k); this.count -= k; return; }
-      px = dx; py = dy; pz = dz; pl = l;
-    }
-  }
   /** Drop samples older than `life` seconds, always keeping the newest two. */
   prune(now, life) { while (this.count > 2 && now - this.t[this.start] > life) { this.start = (this.start + 1) % this.cap; this.count--; } }
 }
@@ -166,6 +156,27 @@ function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refS
   return written >= 2 ? written : 0;
 }
 
+/**
+ * The rows of one fitted cut (fx-weapon.js `fitCut`) about `at`. A slash is an arc of a circle, its edge `run` (0..1) of the
+ * way from where the blade landed to the far end; a thrust is a tongue along the line of the blade. Both run to a point at
+ * either end. Returns the points written.
+ */
+export function buildCut(fit, at, out, { run = 1, age = 0, points = 40 } = {}) {
+  const { centre: c, x, y, reach, width } = fit, ease = 1 - (1 - run) ** 2, n = Math.max(2, Math.min(points, out.age.length)), start = Math.max(0, fit.from);
+  const head = start + (fit.to - start) * ease, ox = at.x + c.x, oy = at.y + c.y, oz = at.z + c.z;
+  for (let k = 0; k < n; k++) {
+    const u = k / (n - 1), j = k * 3, bell = u > 0 && u < 1 ? u ** 1.3 * (1 - u) ** .7 / CRESCENT_PEAK : 0;
+    let cs, sn, inner, outer, side = 0;
+    if (fit.thrust) { cs = 1; sn = 0; inner = outer = reach * (.25 + .75 * u) * (.7 + .3 * ease); side = .004 + .12 * bell; }
+    else { const a = fit.from + (head - fit.from) * u; cs = Math.cos(a); sn = Math.sin(a); outer = reach; inner = reach - Math.min(width, reach * .5) * (.01 + .99 * bell); }
+    const dx = x.x * cs + y.x * sn, dy = x.y * cs + y.y * sn, dz = x.z * cs + y.z * sn;
+    out.a[j] = ox + dx * inner - y.x * side; out.a[j + 1] = oy + dy * inner - y.y * side; out.a[j + 2] = oz + dz * inner - y.z * side;
+    out.b[j] = ox + dx * outer + y.x * side; out.b[j + 1] = oy + dy * outer + y.y * side; out.b[j + 2] = oz + dz * outer + y.z * side;
+    out.age[k] = Math.min(1, age + (1 - u) * .35); out.speed[k] = 12; out.u[k] = u;
+  }
+  return n;
+}
+
 export function ribbonRows(maxPoints) {
   return { a: new Float32Array(maxPoints * 3), b: new Float32Array(maxPoints * 3), c: new Float32Array(maxPoints * 3), age: new Float32Array(maxPoints), speed: new Float32Array(maxPoints), u: new Float32Array(maxPoints) };
 }
@@ -243,21 +254,20 @@ const RIBBON_FRAGMENT = /* glsl */`
     if (s == 15) { float cell = step(0.16, fract(u * 11.0)), scan = step(0.4, fract(edge * 7.0)); return vec3(cell * max(scan * 0.8, step(0.86, edge) * 1.6), step(0.86, edge) * 0.7, 0.0); }
     return vec3(1.0, 0.0, 0.0);
   }
-  // A weapon's cut. Across it: the contrasting colour inside, the element, a near-white core where the steel truly passed
-  // (.85: the sheet runs past the tip on purpose), and torn tongues of the contrasting colour beyond. Along it: noise drawn
-  // out in the direction of travel eats the sheet from the tail with a hard bite, so it goes in ragged strips and never as fog.
+  // A weapon's cut, a slim crescent. Across it: the element for most of its width, a thin near-white line where the steel truly
+  // passed (.8: the sheet runs past the tip on purpose), and beyond that a few flakes of the contrasting colour. Noise drawn
+  // out along the travel eats it from the tail with a hard bite; sheared, so every tear is a tongue that trails the blade.
   vec4 slash(float edge) {
-    vec3 cut = torn(edge); float u = vU, run = (1.0 - uOpacity) * 1.4 + vAge * .35, gone = mix(1.2, .2, uOpacity);
-    float n = rn(vec2(u * 2.6 - run + uStyle * 7.0, edge * 8.0 + uStyle)) * .6 + rn(vec2(u * 6.0 - run * 1.9 + 3.0, edge * 19.0 + uStyle)) * .4;
-    float e = edge + (n - .5) * .16, steel = 1.0 - smoothstep(.02, .1, abs(edge - .8));
-    float m = (.1 + 1.35 * n + .12 * (min(cut.x, 1.3) - .9)) * pow(u, .9) * (1.0 - .35 * vAge) + .3 * steel * smoothstep(.0, .35, u)
-      - .62 * smoothstep(.84, 1.0, edge) * (1.0 - .45 * smoothstep(.45, .9, u)) - .35 * (1.0 - smoothstep(.0, .5, edge));
-    float bite = max(.08, fwidth(m) * 1.2), a = smoothstep(gone, gone + bite, m);
-    vec3 col = mix(uRim, uMid, smoothstep(.16, .5, edge + (n - .5) * .5));
-    col = mix(col, uMid * .5, cut.z * .5 * (1.0 - steel)); col = mix(col, uCore, clamp(cut.y, 0.0, 1.0) * .35);
-    // The lip of every tear, and whatever flies past the steel, burns in the second colour.
-    col = mix(col, uRim, max((1.0 - smoothstep(gone + bite, gone + bite + .16, m)) * .9, smoothstep(.84, .88, e)));
-    float hot = smoothstep(.68, .78, e + .05 * u) * (1.0 - smoothstep(.84, .88, e)) * smoothstep(gone + .06, gone + .3, m);
+    vec3 cut = torn(edge); float u = vU, t = 1.0 - uOpacity, z = uStyle * 7.0, f = u - edge * .22, g = u + edge * .13;
+    float n = rn(vec2(f * 9.0 - t * 1.6 + z, edge * 3.2 + uStyle)) * .6 + rn(vec2(f * 24.0 - t * 3.0 + 3.0, edge * 7.0 + uStyle)) * .4;
+    float o = rn(vec2(g * 13.0 - t * 1.6 + z + 9.0, edge * 3.0 + uStyle)) * .65 + rn(vec2(g * 31.0 - t * 3.0, edge * 6.0)) * .35;
+    float beyond = smoothstep(.8, .83, edge), gone = .2 + .95 * t;
+    float m = n * 1.05 + edge * .7 - .42 * (1.0 - smoothstep(.1, .95, u)) - .2 + .1 * (min(cut.x, 1.3) - 1.0);
+    m = mix(m, min(m, o * 1.15 - (edge - .8) * 1.9 - .16 - .1 * smoothstep(.7, 1.0, u)), beyond); // a flake runs to a point as it leaves the steel
+    float bite = max(.07, fwidth(m)), a = smoothstep(gone, gone + bite, m);
+    vec3 col = mix(uMid * .5 + uRim * .22, uMid, .3 + .7 * smoothstep(.08, .42, edge + (n - .5) * .7));
+    col = mix(mix(col, uMid * .4, cut.z * .45), uCore, clamp(cut.y, 0.0, 1.0) * .25); col = mix(col, uRim, beyond);
+    float w = .03 + .11 * smoothstep(.02, .45, u), hot = smoothstep(.75 - w, .8 - w * .5, edge + (n - .5) * .06) * (1.0 - beyond) * smoothstep(gone, gone + .12, m);
     return vec4(mix(col, uCore * 1.1, hot), a);
   }
   void main() {
