@@ -126,6 +126,7 @@ class Sim {
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
+    if (!opts.now) this.wall0 = Date.now(); // the world's clock starts when the world is ready, not when the work of making it began
   }
 
   // ---------- entity bookkeeping ----------

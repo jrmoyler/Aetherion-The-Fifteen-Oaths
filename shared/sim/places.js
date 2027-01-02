@@ -7,7 +7,7 @@ import { PLACES, PLACE_BY_KEY, HISTORY, KINDS, CAPITAL_NAMES, GROUNDS, GROUND_BY
 import { OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { SAFE_RADIUS } from './world.js';
 import { DISTRICTS } from '../districts.js';
-import { lavaAt, roadInfo } from '../terrain.js';
+import { heightAt, lavaAt, roadInfo } from '../terrain.js';
 import { landOk } from './world.js';
 import { makeConsumable } from './items.js';
 import { heal, clearStatuses } from './combat.js';
@@ -21,22 +21,29 @@ const RING = Array.from({ length: 12 }, (_, k) => [Math.sin(k * Math.PI / 6), Ma
 
 /** Level, dry, quiet ground near (x, z): the first that will do, loosening what counts as level before giving up. */
 export function ground(S, n, x0, z0, clear, fit = null) {
-  let spare = null, last = null; const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
+  let spare = null, last = null; const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center, seen = [], by = clear.filter((t) => near(t, { x: x0, z: z0 }, t.r + 190)); // all that the first 620 spots can come near
+  // What a spot is like, asked once however many times it is passed over: how far the land rises or falls round it, or Infinity where nothing can stand.
+  // The cheap questions come first, since reading the land is most of the time a world takes to make.
+  const look = (i) => {
+    const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, at = { x, z, y: 0, rise: Infinity, how: 0 };
+    if (Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || (i < 620 ? by : clear).some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17 || homeGround(x, z, 20) || S.regionOf(x, z) !== oath) return at;
+    at.y = heightAt(x, z); let rise = 0; const reach = (k) => (k % 2 ? GROUND : GROUND * .6);
+    for (let k = 0; k < RING.length; k++) { rise = Math.max(rise, Math.abs(heightAt(x + RING[k][0] * reach(k), z + RING[k][1] * reach(k)) - at.y)); if (rise >= 5) return at; }
+    if (landOk(x, z) == null || lavaAt(x, z) > .1 || !RING.every(([s, c], k) => landOk(x + s * reach(k), z + c * reach(k)) != null && lavaAt(x + s * reach(k), z + c * reach(k)) < .1)) return at;
+    at.rise = rise; at.how = fit ? fit(at) : 2; return at;
+  };
   // Some worlds have no room near the road: then further off. `fit` (2 good, 1 will do, 0 poor) chooses, but never leaves a place with no ground.
   for (const [slope, from, steps] of [[2.2, 0, 620], [3.4, 0, 620], [5, 0, 620], [3.4, 620, 3200], [5, 620, 3200]]) for (let i = from; i < steps; i++) {
     if (spare && from) return spare;
-    const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
-    if (y == null || S.regionOf(x, z) !== oath || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || lavaAt(x, z) > .1) continue;
-    const at = { x, z };
-    if (clear.some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17 || homeGround(x, z, 20)) continue;
-    if (!RING.every(([s, c], k) => { const q = k % 2 ? GROUND : GROUND * .6, h = landOk(x + s * q, z + c * q); return h != null && Math.abs(h - y) < slope && lavaAt(x + s * q, z + c * q) < .1; })) continue;
-    const how = fit ? fit(at) : 2; if (how === 2) return { x, z, y }; if (how) spare ??= { x, z, y }; else last ??= { x, z, y };
+    const at = seen[i] ??= look(i); if (at.rise >= slope) continue;
+    const { x, z, y, how } = at; if (how === 2) return { x, z, y }; if (how) spare ??= { x, z, y }; else last ??= { x, z, y };
   }
   return spare ?? last;
 }
 /** The nearest point of a road to (x, z), or null: places are found by people who walk the roads. */
 export function wayside(x, z, oath, S, far = 420) {
-  for (let r = 0; r <= far; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
+  // No ring nearer than the road itself can touch it.
+  for (let r = Math.max(0, Math.floor((roadInfo(x, z).d - 4) / 6) * 6); r <= far; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
   return null;
 }
 /** 2: seen from its road and walked to. 1: walked to, over a rise. 0: at the foot of a cliff, or the top of one. */
