@@ -1,11 +1,11 @@
 // The changed animals and the tending machines of the fifteen realms (canon: creature-oNN-altered, creature-oNN-guardian).
 // Each stands in a camp in the place of one of the realm's own kinds: `of` is that kind, and a quest, a bounty or a page of
 // the book that asks for the kind counts it. It has its own body (tools/creatures/beasts/altered.mjs, guardians.mjs), its
-// own name and one marked move that says what it is. Not in creatures.js, because that file is part of the title page.
-import { CREATURE_BY_ID } from './creatures.js';
+// own name and one marked move that says what it is. Not in creatures.js, because that file is part of the title page, and
+// it asks for nothing from there either: whoever holds the table of kinds enrols them in it.
 
 const DEG = Math.PI / 180;
-const A = (id, oath, name, of, archetype, tall, move, beat) => ({ id, name, of, oath, archetype, role: CREATURE_BY_ID[of].role, tint: CREATURE_BY_ID[of].tint, tall, own: true, moves: [move], beat });
+const A = (id, oath, name, of, archetype, tall, move, beat) => ({ id, name, of, oath, archetype, tall, own: true, moves: [move], beat });
 const mv = (id, as, label, shape, o) => ({ id, as, label, shape, story: true, ...o });
 
 export const ALTERED = [
@@ -26,7 +26,7 @@ export const ALTERED = [
   A('magnet-burrower', 'oath-15', 'Magnet-drawn Burrower', 'rail-hound', 'boar', 0.9, mv('plate-snap', 'nova', 'Plate Snap', 'circle', { at: 'self', r: 4.4, wind: 1.2, cd: 8, dmg: 1.4, range: [0, 4.5], tired: 1.8 }), 'The plates in its coat lift and point outward before they snap home. Step back, then step in.'),
 ];
 
-for (const c of ALTERED) c.beastly = true; // an animal first: see isSettled in sim/mobs.js
+for (const c of ALTERED) { c.role = 'common'; c.beastly = true; } // an animal first: see isSettled in sim/mobs.js
 
 export const GUARDIANS = [
   A('furnace-sentinel', 'oath-01', 'Furnace Sentinel', 'slag-golem', 'construct', 1.5, mv('ash-rake', 'sweep', 'Ash Rake', 'cone', { r: 6, angle: 75 * DEG, wind: 1.2, cd: 7, dmg: 1.6, range: [0, 5.5], h: 'low' }), 'It clears a floor whether or not you are standing on it. The rake is low: jump it.'),
@@ -45,9 +45,11 @@ export const GUARDIANS = [
   A('interval-construct', 'oath-14', 'Interval-maintenance Construct', 'pendulum-construct', 'construct', 2.3, mv('measured-beats', 'sweep', 'Measured Beats', 'cone', { r: 6, angle: 80 * DEG, wind: 1.2, cd: 8, dmg: 1.1, range: [0, 6], repeat: 2, every: 0.9, turn: 180 * DEG }), 'One beat in front and one behind, always in that order. Step through it between them.'),
   A('maintenance-automaton', 'oath-15', 'Maintenance Automaton', 'impulse-drone', 'golem', 1.8, mv('marked-works', 'slam', 'Marked Works', 'circle', { at: 'target', r: 4, wind: 1.6, cd: 8, dmg: 1.9, range: [0, 12], kb: 3, tired: 1.2 }), 'It marks the place first, as the rules require. Read the mark and leave.'),
 ];
+for (const c of GUARDIANS) c.role = 'veteran';
 export const OWN_BODIES = Object.freeze([...ALTERED, ...GUARDIANS]);
 export const OWN_BY_ID = Object.freeze(Object.fromEntries(OWN_BODIES.map((c) => [c.id, c])));
-Object.assign(CREATURE_BY_ID, OWN_BY_ID); // whoever looks a creature up by id finds these; the lists of kinds stay as they were
+/** Whoever looks a creature up by id finds these too, in the colour of the kind they stand for; the lists of kinds stay as they were. */
+export function enrol(byId) { for (const c of OWN_BODIES) { c.tint = byId[c.of].tint; byId[c.id] = c; } }
 
 /**
  * Who stands in the `j`th place of camp number `n` of a realm: its member, or the changed animal or the machine that has
@@ -55,8 +57,6 @@ Object.assign(CREATURE_BY_ID, OWN_BY_ID); // whoever looks a creature up by id f
  */
 export function standIn(camp, defId, j, n) {
   if (camp.starter || camp.storyEncounter) return defId;
-  const kind = CREATURE_BY_ID[defId], first = camp.members.indexOf(defId) === j;
-  if (!first) return defId;
-  const list = kind?.role === 'common' && n % 2 === 0 ? ALTERED : kind?.role === 'veteran' && n % 2 === 1 ? GUARDIANS : null;
-  return list?.find((c) => c.of === defId)?.id ?? defId;
+  if (camp.members.indexOf(defId) !== j) return defId;
+  return (n % 2 ? GUARDIANS : ALTERED).find((c) => c.of === defId)?.id ?? defId;
 }

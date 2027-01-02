@@ -1,4 +1,4 @@
-import { OWN_BY_ID } from '../own-bodies.js';
+import { OWN_BY_ID, enrol } from '../own-bodies.js';
 import { campaignFinished } from './campaign.js';
 // Mob creation and AI. What a creature does in a fight comes from data: its archetype's entry in FIGHT
 // (shared/creatures.js) or, for bosses, wardens and heralds, a script (bosses.js). This file decides where it
@@ -14,6 +14,7 @@ import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js
 import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, phaseFloor, finaleScript, popImage } from './bosses.js';
 import { clearPoise } from './prowess.js';
 import { slideKnock } from './combat-knock.js';
+enrol(CREATURE_BY_ID);
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };

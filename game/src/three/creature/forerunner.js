@@ -1,8 +1,9 @@
 // The bodies of a realm's creatures, fetched before the first of them is met. Without this the first hound of an evening
 // was a nameplate and a set of teeth marks for as long as two megabytes took to arrive.
-import { CREATURES } from '../../../../shared/creatures.js';
-import { OWN_BODIES } from '../../../../shared/own-bodies.js';
+import { CREATURES, CREATURE_BY_ID } from '../../../../shared/creatures.js';
+import { OWN_BODIES, enrol } from '../../../../shared/own-bodies.js';
 import { OATHS } from '../../../../shared/oaths.js';
+enrol(CREATURE_BY_ID);
 
 /** The realm a point stands in: the nearest Oath's. */
 export function realmAt(x, z) {
