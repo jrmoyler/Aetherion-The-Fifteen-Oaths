@@ -158,9 +158,15 @@ export function fell(S, p, credit) {
   const key = foe && objectiveOf(S, foe);
   if (!key) return null;
   const e = failed(S, p, key, foe.name, () => foeHint({ script: foe.script, fight: foe.fight, cause: c && leader(S, c.foe) === foe ? c.move : null }));
-  if (e.n < RESCUE.hintAt) return null;
+  if (e.n < RESCUE.hintAt || heldBy(S, p, foe)) return null;
   live.again = { foe, x: p.x, z: p.z, wake: edgeOf(S, p, foe) };
   return { wake: live.again.wake };
+}
+/** Is someone else still standing in this fight? Then it goes on, and the fallen walk back like anyone: a whole hero every few
+ * seconds from its edge would wear any guardian down. */
+function heldBy(S, p, foe) {
+  for (const q of S.players.values()) if (q !== p && !q.bot && q.alive && (foe.tgt === q.id || foe.credit?.has(q.id)) && dist(q, foe) < RESCUE.near) return true;
+  return false;
 }
 /** Ground at the edge of the fight, on the side the hero fell, out of every foe's sight. */
 function edgeOf(S, p, foe) {

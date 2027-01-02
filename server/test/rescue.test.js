@@ -78,6 +78,15 @@ test('a retry costs nothing: from the third fall the hero wakes whole at the edg
   assert.ok(p.gold >= gold && p.xp >= xp && p.inventory.length >= bag);
 });
 
+test('while a companion still holds the fight nobody is set down beside it; once it is lost, they are', () => {
+  const w = world(), p = hero(w), q = hero(w, 'h2'), foe = lair(w.S, 'furnace-wyrm-vahl');
+  for (let n = 1; n <= 3; n++) { fallTo(w, p, foe); rise(w, p); }
+  put(w.S, q, foe.x + 8, foe.z); foe.credit.set(q.id, 1);
+  fallTo(w, p, foe); assert.equal(p.rescueLive.again, null); rise(w, p);
+  put(w.S, q, foe.x + 400, foe.z);
+  fallTo(w, p, foe); assert.ok(p.rescueLive.again?.wake);
+});
+
 test('every lair leaves room to wake beside it', () => {
   const w = world(), p = hero(w);
   for (const id of Object.keys(BOSS_SCRIPTS)) {
