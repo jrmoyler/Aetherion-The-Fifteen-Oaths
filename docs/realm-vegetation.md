@@ -16,4 +16,6 @@ node tools/bake-realm-vegetation.mjs /path/to/living-trees /path/to/WeedsJS
 node --test game/src/three/{realmVegetation,realmFlora,trunks,world-detail}.test.mjs
 ```
 
-The renderer interpolates 10 Hz samples in four reusable uniforms and turns the deformation into the shared wind direction. It scales movement with the local wind speed. Full trees, shadow geometry and distant cards share the same profile, while leaves add shorter ripples. This approximates trunk flex and flutter without running a branch-contact simulation on every visible tree.
+The renderer interpolates 10 Hz samples in four reusable uniforms and turns the deformation into the shared wind direction. It scales movement with the local wind speed. A tree moves in two layers: wood and leaves share one slow lean that grows with the square of the height and is nothing at the roots, and leaves add a quick, small flutter at their tips only. Each tree takes its place in the gust from where it stands, and the gust fronts travel with `wind.travel`. The shadow geometry uses the same functions; a distant card leans with the same profile, but its shadow stays still. This approximates trunk flex and flutter without running a branch-contact simulation on every visible tree.
+
+Leaf sprays carry five to seven large leaves each, gathered in four to six masses per broad crown. What lets go of them drifts round the camera (`game/src/three/airPetals.js`, at most 35).

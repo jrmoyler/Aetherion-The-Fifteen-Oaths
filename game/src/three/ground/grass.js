@@ -40,7 +40,7 @@ function block({ edge, per, seg, wide }, seed) {
 /** What the terrain's surface textures do to its painted colour on average (ground-layers.js), measured off its pixels. */
 const SOIL = '.84';
 const GROW = /* glsl */`
-  attribute vec4 root; attribute vec3 blade; uniform vec3 uEye; uniform vec4 uRing, uSurfaceRect, uSurfaceAmbient; uniform vec2 uBlow; uniform float uTime; uniform sampler2D uSurfaceMap;
+  attribute vec4 root; attribute vec3 blade; uniform vec3 uEye; uniform vec4 uRing, uSurfaceRect, uSurfaceAmbient; uniform vec2 uBlow, uTravel; uniform float uTime; uniform sampler2D uSurfaceMap;
   varying vec3 vRoot, vLit; varying float vTip, vShade; ${ATLAS_GLSL}${BEND_GLSL}${SHADE_GLSL}
   // The terrain's own noise (biome-ground.generated.js), so that a blade is light and dark where the ground is.
   float th21(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -55,7 +55,7 @@ const GROW = /* glsl */`
     vec4 state = uSurfaceRect.z > 0. && min(sat.x, sat.y) > 0. && max(sat.x, sat.y) < 1. ? textureLod(uSurfaceMap, sat, 0.) : uSurfaceAmbient;
     float snow = smoothstep(.06, .5, state.g), burnt = smoothstep(.04, .55, state.b), tall = g.z * blade.x * alive * (.62 + .5 * g.y) * (1. - .3 * snow) * (1. - .8 * burnt);
     // Gusts cross the field as long fronts; each blade answers late by its own height.
-    float front = tvn(xz * .055 - uBlow * uTime * .16), flutter = sin(uTime * (3.1 + blade.x * 2.) + dot(xz, vec2(1.7, 2.3)) + blade.y * 6.);
+    float front = tvn(xz * .055 - uTravel), flutter = sin(uTime * (3.1 + blade.x * 2.) + dot(xz, vec2(1.7, 2.3)) + blade.y * 6.);
     vec2 over = bendAt(xz); float pressed = min(length(over), 1.), free = 1. - pressed;
     vec2 push = uBlow * (.12 + 1.15 * front * front + .07 * flutter * (.4 + front)), lean = (vec2(cos(root.z), sin(root.z)) * root.w + push) * (.25 + .75 * free);
     // A tilt at the root, where something has trodden on it, and an even curve above: an arc whose length never changes
@@ -93,7 +93,7 @@ export function createGrass(ctx, atlas, wind) {
     const m = new THREE.MeshStandardMaterial({ name: 'grass', side: THREE.DoubleSide, roughness: .72, metalness: 0 }); m.envMapIntensity = .7;
     if (tier !== 'low') m.defines.COMBED = '';
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, atlas.uniforms, bendUniforms, growthUniforms, { uSurfaceMap, uSurfaceRect, uSurfaceAmbient, uEye: eye, uBlow: blow, uTime: wind.time, uRing: { value: new THREE.Vector4(...ring.from, ...ring.to) } });
+      Object.assign(shader.uniforms, atlas.uniforms, bendUniforms, growthUniforms, { uSurfaceMap, uSurfaceRect, uSurfaceAmbient, uEye: eye, uBlow: blow, uTravel: wind.travel ??= { value: new THREE.Vector2() }, uTime: wind.time, uRing: { value: new THREE.Vector4(...ring.from, ...ring.to) } });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nconst vec2 WIND_WAY = vec2(${PREVAILING.join(', ')});${GROW}`)
         .replace('#include <beginnormal_vertex>', 'growBlade(); vec3 objectNormal = bladeUp;')
         .replace('#include <begin_vertex>', 'vec3 transformed = bladeAt - instanceMatrix[3].xyz;');

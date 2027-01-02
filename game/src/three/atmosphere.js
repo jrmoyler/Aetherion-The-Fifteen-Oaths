@@ -15,6 +15,7 @@ import { initRealmSky } from './realmSky.js';
 import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
 import { setAir } from './aerial.js';
 import { createAirMotes } from './airMotes.js';
+import { createAirPetals } from './airPetals.js';
 import { createCloudSea } from './cloudSea.js';
 import { createGiants } from './giants.js';
 
@@ -82,7 +83,7 @@ export function initAtmosphere(ctx){
   let regionFloor=30;
   /** Height of a realm's low ground: where its air lies thickest. */
   const lowGround=(here)=>{const [x,z]=here.center;let low=1e9;for(let i=0;i<12;i++)low=Math.min(low,heightAt(x+Math.sin(i*2.1)*(60+i*26),z+Math.cos(i*2.1)*(60+i*26)));return Math.max(0,low);};
-  const motes=createAirMotes(ctx),cloudSea=createCloudSea(ctx),giants=createGiants(ctx);
+  const motes=createAirMotes(ctx),petals=createAirPetals(ctx),cloudSea=createCloudSea(ctx),giants=createGiants(ctx);
   function update(dt){if(disposed)return;const elapsed=clamp(dt||0,0,.25);time+=elapsed;hour=wrapHour(hour+elapsed*24/daySeconds*scale);
     // Each realm breathes the air of its Biome Triad world and wears its own mood; crossing a border eases from one to the next.
     const ease=1-Math.exp(-elapsed/2.5);airTint.lerp(airGoal,ease);airDensity+=(airDensityGoal-airDensity)*ease;
@@ -139,6 +140,7 @@ export function initAtmosphere(ctx){
     }
     const mist = kind === 'fog' || kind === 'mist' ? intensity : 0, wet = kind === 'rain' || kind === 'storm' || kind === 'snow' ? intensity : mist;
     motes?.update(elapsed, { biome: here.biome, daylight, wet, wind, direction });
+    petals.update(elapsed, { biome: here.biome, daylight, wet, wind });
     cloudSea.update(elapsed, { direction, high: direction.y / Math.sin(moodNow.alt), golden: goldenOf(direction.y), night, wet, wind });
     giants.update(elapsed, { night, mist, light: sunOffset, biome: here.biome });
     reflections?.update(elapsed, { direction, hemi, key: sun, fog: haze, cloudTexture: realmSky?.cloudTexture });
@@ -152,6 +154,6 @@ export function initAtmosphere(ctx){
   }
   const stop=ctx.addUpdate?.(update,45);update(0);
   const wx=ctx.params?.get?.('weather');if(wx){const[k,a]=wx.split(',');setWeather(k,a==null?1:Number(a));}
-  const air={motes,cloudSea,giants};if(ctx.render)ctx.render.air=air;
-  return {sky,realmSky,sunOffset,air,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();reflections?.dispose();offs.forEach(off=>off?.());realmSky?.dispose();motes?.dispose();cloudSea.dispose();giants.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
+  const air={motes,petals,cloudSea,giants};if(ctx.render)ctx.render.air=air;
+  return {sky,realmSky,sunOffset,air,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();reflections?.dispose();offs.forEach(off=>off?.());realmSky?.dispose();motes?.dispose();petals.dispose();cloudSea.dispose();giants.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
 }
