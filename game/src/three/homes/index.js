@@ -88,6 +88,8 @@ export function createHomes(ctx, { root, low, reduced }) {
     nearest() { const h = here(); if (!h) return null; const r = (ctx.actors.player.root.rotation.y - h.s.e.ry), x = h.x + Math.sin(r) * .9, z = h.z + Math.cos(r) * .9; let best = null, far = 1.7; h.s.pieces.forEach(([k, px, pz], index) => { const d = Math.hypot(px - x, pz - z) - Math.min(PIECES[k].w, PIECES[k].d) * .3 + (PIECES[k].flat ? .5 : 0); if (d < far) { far = d; best = { index, kind: k, name: PIECES[k].name }; } }); return best; },
   };
 
+  /** Under its roof: a room keeps its lamp lit by day too. */
+  const within = ({ e }, p) => { if (e.obj !== 'home' || Math.abs(p.y - e.y) > 4) return false; const [x, z] = into([e.x, e.z, e.ry], p.x, p.z); return Math.abs(x) < 6.6 && z > -6.6 && z < frontOf(HOMES[e.oath]) + .3; };
   let clock = 1;
   return {
     stand, forget, furnish, sites, answerName: (oath) => HOMES[oath].answer.name,
@@ -100,7 +102,7 @@ export function createHomes(ctx, { root, low, reduced }) {
         if (!s.built) continue;
         for (const q of s.parts) { const want = +(q.curtain ? s.e.door === 'closed' : s.e.stage === 'set'); if (q.t !== want) { q.t = reduced() ? want : want > q.t ? Math.min(want, q.t + dt * .7) : Math.max(want, q.t - dt * .7); pose(q); } }
         if (s.fire) { const power = s.fire.update(dt, time, tall); near.push({ id: s.e.id, at: s.fire.at, color: s.fire.color, d: s.fire.at.distanceTo(p), power: power * 9 }); }
-        if (night > .2) s.lamps.forEach((l, i) => { const a = (s.lampAt ??= [])[i] ??= new THREE.Vector3(...l); near.push({ id: `${s.e.id}:${i}`, at: a, color: s.glow, d: a.distanceTo(p) + 1, power: 7 * night }); });
+        const dim = Math.max(night, within(s, p) ? .9 : 0); if (dim > .2) s.lamps.forEach((l, i) => { const a = (s.lampAt ??= [])[i] ??= new THREE.Vector3(...l); near.push({ id: `${s.e.id}:${i}`, at: a, color: s.glow, d: a.distanceTo(p) + 1, power: 7 * dim }); });
       }
       if (ghost) aim();
     },
