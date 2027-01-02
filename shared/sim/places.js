@@ -19,7 +19,7 @@ const oathOf = (n) => `oath-${String(n).padStart(2, '0')}`, near = (a, b, r) => 
 const RING = Array.from({ length: 12 }, (_, k) => [Math.sin(k * Math.PI / 6), Math.cos(k * Math.PI / 6)]);
 
 /** Level, dry, quiet ground near (x, z): the first that will do, loosening what counts as level before giving up. */
-function ground(S, n, x0, z0, clear) {
+export function ground(S, n, x0, z0, clear) {
   const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
   for (const slope of [2.2, 3.4, 5]) for (let i = 0; i < 620; i++) {
     const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
@@ -32,7 +32,7 @@ function ground(S, n, x0, z0, clear) {
   return null;
 }
 /** The nearest point of a road to (x, z), or null: places are found by people who walk the roads. */
-function wayside(x, z, oath, S) {
+export function wayside(x, z, oath, S) {
   for (let r = 0; r <= 420; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
   return null;
 }

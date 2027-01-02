@@ -56,3 +56,6 @@ test('every road between two capitals has its name, and every capital its quarte
   assert.equal(Object.keys(ROADS).length, ROUTES.length); for (const [a, b] of ROUTES) { assert.ok(roadName(`${a}:${b}`), `${a} ${b}`); assert.equal(roadName(`${b}:${a}`), roadName(`${a}:${b}`)); } assert.equal(roadName(undefined), '');
   let total = 0; for (let n = 1; n <= 15; n++) { const met = new Set(); for (let a = 0; a < 360; a++) met.add(quarterAt(n, Math.sin(a * Math.PI / 180) * 90, Math.cos(a * Math.PI / 180) * 90, 1)); assert.ok(!met.has('') && !met.has(undefined)); total += met.size; assert.match(quarterAt(n, Math.sin(1) * 90, Math.cos(1) * 90, 1), /Gate|Exchange|Anchor/); } assert.equal(total, 90); assert.equal(quarterAt(1, 2, 2), ''); assert.equal(quarterAt(1, 400, 0), '');
 });
+test('a place is seen from the road: it stands beside one and turns its face to it', () => {
+  for (const t of make()._S.places) { const d = Math.hypot(t.wx - t.x, t.wz - t.z); assert.ok(d < 125, `${t.name} is ${Math.round(d)} m from a road`); assert.ok(roadInfo(t.wx, t.wz).d < 8); assert.ok(Math.sin(t.ry) * (t.wx - t.x) + Math.cos(t.ry) * (t.wz - t.z) > d * .7, `${t.name} looks away`); }
+});

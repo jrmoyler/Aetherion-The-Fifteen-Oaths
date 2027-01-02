@@ -6,7 +6,7 @@ import { HALL_X, HALL_ROW, OATHS } from './oaths.js';
 import { hallFloor } from './terrain.js';
 
 export { HALL_X };
-export const HALL_Y = 300, HALL_COL = 320, HALL_COLS = 24;
+export const HALL_Y = 300, HALL_COL = 320, HALL_COLS = 22;
 export const DOOR_W = 4.6, WALL = 1.4;            // how wide a doorway is, and how deep the wall it goes through
 export const ROOM_COUNT = 5;
 
@@ -47,7 +47,15 @@ function lay(plan) {
   });
   return { rooms, doors };
 }
-export const HALLS = PLAN.map(lay);
+// The public rooms of the capitals (shared/town.js) are small halls of one plan for each kind. They are numbered 16 to 60, stand in
+// the last three columns, and everyone who goes in meets there.
+const ROOMS = [
+  [R(17, 14, 'n', 'record', 'the hearing room'), R(9, 8, 'n', 'rest', 'the quiet niche')],
+  [R(18, 15, 'n', 'repair', 'the benches')],
+  [R(16, 13, 'e', 'refuge', 'the watch room'), R(13, 10, 'e', 'rest way', 'the bunk room')],
+];
+export const ROOM_LAST = 60, isRoom = (n) => n > 15;
+export const HALLS = [...PLAN, ...ROOMS.flatMap((plan) => PLAN.map(() => plan))].map(lay);
 export const hallOf = (n) => HALLS[n - 1];
 export const does = (room, job) => room.jobs.includes(job);
 
@@ -55,15 +63,15 @@ const TASKS = ['board', 'fight', 'puzzle', 'boss', 'evidence'];
 /** The tasks of a hall in the order they are met. */
 export const tasksOf = (() => { const memo = []; return (n) => (memo[n] ??= hallOf(n).rooms.flatMap((r) => r.jobs.filter((j) => TASKS.includes(j)).map((job) => ({ room: r.i, job })))); })();
 /** The furthest room that may be entered with `at` tasks done. */
-export const openRoom = (n, at) => tasksOf(n)[at]?.room ?? ROOM_COUNT - 1;
+export const openRoom = (n, at) => tasksOf(n)[at]?.room ?? hallOf(n).rooms.length - 1;
 
 /** Where a hall's own origin stands in the world. */
-export const originOf = (n, slot) => ({ x: HALL_X + 200 + slot * HALL_COL, z: (n - 8) * HALL_ROW - 70 });
+export const originOf = (n, slot) => (n > 15 ? originOf((n - 1) % 15 + 1, HALL_COLS + Math.floor((n - 16) / 15)) : { x: HALL_X + 200 + slot * HALL_COL, z: (n - 8) * HALL_ROW - 70 });
 /** Which hall a world position belongs to, and where in it. */
 export function hallAt(x, z) {
   if (!(x > HALL_X)) return null;
   const slot = Math.max(0, Math.round((x - HALL_X - 200) / HALL_COL)), n = Math.min(15, Math.max(1, Math.round((z - 0) / HALL_ROW) + 8)), o = originOf(n, slot);
-  return { n, slot, x: x - o.x, z: z - o.z };
+  return slot < HALL_COLS ? { n, slot, x: x - o.x, z: z - o.z } : { n: n + 15 * (Math.min(slot, HALL_COLS + 2) - HALL_COLS + 1), slot: 0, x: x - o.x, z: z - o.z };
 }
 /** The room a point of the hall is in, or -1 (a doorway belongs to no room). */
 export function roomAt(n, x, z, inset = 0) {
@@ -105,6 +113,16 @@ export function posts(n, i) {
 /** Everything a hand can be laid on: {k, kind, room, x, z}. */
 export function fixtures(n) {
   const { rooms } = hallOf(n), out = [], put = (k, kind, room, f, s, edge) => out.push({ k, kind, room, ...spot(n, room, f, s, edge) });
+  if (isRoom(n)) { // what a public room has, by the work done in it
+    for (const r of rooms) {
+      if (does(r, 'record')) { [-.62, 0, .62].forEach((s, j) => put(`c${j}`, 'lectern', r.i, .25, s)); put('desk', 'desk', r.i, -.1, -.96, 1.6); }
+      if (does(r, 'repair')) { put('bench', 'bench', r.i, .3, -.28); put('rack', 'rack', r.i, .1, .97, 1); }
+      if (does(r, 'refuge')) { put('stores', 'stores', r.i, .97, -.35, 1.1); put('book', 'desk', r.i, .2, .5); }
+      if (does(r, 'rest')) put(`rest${r.i}`, 'rest', r.i, .1, .95, 1.6);
+      if (!r.i) put('out0', 'street', 0, -.98, 0, .7); else if (does(r, 'way')) put(`out${r.i}`, 'street', r.i, .98, 0, .7);
+    }
+    return out;
+  }
   for (const r of rooms) {
     if (does(r, 'board')) put('board', 'board', r.i, .55, -.72);
     if (does(r, 'rest')) put(`rest${r.i}`, 'rest', r.i, r.i ? .1 : -.1, .95, 2.2);

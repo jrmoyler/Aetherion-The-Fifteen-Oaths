@@ -51,9 +51,13 @@ import * as dungeons from './dungeons.js'; // the fifteen named dungeons
 
 import * as places from './places.js'; // the towns, villages and watch houses between the capitals
 
+import * as town from './town.js'; // the capitals' rooms, their quarters' own things, the practice yards
+
+import * as divert from './divert.js'; // leading a great guardian away instead of fighting it
+
 import * as rescue from './rescue.js'; // who is stuck, and the little help offered
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown, dungeons /* after the saga, whose places its doors stand beside */, places];
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown, dungeons /* after the saga, whose places its doors stand beside */, places, town /* rooms, yards and the streets' own things, whose doors the halls share */, divert];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }

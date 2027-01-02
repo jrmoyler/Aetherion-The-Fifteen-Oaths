@@ -3,6 +3,9 @@
 // the place does, and what its people do not agree about. Towns carry the written history: one wall each, read two ways.
 // Where they stand is worked out from the ground (shared/sim/places.js); the canon's coordinates are ideas, not surveys.
 // key = `${n}-${kind}`; who = the trade of the one who answers; work = what is done here; two = the view that is not theirs.
+import { OATHS } from './oaths.js';
+import { roadInfo } from './terrain.js';
+
 const T = (name, who, work, two) => ({ kind: 'town', name, who, work, two }), V = (name, who, work, two) => ({ kind: 'village', name, who, work, two }), W = (name, who, work, two) => ({ kind: 'watch', name, who, work, two });
 const LIST = [
   [T('Ashbridge', 'tool mender', 'We mend by night, when the fields are empty. Bring a tool from any realm and it goes home working. The fields across the bridge feed us, and our smoke falls on them.', 'The farms want three clear days in every ten. The foundries say two. Both are right about what it costs them, so we vote on it every moon and nobody is pleased.'),
@@ -126,6 +129,8 @@ const QUARTERS = [
   ['Rest Gate', 'Public Timehall', 'Repair Mile', 'Pause Gardens', 'Route College', 'Express Cut', 'Relief Siding'],
   ['Freight Gate', 'Stopwork Forum', 'Kinetic Yards', 'Quiet Blocks', 'Repair Institute', 'Coast Relief'],
 ];
+/** The heading of the road that comes in at capital n's gate, which its quarters are counted from. */
+export function gateOf(n) { const c = OATHS[n - 1].center; let best = 0, bd = Infinity; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, d = roadInfo(c[0] + Math.sin(a) * 130, c[1] + Math.cos(a) * 130).d; if (d < bd) { bd = d; best = a; } } return best; }
 /** The quarter at (x, z) metres from the middle of capital n; '' on the plaza in its midst and beyond the walls. */
 export function quarterAt(n, x, z, gate = 0) {
   const d = Math.hypot(x, z), list = QUARTERS[n - 1]; if (!list || d < 34 || d > 150) return '';
