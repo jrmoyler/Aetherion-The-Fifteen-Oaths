@@ -71,6 +71,7 @@ export function createSettingsExtra(ui, { coach }) {
     S.toggle('coach', 'Tips while playing'),
     help.row,
     h('p', { class: 'ae-note' }, 'On: after the same fall three times you get a hint, and after five a free ward for that fight, yours to refuse. It belongs to the hero you are playing.'),
+    S.toggle('board', 'The day’s board'),
     seg('Companion remarks', 'remarks', [['on', 'On'], ['rare', 'Rare'], ['off', 'Off']]).row,
     S.toggle('remarkVoice', 'Companion murmur under the words'),
     h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, tips));

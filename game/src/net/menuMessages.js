@@ -4,8 +4,9 @@
 //   loadout, equip, unequip, use   Character window (use: a potion or ether from the bag)
 //   mastery                        Oath Mastery
 //   covenant, wilds, camp, saga    Covenant, Craft, Camp and the journal's sagas
+//   daily                          The day's board
 //   records                        Records and the difficulty setting
 //   rescue                         Help when stuck: the setting, and answering an offer from the death screen
-export const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'use', 'swap', 'mastery', 'covenant', 'wilds', 'camp', 'saga', 'records', 'rescue', 'ladder']);
+export const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'use', 'swap', 'mastery', 'covenant', 'wilds', 'camp', 'saga', 'records', 'rescue', 'ladder', 'daily']);
 /** Sent many times a second or as a reflex; refusing one is not worth telling the player about. */
 export const QUIET_MESSAGES = new Set(['move', 'ping', 'target', 'cast', 'interact']);

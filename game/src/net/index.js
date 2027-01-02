@@ -192,7 +192,7 @@ export async function init(ctx) {
   }
 
   function hello() {
-    const msg = { t: 'hello', name: character.name, oath: character.oath, cls: character.cls, v: PROTOCOL_VERSION };
+    const msg = { t: 'hello', name: character.name, oath: character.oath, cls: character.cls, v: PROTOCOL_VERSION, tz: -new Date().getTimezoneOffset() };
     const key = tokenKey();
     const kept = state.mode === 'offline' ? saves.of(character) : null;
     token = token ?? (kept ? kept.token : key && storage.get(key));

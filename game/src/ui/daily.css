@@ -1,0 +1,53 @@
+/* The day's board: paper notices nailed to oak (textures: objects.js). Ink on paper, so every word is dark on light. */
+.dl { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 32px - var(--sat) - var(--sab)); display: flex; flex-direction: column; }
+#ui#ui .dl.ae-window { background: linear-gradient(#0000, #0006), var(--oak) 0 0 / var(--grain), #24160d; }
+.dl[hidden] { display: none; }
+.dl .ae-x { margin-left: auto; }
+.dl-x { width: 16px; height: 16px; background: linear-gradient(45deg, #0000 44%, currentColor 44% 56%, #0000 56%), linear-gradient(-45deg, #0000 44%, currentColor 44% 56%, #0000 56%); }
+.dl-body { overflow: auto; min-height: 0; padding: 20px; display: grid; gap: 16px; grid-template-columns: 1.05fr 2fr; align-items: start; font: 14px/1.45 var(--sans); }
+.dl-side, .dl-main { display: grid; gap: inherit; min-width: 0; }
+.dl-tasks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dl-note { position: relative; padding: 18px 16px 14px; color: #2a1a0c; background: var(--paper) 0 0 / var(--grain), #e6d8b2; box-shadow: 0 1px 0 #fff6, 0 4px 9px #000a;
+ }
+.dl-note::before { content: ''; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4px; background: var(--nail) 50% / 9px 9px no-repeat; }
+#ui .dl-note :is(h3, h4, p) { margin: 0; color: inherit; text-shadow: none; letter-spacing: 0; text-transform: none; }
+#ui .dl-note h3 { font: 600 27px/1.15 var(--serif); }
+#ui .dl-note h4 { font: 600 16px/1.3 var(--serif); margin-bottom: 4px; }
+#ui .dl-note .dl-small { margin-top: 6px; font-size: 13px; color: #5a4226; }
+.dl-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 14px 0 12px; padding: 0; list-style: none; }
+.dl-days li { display: grid; justify-items: center; gap: 4px; padding: 5px 0 6px; }
+.dl-days b { font: 600 13px/1 var(--sans); color: #5a4226; }
+.dl-days i { position: relative; width: 28px; height: 28px; border: 1.5px solid #8a6f48; }
+.dl-days .is-ahead i, .dl-days .is-before i { border-color: #8a6f4877; border-style: dashed; }
+.dl-days :is(.is-today, .is-done) { background: #b98a4540; } .dl-days :is(.is-today, .is-done) b { color: #2a1a0c; }
+.dl-days .is-today i { border: 2px solid #2a1a0c; background: #fff5; }
+/* a tick in ink; a rest day is a level stroke; a day not visited is simply left open */
+.dl-days :is(.is-kept, .is-done) i::after, .dl-task.is-done .dl-box::after { content: ''; position: absolute; left: 34%; top: -12%; width: 34%; height: 86%; border: solid #1f4a2c; border-width: 0 4px 4px 0; transform: rotate(40deg) skewY(6deg); border-bottom-right-radius: 2px; }
+.dl-days .is-rest i::after { content: ''; position: absolute; left: 18%; right: 18%; top: calc(50% - 1.5px); height: 3px; background: #6b5230; }
+#ui .dl-under { min-height: 3em; }
+#ui .dl-take { width: 100%; min-height: 48px; margin-top: 12px; white-space: normal; }
+#ui .dl-note .dl-taken { margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid #8a6f4888; font: 600 17px/1.3 var(--serif); }
+.dl-task { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; padding: 15px 14px 10px; }
+.dl-task strong { font: 600 15px/1.3 var(--sans); } #ui .dl-task p { font-size: 13px; color: #5a4226; }
+.dl-box { position: relative; width: 22px; height: 22px; border: 1.5px solid #6b5230; }
+.dl-count { display: grid; gap: 4px; justify-items: end; font: 13px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dl-count b { font-weight: 600; } .dl-count small { font-size: 13px; color: #5a4226; }
+.dl-task.is-done { background-blend-mode: multiply; background-color: #cfc19c; }
+.dl-back.is-read { background-color: #ddcda2; }
+
+/* the tag on the playing screen: a scrap of paper on a nail, out of the way of every control */
+#ui .dl-tag { position: absolute; z-index: 21; right: calc(var(--gut) + var(--sar)); bottom: calc(64px + var(--sab)); min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; pointer-events: auto; }
+#ui .dl-tag span { position: relative; display: block; padding: 11px 10px 5px; font: 600 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: #2a1a0c; background: var(--nail) 50% 2px / 8px 8px no-repeat, var(--paper) 0 0 / var(--grain), #e6d8b2; box-shadow: 0 2px 5px #0009; rotate: -2deg; }
+#ui .dl-tag:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+#ui .dl-tag[hidden], #ui.in-combat .dl-tag, #ui:has(.ae-moments > *) .dl-tag, #ui:has(.bossbar.is-on) .dl-tag { display: none; }
+/* on a phone every lower corner is a control: the tag hangs at the top, left of Map and More */
+#ui.is-touch .dl-tag { top: calc(var(--touch-top) + var(--touch-map-height) + 15px); bottom: auto; right: calc(var(--touch-right) + 100px); }
+@media (orientation: landscape) { #ui.is-touch .dl-tag { top: var(--touch-top); right: calc(var(--touch-right) + var(--touch-map-width) + 106px); } }
+@media (max-width: 720px) { .dl-body { grid-template-columns: 1fr; padding: 12px; gap: 12px; } }
+/* a phone on its side: the week and the tasks side by side in one look, the rest a short scroll below */
+@media (max-height: 480px) and (min-width: 600px) {
+  .dl { width: calc(100vw - 24px - var(--sal) - var(--sar)); max-height: calc(100dvh - 16px); }
+  .dl-body { padding: 10px; gap: 10px; }
+  #ui .dl-note h3 { font-size: 22px; } .dl-week { padding-top: 15px; } .dl-days { margin: 6px 0; } .dl-days i { width: 24px; height: 24px; } #ui .dl-under { min-height: 0; font-size: 13px; }
+  #ui .dl-take { min-height: 44px; margin-top: 8px; } .dl-task { padding: 13px 12px 7px; } .dl-tasks { gap: 8px; }
+}

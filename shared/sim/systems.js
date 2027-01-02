@@ -65,3 +65,7 @@ SYSTEMS.push(districts);
 SYSTEMS.push(property);
 SYSTEMS.push(ladder); // after camp: it asks who may use what
 SYSTEMS.push(rescue); // after records: a helped win is still marked when the records look at it
+
+import * as gifts from './gifts.js'; // economy: what heroes give the towns
+import * as daily from './daily.js'; // daily loop: the day's board
+SYSTEMS.push(gifts, daily);

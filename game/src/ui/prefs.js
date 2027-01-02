@@ -8,6 +8,7 @@ export const DEFAULTS = {
   sensitivity: 1, invertY: false, showFps: false, reduceMotion: false, minimapRotate: false,
   // Settings added with the Play and Accessibility sections (ui/connect/settingsExtra.js)
   palette: 'standard', textSize: 1, toastTime: 1, sprintToggle: false, flash: 1, coach: true, devOverlay: false, menuBar: false, oathLook: true,
+  board: true, // the day's board (ui/daily.js)
   remarks: 'on', remarkVoice: true, // the road companion (ui/companion-voice.js): on, rare or off; with or without his murmur
 };
 
