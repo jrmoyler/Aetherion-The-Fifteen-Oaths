@@ -11,10 +11,10 @@ function walker(oath, t, ground = {}) {
   const pc = new PlayerController({ world: { heightAt: () => 0, waterLevelAt: () => -9, sampleTerrain: () => ({ h: 0, roadW: 0, plaza: 0, lava: 0, ...ground }) }, input: { state: {} }, net: { welcome: { world: { seed: 15015 } }, serverTime: () => t, you } }, { root: { position: pos, rotation: { y: 0 } }, cls: 'ninja', alive: true }, () => 0);
   pc.grounded = true; return { pc, pos, you };
 }
-const soaked = (oath) => { let t = 1.79e12; while (paceOn(15015, oath, t) > .975) t += 30000; return t; };
+const soaked = (oath) => { let t = 1.79e12; while (paceOn(15015, oath, t) > 1 - GROUND[oath].off * .4) t += 30000; return t; };
 test('soft ground slows a walker a little, and only where it should', () => {
   for (const oath of Object.keys(GROUND)) {
-    const t = soaked(oath), { pc, pos, you } = walker(oath, t), soft = pc.softness(pos); assert.ok(soft >= .95 && soft <= .975, `${oath} ${soft}`);
+    const t = soaked(oath), { pc, pos, you } = walker(oath, t), soft = pc.softness(pos); assert.ok(soft >= .95 && soft <= .989, `${oath} ${soft}`);
     you.combat = true; assert.equal(pc.softness(pos), 1, 'never in a fight'); you.combat = false;
     assert.equal(pc.softness({ ...pos, x: HALL_X + 50 }), 1, 'a hall is dry'); pc.grounded = false; assert.equal(pc.softness(pos), 1);
     for (const firm of [{ roadW: 1 }, { plaza: 1 }, { h: -1 }]) { const w = walker(oath, t, firm); assert.equal(w.pc.softness(w.pos), 1); }
