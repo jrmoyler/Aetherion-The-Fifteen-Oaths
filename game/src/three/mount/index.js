@@ -84,6 +84,13 @@ export function createTravel(ctx, assets) {
     }).catch((err) => console.warn('[travel] mount body', err));
   }
 
+  /** Everything a first ride or a first glide needs, built beforehand and out of sight. */
+  function ready(a, mt) {
+    const r = rigOf(a);
+    if (!r.mv) { r.mt = mt ?? null; ensureSteed(a, r); if (r.steedHolder) r.steedHolder.visible = false; }
+    if (!r.glider) { r.glider = buildGlider(a.oath); r.glider.open = r.glider.vel = 0; r.glider.root.visible = false; a.root.add(r.glider.root); }
+  }
+
   /** Hands on the reins or the bar: what they held goes on the back, and comes to hand again afterwards. */
   function stowArms(a, on) {
     for (const h of a.body?.arsenalHandles ?? []) {
@@ -239,7 +246,7 @@ export function createTravel(ctx, assets) {
   }
 
   return {
-    setMode, update, meter,
+    setMode, update, meter, ready,
     /** The actor's body was rebuilt (assets arrived): hang the new one. */
     rebind(a) { const r = rigs.get(a); if (r && r.mv) { releasePivot(a, r); mountPivot(a, r); } },
     forget(a) { const r = rigs.get(a); if (r) drop(a, r); },

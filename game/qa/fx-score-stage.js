@@ -10,6 +10,8 @@ import { Bus } from '../src/core/bus.js';
 import { initVFX } from '../src/three/vfx.js';
 import { ABILITY_BY_ID } from '../../shared/abilities.js';
 import { SIGNATURES } from '../../shared/signatures.js';
+import { createMeetingFx, PLAN_KINDS } from '../src/three/meeting-fx.js';
+import { MATTER } from '../../shared/meetings.js';
 import { createDirector } from '../src/three/ultimates/index.js';
 
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 240), H = Math.round(W * 2 / 3), name = q.get('q') || 'high', DT = 1 / 30;
@@ -36,6 +38,7 @@ const list = new Map([me, foe, foe2, foe3].map((a) => [a.id, a])), bus = new Bus
 const ctx = { scene, camera, renderer, bus, quality, world: { heightAt: () => 0 }, flashScale: +(q.get('flash') ?? 1), combat: { target: 'm1' }, render: { sun }, windAt: () => ({ x: 1.6, z: .7 }),
   actors: { get: (id) => list.get(id), player: me, entities: new Map([...list].slice(1)), forEach: (fn) => { for (const a of list.values()) if (a.mesh.visible) fn(a); }, orbit: { reducedMotion: q.get('calm') === '1' }, camera }, addUpdate: (fn) => { steps.push(fn); return () => {}; } };
 const vfx = await initVFX(ctx), director = createDirector({ scene, quality: () => name, actor: (id) => list.get(id) ?? null, selfId: () => 'c1', calm: () => q.get('calm') === '1', eye: () => camera });
+const answers = createMeetingFx(ctx); steps.push(answers.update);
 const tick = (dt) => { for (const fn of steps) fn(dt); director.update(dt); };
 const at = (a) => new THREE.Vector3(a.position.x, 0, a.position.z);
 
@@ -72,7 +75,7 @@ function shadowOf(ground) { const b = base[ground], out = new Float32Array(192),
 
 /* ---- playing ---- */
 function stand({ eye = [1.4, 4.2, -7.2], look = [0, 1.1, 3.6], foes = [7], mine = true } = {}) {
-  vfx.stopAll(); me.position.set(0, 0, 0); me.mesh.visible = mine; me.oath = undefined; me.cls = 'sorcerer'; me.strikeStep = 0; me.element = null; me.scale = 1;
+  vfx.stopAll(); answers.clear(); me.position.set(0, 0, 0); me.mesh.visible = mine; me.oath = undefined; me.cls = 'sorcerer'; me.strikeStep = 0; me.element = null; me.scale = 1;
   [foe, foe2, foe3].forEach((f, i) => { const d = foes[i]; f.mesh.visible = d != null; f.alive = true; f.position.set(...(Array.isArray(d) ? [d[1], 0, d[0]] : [0, 0, d ?? -40])); f.element = null; });
   camera.position.set(...eye); camera.lookAt(...look); camera.updateMatrixWorld();
 }
@@ -93,6 +96,7 @@ async function play(job) {
       react: [() => { bus.emit('net:ev', { e: { type: 'hit', src: 'c1', dst: 'm1', element: job.el, rx: 'x', amount: 50 } }); return vfx.impact(job.el, at(foe), 1.15); }, .03, [4]],
       erupt: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 4, area: true, reach: 4, heading: 0 }), .05, [5]], lane: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 9, line: true, reach: 10, width: 2, heading: Math.PI }), .05, [9]], cone: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 6, reach: 5, halfAngle: .7, heading: Math.PI }), .05, [6]],
       spit: [() => { foe.element = job.el; return vfx.play(`basic:sorcerer:${job.el}`, { caster: foe, target: at(me), targetActor: me, dir: { x: 0, z: -1 } }); }, .4, [10]], claw: [() => { foe.element = job.el; foe.facing = Math.PI; return vfx.play(`basic:ninja:${job.el}`, { caster: foe, target: at(me), targetActor: me, castTime: .5, strike: { reach: 2.7, halfAngle: .7 }, dir: { x: 0, z: -1 } }); }, .5, [2.4]],
+      meet: [() => { const at = { id: 'm', x: 0, z: 4 }, i = MATTER.findIndex((m) => m.element === job.el); PLAN_KINDS.indexOf(job.answer) < 13 ? answers.meet({ ...at, el: i, kind: job.answer }) : answers.rite({ ...at, op: job.answer, oath: `oath-${String(i + 1).padStart(2, '0')}` }); }, .3, [5.5]],
       brew: [() => vfx.brew(job.el, foe, 1.6, true), .45, [6]], }[job.kind];
     stand({ foes: A[2] }); [go, strike] = A; tail = .9;
   }

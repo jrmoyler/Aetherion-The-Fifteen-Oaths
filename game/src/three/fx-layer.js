@@ -714,7 +714,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const line = shape === 'line' && ab.range > 0;
     const facts = moveFacts(ab, { ultimate: ult, distance: opts.target ? Math.hypot(opts.target.x - origin.x, opts.target.z - origin.z) : 0 });
     let marker = !charge ? null : line
-      ? lineWindup(root, ctx.world, origin, dir, ab.range, facts.radius, ab.accent)
+      ? lineWindup(root, opts.quiet ? null : ctx.world, origin, dir, ab.range, facts.radius, ab.accent)
       : shape === 'zone' && opts.target
         ? zoneWindup(root, ctx.world, opts.target, facts.radius, ab.accent)
         : null;
