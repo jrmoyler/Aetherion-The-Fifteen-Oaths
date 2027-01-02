@@ -123,9 +123,10 @@ export function interact(S, p, eid) {
   else if (p.gold >= MEND_COINS) { p.gold -= MEND_COINS; p.youDirty = true; p.saveDirty = true; }
   else { S.sysTo(p, `To mend the ${e.name}, bring ${costText(def.mend)} or ${MEND_COINS} coins. Left alone, the town will see to it.`); return true; }
   e.hands ??= new Map();
-  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + 1);
+  const twice = p.company?.handy && e.pub.stage === 'broken'; // taught at Una Brin's school: raised and made sound in one go
+  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + (twice ? 2 : 1));
   e.touched = S.t;
-  e.pub.stage = e.pub.stage === 'broken' ? 'cracked' : 'whole';
+  e.pub.stage = e.pub.stage === 'broken' && !twice ? 'cracked' : 'whole';
   e.wear = e.pub.stage === 'cracked' ? def.blows * .5 : 0;
   S.republish(e);
   say(S, 'mend', e, p);

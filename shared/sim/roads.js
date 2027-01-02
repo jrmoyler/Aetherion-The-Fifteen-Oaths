@@ -12,6 +12,7 @@ import { landOk } from './world.js';
 import { lavaAt } from '../terrain.js';
 import { makeRng } from './util.js';
 import { OATH_BY_ID } from '../oaths.js';
+import { FOREWARNED } from '../saga/services.js';
 
 export const id = 'roads';
 export const ROAD = Object.freeze({
@@ -112,7 +113,7 @@ export function tick(S) {
     }
     const early = !sc && opening(S, p), { quiet, walked } = early ? OPENING : ROAD;
     if (sc || S.t < (w.spared ?? 0) || !(early || ready(S, p))) continue;
-    w.need ||= quiet[0] + S.roads.rng() * (quiet[1] - quiet[0]);
+    w.need ||= (quiet[0] + S.roads.rng() * (quiet[1] - quiet[0])) * (!early && p.company?.warned > S.t ? FOREWARNED.quiet : 1); // they have read the record of this road
     if (S.t - w.since < w.need || w.walked < walked || step < 1.5) continue;
     const d = ROAD.ahead[0] + S.roads.rng() * (ROAD.ahead[1] - ROAD.ahead[0]);
     const at = { x: p.x + dx / step * d, z: p.z + dz / step * d };
