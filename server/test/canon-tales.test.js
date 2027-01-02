@@ -23,3 +23,12 @@ test('what the ledger points at is there', () => {
     for (const [, key] of where.matchAll(/`([a-z]+-[a-z0-9]+)`/g)) assert.ok(CHOICES[key], `${id}: ${key}`);
   }
 });
+
+test('a tale never names a person whose name each world makes up for itself', async () => {
+  const { createSim } = await import('../../shared/sim/index.js'), made = new Map(), kept = new Set();
+  for (const seed of [1, 2, 15015]) for (const n of createSim({ campaign: true, bots: 0, seed })._S.npcs) made.set(n.id, (made.get(n.id) ?? new Set()).add(n.name));
+  for (const names of made.values()) if (names.size === 1) for (const name of names) kept.add(name);
+  const all = JSON.stringify(Object.values(QUEST_BY_ID));
+  for (const names of made.values()) if (names.size > 1) for (const name of names) if (!kept.has(name)) assert.ok(!all.includes(name), `${name} has another name in another world`);
+  for (const first of ['Zaron', 'Wenwyn']) assert.ok(!new RegExp(`\\b${first}\\b`).test(all), first);
+});
