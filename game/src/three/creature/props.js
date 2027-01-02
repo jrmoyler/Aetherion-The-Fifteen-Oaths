@@ -1,4 +1,4 @@
-// The things a boss puts down to be broken: wardstone, seed pod, egg sac, pact anchor, sentry node. Each is a
+// The things a boss puts down to be broken: wardstone, seed pod, egg sac, pact anchor, sentry node, signal post. Each is a
 // small built object with a lit core, never a shrunken creature, so what to hit reads at a glance. Two draw
 // calls. actors.js skips the creature GLB for an actor whose public state carries `prop`; the runtime calls
 // propFrame() instead of creatureFrame()'s body work.
@@ -106,6 +106,13 @@ const BUILD = {
       worn(turned([[.27, 1.57], [.315, 1.59], [.32, 1.63], [.27, 1.7], [.16, 1.77], [.07, 1.8], [.045, 1.86], [.012, 1.95], [0, 1.96]], 40), { amp: .003, size: 10 }), ...around(6, (a) => limb([[Math.cos(a) * .28, 1.28, Math.sin(a) * .28], [Math.cos(a) * .33, 1.45, Math.sin(a) * .33], [Math.cos(a) * .28, 1.62, Math.sin(a) * .28]], () => .021, { along: 12, sides: 8 })),
       worn(turned([[.1, 0], [.13, .01], [.14, .16], [.115, .19], [.1, .16]], 28), { amp: .002, size: 10 }).rotateX(Math.PI / 2).translate(0, 1.45, .26)],
     lit: [worn(new SphereGeometry(.21, 32, 24), { amp: .012, size: 9 }).translate(0, 1.45, 0), worn(new SphereGeometry(.098, 24, 16).scale(1, 1, .5), { amp: .001, size: 9 }).translate(0, 1.45, .4), new TorusGeometry(.243, .009, 6, 48).rotateX(Math.PI / 2).translate(0, 1.07, 0)] }) },
+  // A road signal with both arms jammed across each other: cast foot, iron post, two slotted arms, one lamp.
+  signal: { by: 'final-schedule', height: 2.7, body: '#6f5a34', rough: .48, metal: .8, grain: [15, .005, .36], motion: 'still', make: () => ({
+    solid: [worn(turned([[0, 0], [.46, .01], [.47, .07], [.34, .12], [.2, .2], [.12, .34], [.085, .5], [.07, 1.5], [.07, 2.12], [.11, 2.16], [.11, 2.24], [0, 2.26]], 28), { amp: .006, size: 9 }),
+      ...[[.62, 1], [-.5, -1]].map(([tilt, s], i) => worn(new CylinderGeometry(.5, .5, 1, 24, 6).scale(.24, 1.05, .07).translate(0, .42, 0), { amp: .006, size: 8, seed: i * 5, tint: i ? .8 : 1.05, shape: (v) => { v.x *= .62 + .42 * Math.max(0, v.y); } }).rotateZ(-tilt * s * 1.5).translate(0, 1.86 - .06 * i, .1 * s)),
+      ...around(3, (a) => limb([[Math.cos(a) * .1, .62, Math.sin(a) * .1], [Math.cos(a) * .3, .34, Math.sin(a) * .3], [Math.cos(a) * .58, .03, Math.sin(a) * .58]], (t) => .03 + .012 * t, { along: 16, sides: 10 })),
+      worn(turned([[.15, 2.24], [.17, 2.27], [.15, 2.31], [.13, 2.33]], 26), { amp: .003, size: 10 }), worn(turned([[.19, 2.56], [.12, 2.62], [.04, 2.66], [.02, 2.72], [0, 2.73]], 26), { amp: .003, size: 10 }), ...around(4, (a) => limb([[Math.cos(a) * .14, 2.3, Math.sin(a) * .14], [Math.cos(a) * .16, 2.44, Math.sin(a) * .16], [Math.cos(a) * .15, 2.58, Math.sin(a) * .15]], () => .012, { along: 8, sides: 6 }))],
+    lit: [worn(new SphereGeometry(.115, 24, 18).scale(1, 1.15, 1), { amp: .006, size: 9 }).translate(0, 2.44, 0), worn(new SphereGeometry(.05, 16, 12).scale(1, 1, .6), { amp: .001, size: 9 }).translate(0, 1.84, .2)] }) },
 };
 export const PROP_IDS = Object.freeze(Object.keys(BUILD));
 

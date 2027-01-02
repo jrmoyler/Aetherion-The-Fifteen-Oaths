@@ -2,6 +2,7 @@
 // joint space. The graph snapshots these joints with its other procedural bones.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, smooth01 } from './anim-blend.js';
+import { PERSON_GAIT } from './creature/people.js';
 import { applyWorldRotation, legIK, rotateBoneToward } from './anim-ik.js';
 
 // Walk / run translation in metres per second at asset scale (approximate
@@ -12,6 +13,7 @@ const MOTION = {
   drake: [.61, 2.6, .38], raptor: [1.22, 5, .43], spider: [.96, 3.25, .44],
   treant: [.49, 1.7, .48], golem: [.82, 2.75, .48], construct: [.92, 2.8, .48],
   serpent: [1.35, 4, .46], wraith: [1.7, 4.8, .44], wisp: [1.8, 5, .46],
+  person: PERSON_GAIT,
 };
 
 // Four-legged strikes: metres the body draws back and sinks before the blow, and is thrown forward in it.
@@ -95,7 +97,7 @@ const sides = ['L', 'R'];
 
 export class DenizenMotion {
   constructor(rig, creature, role) {
-    this.family = creature?.archetype;
+    this.family = creature?.person ? 'person' : creature?.archetype;
     this.greeting = GREETING[role];
     this.boss = creature?.role === 'boss';
     const [walk, run, contact] = MOTION[this.family] ?? [];

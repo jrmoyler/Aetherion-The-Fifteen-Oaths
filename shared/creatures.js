@@ -138,7 +138,14 @@ export const WILDLIFE = [
   G('yard-boar', 'Yard Boar', 'boar', 'oath-15', 'stubborn', .85, '#4c4a48', '#b87840', '#e0a870'),
 ];
 
-export const CREATURE_BY_ID = Object.fromEntries([...CREATURES, ...WILDLIFE].map((c) => [c.id, c]));
+// People who are fought only inside a story, as the last fight of their arc. No lair, no bounty, no roster: a quest names
+// them (`mob` in shared/saga). They are living men and women: `person` is the body they wear, and they yield, never die.
+export const STORY_BOSSES = [
+  M('audience-of-one', 'The Audience of One', 'construct', 'oath-13', 'boss', { body: '#3a2a3e', accent: '#c8a050', glow: '#f080ff' }, { scale: 1.3, person: 'oath-13-sorcerer' }),
+  M('final-schedule', 'The Final Schedule', 'construct', 'oath-14', 'boss', { body: '#1e3a40', accent: '#b8904a', glow: '#ffe0a0' }, { scale: 1.3, person: 'oath-14-ninja' }),
+];
+
+export const CREATURE_BY_ID = Object.fromEntries([...CREATURES, ...WILDLIFE, ...STORY_BOSSES].map((c) => [c.id, c]));
 
 /** Stat template by role (scaled by level in the simulation). */
 export const ROLE_STATS = {

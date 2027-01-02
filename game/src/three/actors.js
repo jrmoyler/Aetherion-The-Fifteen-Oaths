@@ -216,7 +216,7 @@ function createActors(ctx) {
       const wet = ctx.world?.wetness ?? { value: 0 };
       if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
       if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...roleDyes(actor.title, actor.oath, look.palette)); }
-      if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
+      if (actor.kind === 'player' || actor.creature?.person) dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       nb.soil = soilBody(nb, ctx, { floats: ['wraith', 'wisp'].includes(actor.creature?.archetype) }); // mud and snow on boots and hems
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.

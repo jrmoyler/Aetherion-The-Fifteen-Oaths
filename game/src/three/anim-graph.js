@@ -22,6 +22,7 @@ import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
+import { personClips } from './creature/people.js';
 import { shiftClips } from './creatureProportions.js';
 import { ProceduralPose } from './anim-procedural.js';
 import { BeatWatch } from './anim-beats.js';
@@ -89,7 +90,7 @@ export class AnimGraph {
     this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
     const cls = this.kind === 'mob' ? null : /ninja|sorcerer/.exec(opts.identity ?? '')?.[0];
     const raw = withPerformedMoves(gltf.scene, gltf.animations ?? [], cls);
-    const clips = this.kind === 'mob' ? shiftClips(creatureClips(raw), opts.jointShift) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
+    const clips = this.kind === 'mob' ? shiftClips(opts.creature?.person ? personClips(raw) : creatureClips(raw), opts.jointShift) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
     this.gltfScene = gltf.scene; this.authored = cls ? gltf.animations ?? [] : null;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
     this.mixer = new AnimationMixer(root);

@@ -9,7 +9,7 @@ import { TEAM_MOB, dealDamage, applyStatus, isStunned, schedule, launchBolt, BOL
 // mobs.js hands these over when it loads (it imports this file, so importing it back would make a cycle).
 let createMob, engage, mobDmg;
 export function bindMobs(fns) { ({ createMob, engage, mobDmg } = fns); }
-import { CREATURES } from '../creatures.js';
+import { CREATURES, CREATURE_BY_ID } from '../creatures.js';
 import { segDist2, q2 } from './util.js';
 import { smash, forceOf } from './property.js';
 
@@ -371,7 +371,7 @@ export function spawnAdds(S, m, spec) {
   const party = m.bs?.n ?? 1;
   let n = Math.round(spec.n + (spec.per ?? 0) * (party - 1));
   if (m.echo) n = Math.max(1, Math.ceil(n / 2));
-  const def = CREATURES.find((c) => c.id === spec.def) ?? CREATURES.find((c) => c.oath === m.oath && c.role === (spec.def ?? 'common'));
+  const def = CREATURE_BY_ID[spec.def] ?? CREATURES.find((c) => c.oath === m.oath && c.role === (spec.def ?? 'common'));
   const cx = spec.x ?? (spec.at === 'home' ? m.home.x : m.x), cz = spec.z ?? (spec.at === 'home' ? m.home.z : m.z);
   const a0 = S.rng() * Math.PI * 2, ring = spec.ring ?? 6;
   const out = [];
