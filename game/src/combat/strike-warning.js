@@ -37,13 +37,13 @@ const HEAD = /* glsl */`
 
 const PERIM_FS = /* glsl */`${HEAD}
   void main() {
-    float f = clamp(vUv.y, 0.0, 1.0), soft = smoothstep(0.0, 0.16, vEdge);
+    float f = clamp(vUv.y, 0.0, 1.0), soft = smoothstep(0.0, 0.34, vEdge);
     if (uShadow > 0.5) {
       float rim = 1.0 - smoothstep(0.1, 0.7, vEdge);
       gl_FragColor = vec4(mix(vec3(0.02, 0.025, 0.035), vec3(0.08, 0.07, 0.09), rim), clamp((0.32 + 0.55 * rim) * uOpacity * soft, 0.0, 1.0));
       return;
     }
-    float band = soft * (1.0 - smoothstep(0.3, 0.52, vEdge));
+    float band = soft * (1.0 - smoothstep(0.3, 0.62, vEdge));
     float glow = soft * (1.0 - smoothstep(0.1, 1.5, vEdge));
     float wave = 0.5 + 0.5 * sin((vAt.x + vAt.z) * 5.2 - uTime * 3.0 * uMotion);
     float strokes = smoothstep(0.55, 0.8, wave) * (1.0 - smoothstep(0.4, 1.9, vEdge));
@@ -51,9 +51,10 @@ const PERIM_FS = /* glsl */`${HEAD}
     float eye = uInner * band * (1.0 - smoothstep(0.35, 0.6, f));
     float front = (1.0 - smoothstep(0.0, 0.05, abs(f - uSweep))) * smoothstep(0.02, 0.1, uSweep);
     float now = uUrgent * mix(0.85, 0.6 + 0.4 * cos(uTime * 22.0), uMotion);
-    vec3 hot = mix(uColor * 1.45, vec3(1.55, 1.44, 1.25), 0.5);
-    vec3 col = vColor * (0.62 + 0.5 * band);
-    col = mix(col, hot, clamp(band * (0.18 + 0.6 * now) + front * 0.35, 0.0, 1.0));
+    // The palette is screen colour: taken as light it came out cream in the daylight grade.
+    vec3 ink = pow(uColor, vec3(2.2)), hot = ink * 1.25 + vec3(0.3, 0.2, 0.1);
+    vec3 col = pow(vColor, vec3(2.2)) * (0.45 + 0.4 * band);
+    col = mix(col, hot, clamp(band * (0.1 + 0.8 * now) + front * 0.35, 0.0, 1.0));
     col = mix(col, vec3(0.95, 1.1, 1.25), eye * 0.7);
     float a = 0.1 + 0.2 * glow + 0.24 * strokes + 0.85 * band + 0.22 * front;
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(a * soft * uOpacity, 0.0, 1.0));
@@ -69,7 +70,7 @@ const FILL_FS = /* glsl */`${HEAD}
     }
     // A tint that thickens towards its front; grass and paving stay readable through it, and nothing in it turns white.
     float front = smoothstep(0.0, 1.0, f / max(uSweep, 0.04));
-    gl_FragColor = vec4(min(uColor * (0.7 + 0.35 * front), vec3(2.0)), clamp((0.14 + 0.5 * front * front) * uOpacity * soft * swept, 0.0, 1.0));
+    gl_FragColor = vec4(min(pow(uColor, vec3(2.2)) * (0.45 + 0.3 * front), vec3(2.0)), clamp((0.14 + 0.5 * front * front) * uOpacity * soft * swept, 0.0, 1.0));
   }`;
 
 function attachOpacityProxy(mat, initialOpacity) {
