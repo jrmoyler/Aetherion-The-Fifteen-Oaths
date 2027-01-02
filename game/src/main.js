@@ -281,6 +281,7 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  import('./three/beasts/index.js').then((m) => { if (!stopped) m.initBeasts(ctx); }).catch((error) => console.warn('[beasts] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
   // the named dungeons, their doors outside and the hall one is in; then the towns and villages between the capitals
   const openDungeons = () => import('./three/dungeons/index.js').then((m) => { if (!stopped) ctx.dungeons = m.initDungeons(ctx); return import('./three/places/index.js'); }).then((m) => { if (!stopped) ctx.places = m.initPlaces(ctx); }).catch((error) => console.warn('[dungeons] unavailable', error));
@@ -326,7 +327,7 @@ async function startClient() {
     trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    ctx.wildlife?.dispose(); // wildlife
+    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); // wildlife
     ctx.dungeons?.dispose(); ctx.places?.dispose();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();

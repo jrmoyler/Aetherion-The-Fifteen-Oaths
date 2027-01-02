@@ -165,6 +165,7 @@
 //   { t:'camp', op:'place', kind, x, z, ry } | { op:'upgrade'|'dismantle'|'rest', id, kind? } | { op:'store'|'take', kind, n }   shared/sim/camp.js
 //   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
 //   { t:'ladder', op:'seen' | 'watch', id? } | { op:'familiar', option:'home'|'walk'|'shape', oath? }   shared/sim/ladder.js
+//   { t:'beasts', op:'mount', kind } | { op:'shape', kind|null } | { op:'tend', id }   shared/sim/beasts.js: what answers { t:'mount' }, and work on worn ground
 //   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
 //   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
 //   { t:'rescue', op:'accept'|'decline', key } | { op:'help', on }   shared/sim/rescue.js: answer the one offer that stands open; turn help on or off

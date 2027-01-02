@@ -29,6 +29,7 @@ import { projectileWake, impactSpray, groundNormal } from './combat-trails.js';
 import { createSourceAbilities } from './source-abilities.js';
 import { createFxLayer } from './fx-layer.js';
 import { createMatrixAdditions } from './matrix-additions.js';
+import { createZoneOverlap } from './zone-overlap.js';
 import { fxKey } from './fx-palette.js';
 import { hotbarFor } from '../../../shared/abilities.js';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
@@ -63,7 +64,7 @@ export async function initVFX(ctx) {
   const landing = createLandingParticles(ctx);
   // Action-FX layer (trails, charge-ups, layered impacts, projectiles, status bodies) around the source casts.
   const fx = createFxLayer(ctx, { getLightPool: () => source.lightPool });
-  const additions = createMatrixAdditions(ctx, fx);
+  const additions = createMatrixAdditions(ctx, fx), overlap = createZoneOverlap();
   const active = new Set(); const MAX_EFFECTS = 64;
   const scene = ctx.scene;
   function glowMaterial(color) {
@@ -203,6 +204,7 @@ export async function initVFX(ctx) {
           ...opts, palette: PALETTES[ab.id], abilityId: ab.id, radius: ab.radius ?? opts.radius ?? (opts.ultimate ? 5 : 2),
         });
       }
+      overlap.add(handle, ab, opts.caster ?? null, opts.target ?? opts.caster?.position, (opts.castTime ?? 0) - .2);   // the floor is free when the new one comes down
       try { fx.cast(ab, opts, handle); } catch (error) { console.warn('[fx] cast', error); }
       if (opts.ultimate) try { finish(ab, opts, handle); } catch (error) { console.warn('[fx] finale', error); }
       return handle;
@@ -217,11 +219,11 @@ export async function initVFX(ctx) {
     impact(element,pos,strength=1,opts={}) { return fx.impact(element,pos,strength,opts) ?? make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     legacyImpact(element,pos,strength=1,opts={}) { return make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     status(actor,kind,duration=3){return fx.status(actor,kind,duration) ?? make(STATUS_ELEMENT[kind]??'arcane','status',{caster:actor,duration:Math.min(60,duration),radius:1});},
-    stopAll(){landing.stop();source.stopAll();additions.stopAll();fx.stopAll();finales?.stopAll();for(const h of [...active])h.stop();},
+    stopAll(){overlap.clear();landing.stop();source.stopAll();additions.stopAll();fx.stopAll();finales?.stopAll();for(const h of [...active])h.stop();},
     get sourceStats(){return source.stats;},
     get fx(){return fx;},
     get finales(){return finales;},
-    get fxStats(){return fx.stats;},
+    get zones() { return overlap.list; }, get fxStats(){return fx.stats;},
     get renderPasses() {
       const passes = source.renderPasses;
       passes.distortion ||= fx.distorting || !!ctx.riftVisuals?.distorting;
@@ -230,7 +232,7 @@ export async function initVFX(ctx) {
     get activeCount(){return active.size+source.activeCount+additions.activeCount+(finales?.activeCount??0);},
     dispose(){gone=true;offKit?.();offLost?.();this.stopAll();finales?.dispose();landing.dispose();additions.dispose();fx.dispose();source.dispose();clarity.dispose();},
   };
-  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);finales?.update(d);meet(d);for(const h of [...active])h.update(d);},35);
+  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);overlap.update(d);finales?.update(d);meet(d);for(const h of [...active])h.update(d);},35);
   if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)
   return api;
 }

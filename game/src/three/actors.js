@@ -29,7 +29,7 @@ import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
 import { soilBody } from './bodySoil.js';
-import { castRole, dyesOf } from './townsfolk/cast.js';
+import { castRole, roleDyes } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
 import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
@@ -215,7 +215,7 @@ function createActors(ctx) {
       nb = factory.createGltf(container, desc, actor.root);
       const wet = ctx.world?.wetness ?? { value: 0 };
       if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(actor.oath, castRole(actor.title, actor.oath), look.palette)); }
+      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...roleDyes(actor.title, actor.oath, look.palette)); }
       if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       nb.soil = soilBody(nb, ctx, { floats: ['wraith', 'wisp'].includes(actor.creature?.archetype) }); // mud and snow on boots and hems
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
@@ -376,7 +376,7 @@ function createActors(ctx) {
         if (e.anim === 'dead' || (e.hp != null && e.hp <= 0)) setAlive(player, false); else if (e.hp > 0) setAlive(player, true);
         // motion: slows, roots and stuns reach the local feet; the sim grants and takes the mount
         if (e.fx) controller?.setStatuses(e.fx);
-        if (e.mv !== undefined) controller?.setMounted(e.mv === 'ride');
+        if (e.mv !== undefined) controller?.setMounted(e.mv === 'ride', e.mt);
         continue;
       }
       if (e.k === 'o') continue; // world objects (nodes, camps, foundries) belong to three/openworld.js
@@ -613,7 +613,7 @@ function createActors(ctx) {
     tickForge(dt, now); // arsenal-client: one clock for every animated weapon surface
     if (controller) controller.update(dt);
     // motion: the local wing opens with the controller, not a snapshot later; blinks hide the body in transit
-    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
+    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : '', controller.mount?.kind); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
     cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); scenery.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);

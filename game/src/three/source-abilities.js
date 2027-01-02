@@ -131,7 +131,7 @@ export async function createSourceAbilities(ctx) {
   const flash = { trigger(color, intensity) { ctx.bus?.emit?.('combat:flash', { color, intensity }); } };
 
   function targetsAt(floor){
-    const targetProxy=actor=>targetReactions.proxy(actor,floor);
+    const targetProxy=actor=>targetReactions.proxy(actor,typeof floor==='function'?floor():floor);
     let last = -1;
     const slots = [];
     return {
@@ -172,7 +172,9 @@ export async function createSourceAbilities(ctx) {
   async function prepare(abilities=[]) {
     if (disposed) return;
     const tasks = abilities.map(ab => rigs.prepare(ab?.id));
-    if (abilities.some(ab => ab?.id?.startsWith('vfx-shots'))) tasks.push(loadShots().catch(() => {}));
+    const shot = abilities.map(ab => ab?.id).filter(id => id?.startsWith('vfx-shots'));
+    if (shot.length) tasks.push(loadShots().then(layer => layer?.warm(shot)).catch(error => console.warn('[vfx] shots not warmed', error)));
+    else shots?.warm([]);
     await Promise.all(tasks);
   }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {

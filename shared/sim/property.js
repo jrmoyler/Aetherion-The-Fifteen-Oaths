@@ -15,6 +15,8 @@ import { SAFE_RADIUS } from './world.js';
 import { segDist2, q2, clamp } from './util.js';
 import { creditOf, hostile } from './combat.js';
 import { allow, lacking, makeObject, spend } from './wilds.js';
+import { touched } from './meetings.js'; // answering matter out in the country
+import { struck } from './rites.js'; // what a keeper leans on
 
 export const id = 'property';
 /** The town sets a piece right itself when nobody has touched it for this long. */
@@ -53,7 +55,9 @@ const say = (S, op, e, src, el) => S.ev({ type: 'prop', op, id: e.id, sub: e.pub
  */
 export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
   const P = S.property;
-  if (!P || !(force > 0)) return;
+  if (!(force > 0)) return;
+  touched(S, src, x, z, reach, element, covers, tag); struck(S, src, x, z, reach, force, covers);
+  if (!P) return;
   for (const town of P.towns) {
     const span = SAFE_RADIUS + reach;
     if ((town.x - x) ** 2 + (town.z - z) ** 2 > span * span) continue;
@@ -123,9 +127,10 @@ export function interact(S, p, eid) {
   else if (p.gold >= MEND_COINS) { p.gold -= MEND_COINS; p.youDirty = true; p.saveDirty = true; }
   else { S.sysTo(p, `To mend the ${e.name}, bring ${costText(def.mend)} or ${MEND_COINS} coins. Left alone, the town will see to it.`); return true; }
   e.hands ??= new Map();
-  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + 1);
+  const twice = p.company?.handy && e.pub.stage === 'broken'; // taught at Una Brin's school: raised and made sound in one go
+  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + (twice ? 2 : 1));
   e.touched = S.t;
-  e.pub.stage = e.pub.stage === 'broken' ? 'cracked' : 'whole';
+  e.pub.stage = e.pub.stage === 'broken' && !twice ? 'cracked' : 'whole';
   e.wear = e.pub.stage === 'cracked' ? def.blows * .5 : 0;
   S.republish(e);
   say(S, 'mend', e, p);

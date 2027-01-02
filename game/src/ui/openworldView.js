@@ -247,8 +247,8 @@ export function campView(camp, wilds, pos = null, level = MAX_LEVEL) {
 }
 
 // ---------------------------------------------------------------------------------------------- saga
-export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Realm reviews', road: 'Roads between realms' };
-const BOOK_ORDER = ['main', 'clan', 'arc', 'road', 'review'];
+export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Realm reviews', road: 'Roads between realms', company: 'People you travel with' };
+const BOOK_ORDER = ['main', 'clan', 'company', 'arc', 'road', 'review'];
 /**
  * you.saga ready to read. Tales are gathered into books: an act, your clan, a realm's arc, a road, the reviews.
  * lore: the saga's own index (QUEST_BY_ID, CHOICES) once it has been fetched, for the names of finished tales and of choices.
@@ -267,7 +267,7 @@ export function sagaView(saga, { lore = null, level = 0 } = {}) {
   };
   const active = (saga.active ?? []).map((q) => ({ ...shape(q), tracked: q.id === saga.tracked, count: q.need > 1 ? `${q.progress} of ${q.need}` : '', choice: q.choice?.options?.length ? q.choice : null,
     // A decision is spoken to a person: until the player stands before them, say who and where.
-    meet: q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
+    meet: q.kind === 'check' ? `Say what you found to ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
   const available = (saga.available ?? []).map(shape);
   return {
     act: saga.act ?? 1, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
@@ -282,7 +282,13 @@ export function sagaObjective(saga) {
   const q = saga?.active?.find((k) => k.id === saga.tracked) ?? null;
   if (!q || !Number.isFinite(q.waypoint?.x) || !Number.isFinite(q.waypoint?.z)) return null;
   return { id: `saga:${q.id}`, title: q.title, saga: true, marker: questMarker(q), chapter: q.title, objective: q.objective, text: q.objective, progress: q.progress ?? 0, goal: q.need ?? 1, done: false,
-    kind: { talk: 'talk', choose: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
+    kind: { talk: 'talk', choose: 'talk', check: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
+}
+
+/** The rite a hero has taken up, set among the quests. They asked for it a moment ago, so it leads until it is done or put down. */
+export function riteObjective(now) {
+  if (!now || !Number.isFinite(now.at?.x) || !Number.isFinite(now.at?.z)) return null;
+  return { id: 'rite:now', title: now.title, saga: true, follow: true, marker: questMarker({ kind: now.way === 'trial' ? 'kill' : 'visit' }), chapter: now.title, objective: now.line, text: now.line, progress: 0, goal: 1, done: false, kind: now.way === 'trial' ? 'kill' : 'visit', waypoint: { label: 'The proving ground', ...now.at } };
 }
 
 // ---------------------------------------------------------------------------------------------- notices
@@ -318,6 +324,12 @@ export function objectAction(e, you, now = 0) {
     if (!e.stage || e.stage === 'whole' || !Object.hasOwn(PROPERTY, e.sub)) return null;
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
+  }
+  if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
+  if (e.obj === 'matter') return { label: `Study the ${e.name}`, open: 'elements', about: e.sub };
+  if (e.obj === 'rite') {
+    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return null;
+    return label ? { label, send: { t: 'interact', id: e.id } } : now?.oath === e.oath || e.sub !== 'store' ? null : { label: 'Look over the proving ground', send: { t: 'interact', id: e.id } };
   }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };

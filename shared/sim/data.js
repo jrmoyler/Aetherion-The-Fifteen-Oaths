@@ -173,6 +173,8 @@ export const NPC_TEXT = {
   trainer: (o, n, cls) => `"A ${cls} of ${o.name} fights with intent, not appetite. Rest here and I will see your wounds closed and your focus restored."`,
   warden: (o) => `"The approaches are not safe. The bounty board pays in coin for every threat cleared beyond the city ring."`,
   chronicler: (o, n) => `${n} closes a ledger. "I record what happened, not what was promised. Ask, and I will tell you where the road leads."`,
+  wayfarer: () => '"Still going your way," says Tarin Esh. He has the document case open on his knee, and two columns ruled on the page. "I have only got as far as the date."',
+  handler: () => 'Dessa Rowan looks at your boots first, and then at you. "You have walked that," she says. She seems to think better of you for it.',
   artisan: (o) => `"Bring me gear and coin and I will temper it in the way of ${o.name}: ${o.materials.slice(0, 2).join(' and ')}."`,
 };
 

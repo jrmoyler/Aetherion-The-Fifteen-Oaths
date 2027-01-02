@@ -319,7 +319,7 @@ function build(ctx) {
     if (top === 'dialog' || !gs.inGame) return;
     // connect: window keys come from the binding table, so a rebound key still swaps windows
     const table = ctx.input?.BINDINGS ?? {}, action = Object.keys(table).find((a) => table[a].includes(e.code));
-    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', path: 'path', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
+    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', path: 'path', beasts: 'beasts', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
     if (name && windows[name]) { done(); ui.toggleWindow(name); }
   }, true);
 

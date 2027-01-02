@@ -60,6 +60,13 @@ function measure(ground) {
   let n = Math.max(12, lit / 4), got = 0, sum = 0; for (let k = 127; k >= 0 && got < n; k--) { const t = Math.min(hist[k], n - got); got += t; sum += t * (k + .5) / 128; }
   return { area: +(lit / N * 100).toFixed(2), con: +(lit > 8 ? sum / got * Math.min(1, lit / 12) : 0).toFixed(3), blown: +(hot / Math.max(1, lit)).toFixed(2), lum: +(rim / Math.max(1, lit)).toFixed(2), foe: +(hid[0] / Math.max(1, seen[0])).toFixed(2), me: +(hid[1] / Math.max(1, seen[1])).toFixed(2), hue: [+(a1 / Math.max(1, lit)).toFixed(3), +(b1 / Math.max(1, lit)).toFixed(3)] };
 }
+/** How much of the foe is still seen: he is painted white, then black, and what that changes on the screen is him. 0..1. */
+const plain = ['#ffffff', '#000000'].map((c) => new THREE.MeshBasicMaterial({ color: c })); let bare = 0;
+function sight(first) {
+  const own = foe.mesh.material, hid = me.mesh.visible; me.mesh.visible = false; const got = plain.map((m) => { foe.mesh.material = m; return draw().data; }); foe.mesh.material = own; me.mesh.visible = hid; const b = box(foe); let sum = 0; // over his own size on the screen: one dragged away is not one hidden
+  for (let y = Math.max(0, b[2] | 0); y < Math.min(H, b[3]); y++) for (let x = Math.max(0, b[0] | 0); x < Math.min(W, b[1]); x++) { const i = (y * W + x) * 4; sum += Math.abs(got[0][i] - got[1][i]) + Math.abs(got[0][i + 1] - got[1][i + 1]) + Math.abs(got[0][i + 2] - got[1][i + 2]); }
+  sum /= Math.max(1, (b[3] - b[2]) * (b[1] - b[0])); if (first) { bare = sum; return 1; } return +(sum / Math.max(.01, bare)).toFixed(2);
+}
 /** A 16 by 12 picture of how light or dark the move is against its ground: what is left of it for an eye without colour. */
 function shadowOf(ground) { const b = base[ground], out = new Float32Array(192), sx = W / 16, sy = H / 12; for (let p = 0; p < N; p++) out[(p / W / sy | 0) * 16 + (p % W / sx | 0)] += now[p * 3] - b[p * 3]; return [...out].map((x) => +(x / sx / sy).toFixed(3)); }
 
@@ -89,12 +96,15 @@ async function play(job) {
       brew: [() => vfx.brew(job.el, foe, 1.6, true), .45, [6]], }[job.kind];
     stand({ foes: A[2] }); [go, strike] = A; tail = .9;
   }
-  times ??= [cast ? cast * .7 : null, strike - .08, strike, strike + .08, strike + .17, strike + .3, strike + .5, strike + .8, strike + 1.3, strike + tail].filter((t) => t != null && t > .03 && t <= strike + tail + 1e-6).sort((a, b) => a - b);
+  times ??= [cast ? cast * .7 : null, ...(['spit', 'shot'].includes(job.kind) ? [strike * .2, strike * .4, strike * .6] : []), strike - .08, strike, strike + .08, strike + .17, strike + .3, strike + .5, strike + .8, strike + 1.3, strike + tail].filter((t) => t != null && t > .03 && t <= strike + tail + 1e-6).sort((a, b) => a - b);
   for (let i = 0; i < 2; i++) tick(DT); // nothing of the last move is left
   for (const g in GROUNDS) { dress(g); base[g] = lab(draw().data, base[g] ?? new Float32Array(N * 3)); }
+  sight(true);
   const rows = [], frames = []; let ei = 0, si = 0, best = -1, peak = null, calls = 0, tris = 0, parts = 0, hitch = 0;
   const h = go?.(); if (h?.ready) await Promise.race([h.ready, new Promise((r) => setTimeout(r, 3500))]);
+  const lands = job.kind === 'tech' ? !ab.healing && ab.shape !== 'self' && ab.shape !== 'summon' : ['spit', 'shot'].includes(job.kind), by = job.kind === 'spit' ? foe : me, on = by === me ? foe : me, of = ab?.element ?? job.el; let struck = false;
   for (let t = 0, k = 0; k < times.length; t += DT) {
+    if (lands && !struck && t >= strike) { struck = true; bus.emit('net:ev', { e: { type: 'hit', src: by.id, dst: on.id, element: of, school: ab?.school, amount: 50 } }); vfx.impact(of, at(on), .62); }
     if (job.rec) { const { snaps, events } = job.rec; while (si < snaps.length && snaps[si].t <= t) { for (const [id, x, z] of snaps[si].p) list.get(id)?.position.set(x, 0, z); si++; } while (ei < events.length && events[ei].t <= t) director.handle(events[ei++].e); }
     const c0 = performance.now(); tick(DT); hitch = Math.max(hitch, performance.now() - c0);
     if (t + DT * .5 < times[k]) continue;
@@ -102,6 +112,7 @@ async function play(job) {
     for (const g in GROUNDS) { dress(g); renderer.info.reset(); row.g[g] = measure(g); calls = Math.max(calls, renderer.info.render.calls); tris = Math.max(tris, renderer.info.render.triangles);
       if (g === 'pale') { const s = Math.sqrt(row.g[g].area) * row.g[g].con; if (s > best) { best = s; peak = { t: row.t, shade: shadowOf(g) }; frames.length = 0; frames.push(k); } }
       if (job.keep) { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(flat, 0, 0); (row.pic ??= {})[g] = c; } }
+    dress('green'); foe.mesh.visible && (row.sight = Math.min(1, sight()));
     const st = vfx.fxStats; parts = Math.max(parts, st.glow + st.soft + st.sparks + st.forms + (st.volumes ?? 0)); rows.push(row); k++;
   }
   if (job.rec) { director.handle({ type: 'ult', op: 'end', src: 'c1', id: job.rec.id }); for (let i = 0; i < 90; i++) director.update(1 / 15); }
