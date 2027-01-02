@@ -15,6 +15,8 @@ export const HINTS = [
   { id: 'kit', when: (s) => s.kits > 0 && !s.camps, title: 'You carry a Camp Kit', text: (d, name) => `Find level ground away from the sanctuaries, then ${key(d, name, 'camp', 'tap Realms, then Camp')} to pitch it.` },
   { id: 'craft', when: (s) => !s.kits && !s.camps && s.materials.timber >= 4 && s.materials.fibre >= 4, title: 'Enough for a camp', text: (d, name) => `Four Timber and four Fibre make a Camp Kit: ${key(d, name, 'wilds', 'tap Realms, then Craft')}.` },
   { id: 'carcass', when: (s) => s.near === 'carcass', title: 'Waste nothing', text: () => 'Stand by the fallen beast to dress it for meat, hide and bone. A realm counts the beasts it loses.' },
+  { id: 'beast', when: (s) => s.beast, title: 'It means you no harm', text: (d, name) => `Walk, do not run, and stand still a moment to see what it does. Your notes are under Beasts: ${key(d, name, 'beasts', 'tap Realms, then Beasts')}.` },
+  { id: 'shape', when: (s) => s.shape, title: 'A borrowed shape', text: (d, name) => `For a few moments you can travel as something else. Choose it under Beasts: ${key(d, name, 'beasts', 'tap Realms, then Beasts')}.` },
   { id: 'node', when: (s) => s.near === 'node', title: 'The land gives', text: (d, name) => `Timber, herbs, stone and ore stand beside every road. Come close and ${key(d, name, 'interact', 'tap the prompt')}. What is picked bare grows back.` },
 ];
 export const nextHint = (state, told) => HINTS.find((k) => !told.has(k.id) && k.when(state)) ?? null;

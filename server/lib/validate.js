@@ -79,6 +79,8 @@ const V = {
     && (m.aim === undefined || m.aim === null || vec3(m.aim)) && (m.dir === undefined || m.dir === null || vec2(m.dir))
     && { t: 'ult', op: m.op, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null },
   mount: (m) => typeof m.on === 'boolean' && { t: 'mount', on: m.on },
+  // what answers the call, and work on worn ground (shared/sim/beasts.js)
+  beasts: (m) => (m.op === 'tend' ? str(m.id, 48) && { t: 'beasts', op: 'tend', id: m.id } : oneOf(m.op, ['mount', 'shape']) && (str(m.kind, 32) || (m.op === 'shape' && m.kind === null)) && { t: 'beasts', op: m.op, kind: m.kind }),
 };
 
 export function validate(m) {

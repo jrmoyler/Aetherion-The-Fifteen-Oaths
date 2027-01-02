@@ -5,11 +5,12 @@
 // landing rolls and staggers, knock-back, statuses from the sim, and abilities that carry the caster.
 // The numbers and the pure flight/mount steps are in shared/sim/motion.js so the sim checks the same rules.
 import { DODGE_DURATION, setTravelDirection } from '../three/character/locomotion.js';
-import { CLASSES, regionAt } from '@shared/oaths.js';
+import { CLASSES, OATHS, regionAt } from '@shared/oaths.js';
 import { trialHeight } from '../../../shared/ward-trials.js';
 import { MOVE_HZ } from '@shared/protocol.js';
-import { WORLD_HALF } from '@shared/terrain.js';
+import { WORLD_HALF, roadInfo } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
+import { rideOf, footing, snowy } from '@shared/beasts.js';
 import { SPRINT, STRIDE_RESERVE, strideLeft, strideFactor, GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
 
 export const TUNING = {
@@ -71,6 +72,7 @@ export class PlayerController {
 
   /** A blow that throws the body: metres per second along x/z and up. Input is ignored while it carries. */
   knock(x = 0, z = 0, up = 0) {
+    if (this.mount?.ride.anchor) return; // a stone shell is not pushed
     if (this.actor.alive === false || this.script) return;
     const k = Math.min(1, 14 / Math.max(14, Math.hypot(x, z)));
     this.closeGlide('hit');
@@ -80,12 +82,18 @@ export class PlayerController {
   }
 
   /** The sim granted or took the mount. */
-  setMounted(on) {
+  setMounted(on, kind = null) {
     if (!!this.mount === !!on) return;
     this.closeGlide('mount');
-    if (on) { this.mount = { speed: Math.min(MOUNT.trot, Math.hypot(this.vel.x, this.vel.z)), yaw: this.yaw }; this.dodgeT = -1; this.rollT = -1; }
+    if (on) { const ride = rideOf(kind); this.mount = { ride, kind: ride.id, fallT: 0, speed: Math.min(ride.trot, Math.hypot(this.vel.x, this.vel.z)), yaw: this.yaw }; this.dodgeT = -1; this.rollT = -1; }
     else { this.mount = null; }
-    this.ctx.bus?.emit('player:mount', { on: !!on });
+    this.ctx.bus?.emit('player:mount', { on: !!on, kind: this.mount?.kind });
+  }
+
+  /** What is under the ride's feet, asked five times a second: road, snow or water change its pace. */
+  footing(ride, pos) {
+    if (this.time >= (this.footAt ?? 0)) { this.footAt = this.time + .2; const wet = this.waterLevel(pos.x, pos.z) - pos.y > -.2; let o = null, bd = Infinity; for (const q of OATHS) { const d = (q.center[0] - pos.x) ** 2 + (q.center[1] - pos.z) ** 2; if (d < bd) { bd = d; o = q; } } this.foot = footing(ride, { water: wet, snow: snowy(o.biome, pos.y), road: roadInfo(pos.x, pos.z).d < 5 }); }
+    return this.foot ?? 1;
   }
 
   /** Why a mount cannot be called here, or null. The sim checks the story and combat; walls are known only here. */
@@ -367,7 +375,7 @@ export class PlayerController {
       if (this.step_.t <= 0) { this.vel.x *= .35; this.vel.z *= .35; } // plant the foot
     } else if (riding && this.grounded && !knocked) {
       // The mount carries its own speed and heading: no strafing, a turning circle that widens with pace.
-      stepMount(riding, { x: wx, z: wz }, held ? 0 : mag, !!st.sprint, dt, this.status.mul);
+      stepMount(riding, { x: wx, z: wz }, held ? 0 : mag, !!st.sprint, dt, this.status.mul * this.footing(riding.ride, pos), riding.ride);
       const flowX = tx - wx * speed, flowZ = tz - wz * speed;
       this.vel.x = Math.sin(riding.yaw) * riding.speed + flowX; this.vel.z = Math.cos(riding.yaw) * riding.speed + flowZ;
     } else if (riding && !knocked) {
@@ -383,7 +391,7 @@ export class PlayerController {
 
     // ---- slope limit (block uphill component on steep terrain)
     const n = this.grounded && !this.swimming && this.normalY(pos.x + this.vel.x * 0.15, pos.z + this.vel.z * 0.15);
-    const limit = Math.cos(T.slopeLimitDeg * Math.PI / 180);
+    const limit = Math.cos((T.slopeLimitDeg + (riding?.ride.slope ?? 0)) * Math.PI / 180), stepUp = T.stepUp + (riding?.ride.step ?? 0);
     if (n && n.y < limit) {
       const hl = Math.hypot(n.x, n.z) || 1, dx = n.x / hl, dz = n.z / hl; // downhill direction
       const up = -(this.vel.x * dx + this.vel.z * dz);
@@ -397,15 +405,15 @@ export class PlayerController {
     let nx = ox + this.vel.x * dt, nz = oz + this.vel.z * dt;
     const tryMove = (x, z) => {
       const g = this.groundAt(x, z, pos.y);
-      if ((this.grounded || this.swimming) && g - pos.y > T.stepUp) return false;
+      if ((this.grounded || this.swimming) && g - pos.y > stepUp) return false;
       return true;
     };
     if (!tryMove(nx, nz)) {
       if (tryMove(nx, oz)) nz = oz; else if (tryMove(ox, nz)) nx = ox; else { nx = ox; nz = oz; }
     }
     const p = this.pos; p.x = nx; p.y = pos.y; p.z = nz;
-    ctx.collision?.resolve?.(p, riding ? 0.7 : T.radius, (a.body?.height ?? 1.8) * 0.95 + (riding ? MOUNT.saddle * 0.6 : 0), T.stepUp);
-    ctx.world?.resolveTrunks?.(p, riding ? 0.7 : T.radius * 0.8, pos.y); // trees are solid up to their crown
+    ctx.collision?.resolve?.(p, riding ? riding.ride.width : T.radius, (a.body?.height ?? 1.8) * 0.95 + (riding && !riding.ride.morph ? MOUNT.saddle * 0.6 : 0), stepUp);
+    ctx.world?.resolveTrunks?.(p, riding ? riding.ride.width : T.radius * 0.8, pos.y); // trees are solid up to their crown
     nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)); nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
 
     // ---- water
@@ -413,8 +421,9 @@ export class PlayerController {
     const terrain = ctx.world?.sampleTerrain?.(nx, nz);
     const terr = terrain?.h ?? this.terrainH(nx, nz);
     const lava = terrain?.lava ?? ctx.world?.lavaAt?.(nx, nz) ?? 0;
-    const g = ctx.collision?.groundAt ? this.groundAt(nx, nz, pos.y + 0.05) : terr;
-    const depth = wl - g;
+    const bed = ctx.collision?.groundAt ? this.groundAt(nx, nz, pos.y + 0.05) : terr;
+    // A hull, or a swimmer's shape, treats the surface as the floor; stilts only find the water shallower.
+    const g = riding?.ride.float && wl - bed > .35 ? wl - .12 : bed, depth = wl - g - (riding?.ride.wade ?? 0);
     const h = a.body?.height ?? 1.8;
     // Predict contact so even a terminal-speed fall can't hit the bed first.
     if (!this.swimming && depth > T.swimDepth && pos.y + Math.min(0, this.vel.y) * dt < wl - .9) {
@@ -443,7 +452,7 @@ export class PlayerController {
       const canJump = this.time - this.lastGrounded <= T.coyote && rolled;
       if (this.jumpReq >= 0 && this.time - this.jumpReq <= T.jumpBuffer && canJump && alive && !this.frozen && !held && !knocked) {
         this.dodgeT = -1; this.step_.t = 0;
-        this.vel.y = riding ? MOUNT.jumpVel : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
+        this.vel.y = riding ? riding.ride.jump : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
         a.body?.animator.setState('jump');
         ctx.bus?.emit('player:jump', { x: nx, y: pos.y, z: nz });
       }
@@ -457,7 +466,10 @@ export class PlayerController {
       const initialVy = this.vel.y;
       const lift = !this.grounded && lava > 0 && terr >= wl
         ? thermalAt(nx, nz, lava) * Math.max(0, 1 - Math.max(0, pos.y - terr) / 18) : 0;
-      this.vel.y = Math.max(-T.terminal, initialVy - (T.gravity - lift) * dt);
+      // Some rides come down slowly, for as long as they can hold it.
+      const held2 = riding?.ride.fall && !this.grounded && initialVy < 0 && riding.fallT < riding.ride.fall;
+      if (held2) riding.fallT += dt; else if (riding && this.grounded) riding.fallT = 0;
+      this.vel.y = Math.max(held2 ? -3.2 : -T.terminal, initialVy - (T.gravity - lift) * (held2 ? .4 : 1) * dt);
       ny = pos.y + (initialVy + this.vel.y) * 0.5 * dt;
       ny = this.clipRise(nx, nz, pos.y, ny, h * .95);
       if (this.vel.y <= 0 && (ny <= g || (this.grounded && pos.y - g <= T.stepDown))) {
@@ -531,7 +543,7 @@ export class PlayerController {
     // wall can leave the requested velocity high even at a dead stop.
     a.sprinting = sprinting && this.groundSpeed > this.speed * 1.1 && this.dodgeT < 0;
     // 0..1 for the lens: how far past a sprint the body is travelling
-    const rushT = riding ? Math.max(0, Math.min(1, (this.groundSpeed - MOUNT.trot) / (MOUNT.gallop - MOUNT.trot))) * 0.45 : 0;
+    const rushT = riding ? Math.max(0, Math.min(1, (this.groundSpeed - riding.ride.trot) / (riding.ride.gallop - riding.ride.trot))) * 0.45 : 0;
     this.rush += (rushT - this.rush) * (1 - Math.exp(-4 * dt)); a.rush = this.rush;
 
     // ---- events + network

@@ -5,6 +5,7 @@ import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
 import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
+import { BEAST_BY_ID, SIGHTS } from '@shared/beasts.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import './openworld.css';
@@ -35,7 +36,7 @@ export function createOpenWorldUI(ui) {
   api.load = async (place) => {
     const make = await import('./screens.js');
     if (screens.covenant) return;
-    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui);
+    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui); screens.beasts = make.createBeastScreen(ui);
     for (const [id, s] of Object.entries(screens)) place(id, s);
   };
   api.journal = createSagaJournal(ui);
@@ -92,6 +93,13 @@ export function createOpenWorldUI(ui) {
     else if (e.kind === 'unlock') ui.notify?.celebrate?.({ kind: 'quest', kicker: `${ASPECT_BY_ID[e.aspect]?.name ?? 'Your path'} opens`, title: e.name, sub: e.text });
   });
 
+  // ---------- the animals: a note written down, a piece of work done, and what is being watched
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame || !gs.isSelf(e?.id)) return;
+    if (e.type === 'beast-note') ui.notify?.celebrate?.({ kind: 'quest', kicker: 'You write it down', title: `${BEAST_BY_ID[e.sub]?.name}, ${BEAST_BY_ID[e.sub]?.does[SIGHTS.indexOf(e.act)]}`, sub: e.text });
+    else if (e.type === 'beast-care') ui.toast(e.text, 'good');
+  });
+
   // ---------- the prompt
   /** What the interact key would do here: {label, d, run} or null. */
   function action(p) {
@@ -127,7 +135,8 @@ export function createOpenWorldUI(ui) {
     let bd = 13; ctx.openworld?.forEach?.((e) => { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd && (e.obj === 'carcass' || (e.obj === 'node' && e.stage !== 'spent'))) { bd = d; state.near = e.obj; } });
     if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
     const home = OATH_BY_ID[here]?.center;
-    return { ...state, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
+    const beast = ctx.beasts?.nearest?.(p);
+    return { ...state, beast: !!beast && beast.d < 45, shape: (you.beasts?.shapes?.length ?? 0) > 0, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
       suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0, named: Object.values(you.renown?.towns ?? {}).some((t) => t.clear) };
   }
   let clock = 0;

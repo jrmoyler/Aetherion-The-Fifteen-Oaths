@@ -69,3 +69,6 @@ SYSTEMS.push(rescue); // after records: a helped win is still marked when the re
 import * as gifts from './gifts.js'; // economy: what heroes give the towns
 import * as daily from './daily.js'; // daily loop: the day's board
 SYSTEMS.push(gifts, daily);
+
+import * as beasts from './beasts.js'; // the animals nobody fights, the realms' mounts and borrowed shapes
+SYSTEMS.push(beasts); // after wilds: it uses its ground, its pouch limit and its skills

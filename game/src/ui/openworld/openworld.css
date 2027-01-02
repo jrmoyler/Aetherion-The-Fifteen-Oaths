@@ -287,3 +287,22 @@
 .ae-path-thin i { display: block; height: 100%; background: #c9a866; }
 @media (max-width: 1100px) { .ae-path-top { grid-template-columns: minmax(0, 1fr); } .ae-path-wheel { max-width: 370px; } }
 @media (max-width: 700px) { .ae-path-techs { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- beasts: what answers the call, and the notes */
+.ae-beast-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0 24px; }
+.ae-beast-ride { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 0; border-top: 1px solid var(--rule-faint); }
+.ae-beast-ride .tx, .ae-beast-note .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ae-beast-ride strong, .ae-beast-note strong { color: var(--text); font-weight: 600; }
+.ae-beast-ride strong em { margin-left: 8px; font: 500 12px var(--sans); color: #ecd195; }
+.ae-beast-ride small, .ae-beast-note small { color: var(--text-2); font-size: 13px; line-height: 1.4; }
+.ae-beast-ride.is-chosen strong { color: #ecd195; }
+.ae-beast-ride.is-away .ae-beast-em { opacity: .45; }
+.ae-beast-em { flex: none; width: 32px; height: 32px; color: #c9a866; }
+.ae-beast-em svg { display: block; width: 100%; height: 100%; }
+.ae-beast-notes > li { border-top: 1px solid var(--rule-faint); }
+.ae-beast-note { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 4px; background: none; border: 0; text-align: left; color: var(--text); cursor: pointer; }
+#ui .ae-beast-note { font: 400 14px/1.4 var(--sans); }
+.ae-beast-note:hover { background: rgba(214, 200, 168, .06); }
+.ae-beast-lines { padding: 0 4px 12px 48px; display: grid; gap: 6px; color: var(--muted); }
+.ae-beast-lines .is-met { color: var(--text); }
+@media (max-width: 620px) { .ae-beast-rides { grid-template-columns: 1fr; } }
