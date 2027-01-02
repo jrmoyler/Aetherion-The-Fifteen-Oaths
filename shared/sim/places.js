@@ -118,3 +118,8 @@ export function choose(S, p, n, option) {
   if (!placeOf(S, n)) return null;
   const said = talk(S, p, n, option); S.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...said }); return true;
 }
+/** Offline, with a chosen starting place only: /place 3-town stands the hero at its edge. */
+export function command(S, p, cmd, rest) {
+  const t = cmd === 'place' && S.places.find((q) => q.key === rest); if (!t) return false;
+  S.place(p, t.x + Math.sin(t.ry) * 16, t.z + Math.cos(t.ry) * 16, 'travel'); return true;
+}
