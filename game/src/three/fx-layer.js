@@ -375,7 +375,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const fx = x + Math.sin(ry) * out * size, fz = z + Math.cos(ry) * out * size, gy = combatFloor(ctx.world, fx, fz, y) ?? y, S = end ? 1.3 : .95, near25 = !caster.body || opts.local || near(anchor, 25);
       if (near25) shapes(c, { x: fx, y: y + 1.05 * size, z: fz, gy }, { size: .7 * S, amount: .6, dir: _aim.set(Math.sin(ry), 0, Math.cos(ry)), residue: false });
       debris(c, c.pal.debris, fx, y + .9 * size, fz, tierCount(end ? 12 : 7, tier), S, _aim.set(Math.sin(ry), .25, Math.cos(ry)));
-      if (crack) { const g = groundNormal(ctx.world, { x: fx, y: gy, z: fz }); ring(c, fx, gy + .06, fz, .95 * crack * S * size, .3, .05, g, 0); if (opts.local || end) decal(c, fx, gy, fz, .62 * crack * S * size, 4, g); if (SMOKY.has(key)) smoke(c, fx, gy + .1, fz, tierCount(4 * S, tier), S); }
+      if (crack) { const g = groundNormal(ctx.world, { x: fx, y: gy, z: fz }); ring(c, fx, gy + .06, fz, .95 * crack * S * size, .3, .05, g, 0); if (opts.local || end) decal(c, fx, gy, fz, .62 * crack * S * size, 4, g); smoke(c, fx, gy + .1, fz, 4 * S, S); }
       if (opts.local) sys.light(c.light, fx, y + 1.3, fz, (end ? 7 : 4.5) * (.5 + .5 * flashOf()), 5, .16);
     };
     return add({
@@ -734,9 +734,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     }
     // Light alone vanishes on snow and at noon: every landing also breaks the ground and marks it dark.
     const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); };
-    // Ground pulses follow server area timing, including the three extra
-    // one-second ticks for an ultimate. This stays readable while a cold TSL
-    // pack is compiling. Mechanics/Foundry provide their own cadence.
+    // One front for every blow the simulation lands (fx-facts.js), an ultimate's three later ticks included. It reads
+    // even while a staged shot is still compiling.
     let pulses;
     if (shape === 'zone' && opts.target) {
       const own = !ab.family; // Mechanics and Foundry strike their own ground (matrix-additions.js): here only the reach and the air

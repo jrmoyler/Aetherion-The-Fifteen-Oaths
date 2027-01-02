@@ -91,7 +91,7 @@ const FRAGMENT = /* glsl */`
     h = sqrt(h); float t0 = max(0., (-b - h) / a), t1 = (-b + h) / a;
     // The ground ends it: the path through it shortens to nothing there, so there is no seam.
     float ground = (vWay.w - vAt.y) / scale.y; if (dir.y < 0.) t1 = min(t1, (ground - ro.y) / dir.y); if (t1 <= t0) discard;
-    float dt = (t1 - t0) / float(STEPS), len = dt * vAt.w, left = 1.;
+    float dt = (t1 - t0) / float(STEPS), len = dt, left = 1.;   // dir is scaled, so t is metres
     float jitter = STEPS > 1 ? fract(52.982919 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .5;
     vec3 light = vec3(0.), sun = normalize(uSun / scale * vAt.w);
     float cosine = dot(rd, uSun), ahead = .8 + .9 * pow(max(0., cosine), 6.);   // brighter round the edge against the sun
