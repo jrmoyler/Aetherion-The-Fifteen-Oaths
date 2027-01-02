@@ -19,7 +19,7 @@
 //                                                     visits[n].runs and .best (ms) survive a cold reconnect.
 //                                                     .last (ms) is the latest result until another start or cold reload.
 //   { t:'travel', shrine }                           fast-travel to a discovered shrine (oath id)
-//   { t:'respawn' }
+//   { t:'respawn', at?:'shrine' }                   'shrine' when a stuck hero who could wake beside the fight would rather not
 //   { t:'ping', c }                                  c = client time ms
 //
 // SERVER -> CLIENT
@@ -166,9 +166,10 @@
 //   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
 //   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
 //   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
+//   { t:'rescue', op:'accept'|'decline', key } | { op:'help', on }   shared/sim/rescue.js: answer the one offer that stands open; turn help on or off
 //   { t:'finisher', target }   execute a creature whose stance is broken, at blade's reach (shared/sim/prowess.js)
 //   covenant, wilds, camp and saga share one shape: { op, id?, kind?, oath?, option?, x?, z?, ry?, n? }.
-//   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records - are answered while the
+//   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records, rescue - are answered while the
 //   offline world is paused, without advancing time (game/src/net/menuMessages.js). Everything else waits for the world.
 //
 // SERVER -> CLIENT
@@ -177,6 +178,7 @@
 //   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit,rank?}},
 //                         streaks:{life,seal,hunt:{cur,best}}, ach:{[id]:serverMs}, prog:{dodges,reactions[],classes[],shrines} }
 //     boss key = creature id, 'herald:<oath>' for a world-event Herald, or 'warden:<creature id>' for a rift's last foe. ms = best time; noHit = done once untouched.
+//   PlayerState.rescue { help, offer:{key, title, text, cost}|null, aid:[{key, kind:'ward'|'time', name}] }   help for a stuck hero
 //   welcome.world.events: [{id, kind, region, until, x, z, mob, text}]   world events already running (same fields as 'world' below)
 //   GameEvents:
 //   'opening'  {src, dst}                           near src: player dst out-stepped src's strike and may counter (1.6 s)
@@ -192,6 +194,9 @@
 //               shards only when the grade is a new best for that foe
 //              {kind:'streak', key:'life', n, best:true, shards?}       private: 10/25/50/100/250 foes without falling
 //              {kind:'achievement', key, name, shards}                  private: a feat earned (shared/sim/records.js ACHIEVEMENTS)
+//              a boss felled under a ward carries helped:true and best:false, and changes no record
+//   'rescue'   {op:'hint', key, text} | {op:'aid', key, kind, name} | {op:'won', key, text, n, gold, shards, helped}   private (shared/sim/rescue.js)
+//   'death'    gains wake:[x,z] and again:true when a hero stuck on that fight will wake beside it, whole
 //   'records'  {board:[{id, name, oath, lvl, me, top, topMs, rifts:{[tier]:ms}, bosses, flawless, ach, streak}]}   private, answers op 'board'
 //   'riftClear' gains record:{ms, prev, best, noHit, streak}             the same result, on the reward card
 //

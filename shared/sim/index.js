@@ -42,6 +42,7 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { fell, tryAgain, tapped } from './rescue.js';
 import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
@@ -427,10 +428,10 @@ class Sim {
       case 'loadout': return this.setLoadout(p, msg);
       case 'target': { const e = msg.id == null ? null : this.ents.get(String(msg.id)); p.tgt = e && e !== p ? e.id : null; return; }
       case 'chat': return this.onChat(p, msg);
-      case 'interact': return this.onInteract(p, msg);
+      case 'interact': return tapped(this, p, msg, () => this.onInteract(p, msg));
       case 'dialog': return this.onDialog(p, msg);
       case 'travel': return this.onTravel(p, msg);
-      case 'respawn': if (!p.alive && this.t - p.deadAt > 1500) this.respawn(p); return;
+      case 'respawn': if (!p.alive && this.t - p.deadAt > 1500) this.respawn(p, false, msg.at === 'shrine'); return;
       case 'equip': return this.equip(p, msg.item, msg.slot);
       case 'swap': return swapWeapons(this, p); // arsenal-sim
       case 'unequip': return this.unequip(p, msg.slot);
@@ -884,7 +885,8 @@ class Sim {
     p.youDirty = true;
   }
 
-  respawn(p, stuck = false) {
+  /** `shrine`: a stuck hero who could try again at once (rescue.js) would rather go back. */
+  respawn(p, stuck = false, shrine = false) {
     let best = null, bd = Infinity;
     for (const id of p.discovered) {
       const s = this.sanctuaries[OATH_BY_ID[id].index - 1];
@@ -892,16 +894,17 @@ class Sim {
       if (d < bd) { bd = d; best = s; }
     }
     best = best ?? this.sanctuaries[OATH_BY_ID[p.oath].index - 1];
-    const camp = stuck ? null : first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
+    const again = stuck ? null : tryAgain(this, p), retry = shrine ? null : again;
+    const camp = stuck || (shrine && again) ? null : retry?.wake ?? first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
     if (!p.alive) {
-      p.alive = true; p.hp = Math.round(p.mhp * 0.6); p.mp = Math.round(p.mmp * 0.6); p.anim = 'idle';
+      p.alive = true; p.hp = Math.round(p.mhp * (again ? 1 : 0.6)); p.mp = Math.round(p.mmp * (again ? 1 : 0.6)); p.anim = 'idle';
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
-    // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
-    if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
+    // Whoever fell to the wilds, or is stuck on one fight, with an empty belt is handed one draught, so that one fall does not make the next.
+    if (!stuck && !p.bot && (p.fellTo === 'road' || again) && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
     p.fellTo = null;
-    const back = stuck ? null : roadsideOf(p.fellAt); p.fellAt = null;
+    const back = stuck || (shrine && again) ? null : roadsideOf(p.fellAt); p.fellAt = null;
     if (back) return this.place(p, back.x, back.z, 'respawn');
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
@@ -1000,8 +1003,9 @@ class Sim {
       if (last) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
       dst.fellAt = last ? this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null : null;
     }
-    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) : null;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)] }) }, dst.x, dst.z);
+    const again = dst.k === 'p' ? fell(this, dst, credit) : null; // rescue: a hero stuck on this fight wakes beside it, whole
+    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) ?? again?.wake : null;
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)], ...(again && { again: true }) }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -1013,7 +1017,7 @@ class Sim {
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? 'You will wake on the road nearby.' : 'Respawn at your nearest attuned shrine.'}`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }

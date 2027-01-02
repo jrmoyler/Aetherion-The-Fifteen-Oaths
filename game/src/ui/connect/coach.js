@@ -92,7 +92,7 @@ export function createCoach(ui, { controlName, has }) {
 
   function tick() {
     if (!gs.inGame) return;
-    const blocked = !gs.alive || ctx.cinematicActive || ui.bossUp || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector(':is(.cn-device, .ae-ow-hint):not([hidden])'); // one note at a time
+    const blocked = !gs.alive || ctx.cinematicActive || ui.bossUp || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector(':is(.cn-device, .ae-ow-hint, .cn-rescue):not([hidden])'); // one note at a time
     const s = snapshot();
     if (learn(coach, s).length) { save(); if (showing && coach.done.has(showing.id)) { showing = null; el.hidden = true; quietUntil = t() + 2500; } }
     if (blocked || t() < windsUntil) { el.hidden = true; return; } // while a foe winds up, its warning is the only thing to read

@@ -125,3 +125,26 @@
 .ae-guard-chip { min-height: 44px; padding: 8px 14px; cursor: pointer; pointer-events: auto; text-align: left; font: 600 14px/1.35 var(--sans); color: #ffe9e2; background: #5a2018; border: 1px solid #d98672; border-radius: 2px; }
 .ae-guard-chip[hidden] { display: none; }
 .ae-fatal__plain { margin: 0; padding: 18px; font: 15px/1.55 var(--sans); }
+
+/* ---- help for a stuck hero: the coach's note, with two hands on it when something is offered ---- */
+#ui .ae-notes .cn-rescue .cn-rescue__cost { display: block; margin-top: 4px; color: var(--text-2, #c8bfae); font-size: 13px; }
+#ui .ae-notes .cn-rescue .cn-rescue__cost[hidden] { display: none; }
+#ui .ae-notes .cn-rescue[data-kind="offer"] small { display: block; margin: 0 0 2px; }
+.cn-rescue__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cn-rescue__acts:empty { display: none; }
+#ui .cn-rescue__acts .ae-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 10px; font: 600 13px var(--sans); }
+/* a low screen has no height for an offer in the dock's column: it takes the width beside the hero instead */
+@media (max-height: 560px) and (orientation: landscape) {
+  #ui .ae-help-dock:has(.cn-rescue[data-kind="offer"]:not([hidden])) { width: min(370px, 43vw); max-width: none; }
+  #ui .ae-notes .cn-rescue[data-kind="offer"] { padding-bottom: 7px; }
+  #ui .cn-rescue__acts { margin-top: 5px; }
+  #ui .ae-death__box:has(.cn-rescue__fallen:not([hidden])) { padding-block: 6px; }
+  #ui .ae-death__box:has(.cn-rescue__fallen:not([hidden])) > div:first-child { display: none; } /* the skull gives way to the words */
+  #ui .ae-death__box .cn-rescue__fallen { margin-top: 8px; }
+}
+#ui .ae-death__box > .ae-btn { margin: 5px 6px; }
+#ui.is-touch:has(.ae-death:not([hidden])) .ae-belt { visibility: hidden; }
+.cn-rescue__fallen { display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 620px; margin: 14px auto 0; text-align: left; }
+.cn-rescue__fallen[hidden] { display: none; }
+#ui .ae-death .cn-rescue__fallen p { margin: 0; font: 14px/1.4 var(--sans); text-wrap: pretty; }
+#ui .cn-rescue__fallen .ae-btn { flex: none; min-height: 44px; }
