@@ -38,9 +38,9 @@ export const FLAGSHIP = {
   'linear-ext': {
     // The arms stood like glossy magenta pillars. They run to a fine point and curl now, in the wet blue-green of the sea they
     // come out of, pale along the sucker side; the magenta is left in the cups and at the thin tips.
-    kraken: { taper: .02, swell: 1.12, swellAt: .1, armRoughness: .3, thickness: .46, flatten: .8, twist: .3, idleLean: -1.05, idleCurl: 5.1, rearLean: -1.5, rearCurl: 3.4, waveIdle: .7, waveFreq: 1.35,
-      colorSkin: '#17626f', colorSkinDeep: '#08283a', colorBelly: '#8fc2b8', colorFlush: '#c9327c', colorSucker: '#dcefe2', colorRim: '#6fd3d6', mottle: .9, mottleScale: 4.6, bellyBlend: .6,
-      chroma: .1, specular: .55, gloss: 26, envIntensity: .3, rim: .3, biolume: .35, suckerGlow: .5, translucency: .35, suckerDensity: 21, suckerSize: .86, suckerSpan: 1.35, suckerRows: .66, suckerRelief: .85, suckerStart: .1 },
+    kraken: { taper: .02, swell: 1.12, swellAt: .1, armRoughness: .3, thickness: .36, flatten: .8, twist: .3, idleLean: -1.05, idleCurl: 5.1, rearLean: -1.5, rearCurl: 3.4, waveIdle: .7, waveFreq: 1.35,
+      colorSkin: '#17626f', colorSkinDeep: '#08283a', colorBelly: '#5b9a97', colorFlush: '#c9327c', colorSucker: '#dcefe2', colorRim: '#6fd3d6', mottle: .9, mottleScale: 4.6, bellyBlend: .6,
+      chroma: .1, specular: .2, gloss: 70, envIntensity: .14, glow: .82, rim: .3, biolume: .35, suckerGlow: .5, translucency: .35, suckerDensity: 21, suckerSize: .86, suckerSpan: 1.35, suckerRows: .66, suckerRelief: .85, suckerStart: .1 },
     // Plate 012: a polished black ball cracked with gold, throwing long arcs down to the platform.
     electrical: { rimIntensity: .75, rimWidth: .5, rimPower: 4, fresnelGlow: .7, fresnelGlowPower: 6, hoverHeight: 3.5, colorPulse: '#5a2608', shellDiffuse: .12, reflectivity: .2, plasmaIntensity: .12,
       surfaceArcScale: 2.1, surfaceArcWidth: .05, surfaceArcGlowWidth: .2, surfaceArcIntensity: 2.2, surfaceArcCharge: .3, surfaceArcRestrike: 3,
