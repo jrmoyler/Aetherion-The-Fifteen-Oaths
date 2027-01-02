@@ -64,8 +64,10 @@ export function familiarOf(p) {
   return { model: petModel({ element: o.element }, o.id)[0], element: o.element, oath: o.id, sc: opens('grown', p.lvl) ? 0.5 : 0.34 };
 }
 function dismiss(S, p) { const e = p.ladder?.pet; if (e && S.ents.has(e.id)) S.despawnMob(e); if (p.ladder) p.ladder.pet = null; }
+/** A little behind and to the right, where the camera behind a traveller can see it. */
+const beside = (p, back = 1.1, side = 1.5) => [p.x - Math.sin(p.ry) * back - Math.cos(p.ry) * side, p.z - Math.cos(p.ry) * back + Math.sin(p.ry) * side];
 function call(S, p) {
-  const f = familiarOf(p), x = p.x - Math.sin(p.ry) * 2, z = p.z - Math.cos(p.ry) * 2;
+  const f = familiarOf(p), [x, z] = beside(p);
   const def = CREATURE_BY_ID[f.model];
   // A creature in form only. Team 0: nobody's foe, so no blow, bolt or sight ever finds it, and it is on no fighter's list, and it is not one of the pets a technique calls.
   const e = {
@@ -94,8 +96,7 @@ function follow(S, p, dt) {
     }
   }
   if (!e || l.home) return;
-  const fight = p.combatUntil > S.t, back = fight ? 5 : 2, side = fight ? 0 : 1.1;
-  let gx = p.x - Math.sin(p.ry) * back + Math.cos(p.ry) * side, gz = p.z - Math.cos(p.ry) * back - Math.sin(p.ry) * side;
+  let [gx, gz] = p.combatUntil > S.t ? beside(p, 5, 1) : beside(p);
   if (l.nose) { const n = l.nose, d = Math.hypot(n.x - p.x, n.z - p.z) || 1; gx = n.x + (p.x - n.x) / d * 1.4; gz = n.z + (p.z - n.z) / d * 1.4; }
   const dx = gx - e.x, dz = gz - e.z, d = Math.hypot(dx, dz);
   if (d > 30) { e.x = gx; e.z = gz; } else if (d > (e.anim === 'idle' ? 1.6 : 0.35)) {

@@ -251,8 +251,8 @@ const CAMP = {
     k.sheet((u, v) => [.5 + u * .16, .36 - v * .17, .585 + .012 * Math.sin(u * 8)], .16, .17, { color: accent, nu: 4, nv: 3 });
   },
   trophy(k, accent, rk, marks = 0) { // a squared post with a horned crown; each mark is a tooth and a ribbon on the next peg down
-    k.block('wood', [.22, 2.5, .22], { at: [0, -.4, 0], color: '#7d5f40' }).block('wood', [.34, .07, .34], { at: [0, 2.1, 0], color: '#93734b' });
-    for (const s of [-1, 1]) { let at = [s * .1, 2.2, 0]; for (let i = 1; i <= 7; i++) { const t = i / 7, to = [s * (.1 + .55 * Math.sin(t * 1.9)), 2.2 + .62 * t * t, .1 * Math.sin(t * 3)]; k.strut('wood', at, to, .05 * (1 - (i - 1) / 7.4), { color: '#d8cba8', r2: .05 * (1 - i / 7.4) }); at = to; } }
+    k.pole([0, -.45, 0], [.01, 2.12, 0], .11, { r2: .09 }).lash([.01, 2.06, 0], .12).lash([0, .5, 0], .13);
+    for (const s of [-1, 1]) { let at = [s * .04, 2.1, 0]; for (let i = 1; i <= 12; i++) { const t = i / 12, r = (q) => .052 * (1 - q * .9), to = [s * (.04 + .62 * Math.sin(t * 2)), 2.1 + .68 * t ** 1.7, .12 * Math.sin(t * 3)]; k.strut('wood', at, to, r(t - 1 / 12), { color: '#d8cba8', r2: r(t) }); at = to; } }
     for (let i = 0; i < 4; i++) { const y = 1.86 - i * .4; for (const s of [-1, 1]) k.strut('wood', [s * .1, y, .04], [s * .34, y + .05, .06], .018, { color: '#a8875a' }); }
     for (let i = 0; i < Math.min(8, marks); i++) {
       const s = i % 2 ? 1 : -1, y = 1.86 - Math.floor(i / 2) * .4, x = s * .3;
