@@ -34,6 +34,8 @@ All numbered topics below are PROPOSED unless a sentence explicitly says LOCKED 
 
 [PROPOSED; SRC-WORLD-PROPOSAL] Tarin Esh (character-02-wayfarer) is a travelling Rime-bound courier-historian whose verified dispatch facts intersect the Archivist's route without granting him secret cosmological knowledge or true-Unbound status.
 
+[LOCKED; SRC-TARIN-ESH-APPROVAL] Tarin Esh is in the story, and travels with the player as a courier who comments on what they do (LOG-009). His arc and quest stay proposed.
+
 ## 06. Settlements
 
 [PROPOSED; SRC-WORLD-PROPOSAL] Meltgate is a seasonal exchange town where cold storage meets the warmer valley. It translates catalogues into common trade speech and gives non-archivists a place to challenge access decisions.

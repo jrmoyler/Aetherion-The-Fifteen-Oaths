@@ -2492,9 +2492,10 @@
       "oath_id": "oath-02",
       "faction_id": "faction-02",
       "region_id": "region-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-APPROVAL"
       ],
       "motivation": "Preserve the ordinary work and uncertain evidence behind the Archivist's travels without exploiting the new Unbound legend.",
       "contradiction": "Tarin resents exaggerated stories but has accepted speaking fees from audiences who mistake an ordinary dispatch connection for privileged knowledge.",

@@ -104,6 +104,16 @@
       "verification_status": "READ_IN_CURRENT_CONVERSATION",
       "canon_status": "LOCKED",
       "scope": "Permission to publish all 114 references publicly only; does not approve final-production art or merging"
+    },
+    {
+      "id": "SRC-TARIN-ESH-APPROVAL",
+      "title": "Owner approves Tarin Esh as a character and as the player's road companion",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Tarin Esh (character-02-wayfarer) exists in the story as the courier who travels with the player and comments on what they do; does not approve his arc, branch outcomes, relationships, quest, final art or any other character"
     }
   ]
 }

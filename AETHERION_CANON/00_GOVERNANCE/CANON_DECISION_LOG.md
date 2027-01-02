@@ -13,3 +13,4 @@
 Subsequent approvals append rows with exact provenance; they do not rewrite these historical decisions. Repository commits establish authored changes, not founder approval unless the approval explicitly covers their canon content.
 
 | LOG-008 | 2026-10-13 | LOCKED | Owner explicitly approved including all 114 recovered reference images in the public Aetherion PR | SRC-PUBLIC-REFERENCE-APPROVAL; sharing permission only, not final concept approval or merge authorization |
+| LOG-009 | 2027-01-02 | LOCKED | Owner approved Tarin Esh (character-02-wayfarer) as a character and as the courier who travels with the player and comments on what they do | SRC-TARIN-ESH-APPROVAL; his arc, branch outcomes, relationships, quest and final art stay PROPOSED |
