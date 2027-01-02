@@ -189,11 +189,11 @@ const RAW = {
     moves: {
       'snare-web': bolt('bolt', 'Sealing Thread', { wind: 0.8, cd: 9, dmg: 0.4, speed: 15, range: [5, 22], status: ['root', 1.6, 1], then: 'pounce' }),
       pounce: circle('dive', 'Lowered Belly', { r: 4, wind: 1.3, cd: 0, dmg: 1.7, leap: true, tired: 1.2, kb: 4 }),
-      'needle-legs': line('dive', 'Three Streams', { len: 13, width: 2.4, wind: 1.2, cd: 11, dmg: 1.3, range: [0, 13], repeat: 3, every: 0, fan: true, turn: 38 * DEG, rot: -38 * DEG, linger: { sec: 4, dmg: 0.15 } }),
+      'needle-legs': line('dive', 'Three Streams', { len: 13, width: 2.4, wind: 1.2, cd: 11, dmg: 1.3, range: [0, 13], repeat: 3, every: 0, fan: true, turn: 38 * DEG, rot: -38 * DEG }),
       'egg-sacs': mv('summon', 'Feed Flasks', 'summon', { wind: 1.4, cd: 44, op: 'objective',
         summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Feed Flask', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.3, ring: 1 } } } }),
       'caustic-rain': circle('bolt', 'Caustic Rain', { r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 26], repeat: 5, every: 0.6, retarget: true, linger: { sec: 5, dmg: 0.2 } }),
-      'fang-sweep': cone('breath', 'Vapour Plume', { r: 11, angle: 34 * DEG, wind: 1.2, cd: 9, dmg: 1.4, range: [0, 11], linger: { sec: 4, dmg: 0.15 } }),
+      'fang-sweep': cone('breath', 'Vapour Plume', { r: 8.5, angle: 60 * DEG, wind: 0.9, cd: 8, dmg: 1.4, range: [0, 6.5] }),
     },
     phases: [
       P(1, 'A Feed Valve Opens', ['snare-web', 'needle-legs', 'fang-sweep']),
