@@ -9,6 +9,7 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../models.js';
 import { dressDenizen } from '../denizens.js';
+import '@shared/own-bodies.js';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { installAnimGraph } from '../anim-graph.js';

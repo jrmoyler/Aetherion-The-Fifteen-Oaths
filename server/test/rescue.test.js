@@ -58,7 +58,7 @@ test('tries one and two say nothing, the third gives one hint, the fifth one fre
 test('the hint follows the blow that fell, whatever it was', () => {
   const w = world(), p = hero(w), foe = lair(w.S, 'furnace-wyrm-vahl');
   for (let i = 0; i < 3; i++) { fallTo(w, p, foe, foe.script.moves['cinder-sweep']); rise(w, p); }
-  assert.equal(w.of('hint')[0].text, 'Cinder Sweep: it keeps to the ground. Leap it.');
+  assert.equal(w.of('hint')[0].text, 'Slag Rake: it keeps to the ground. Leap it.');
 });
 
 test('a retry costs nothing: from the third fall the hero wakes whole at the edge of the fight, or at the shrine if they ask', () => {

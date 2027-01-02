@@ -30,7 +30,7 @@ export function loadModel(url) {
   return cache.get(url);
 }
 export class AssetLibrary {
-  constructor(ctx) { this.base = ctx.assetBase ?? './assets/'; this.listeners = new Set(); this.stand = new Map(); this.firstPoll = Promise.resolve(); }
+  constructor(ctx) { this.base = ctx.assetBase ?? './assets/'; this.low = () => (ctx.quality?.name ?? 'high') === 'low'; this.listeners = new Set(); this.stand = new Map(); this.firstPoll = Promise.resolve(); }
   start() { for (const fn of this.listeners) fn(); }
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   characterUrl(key) { return `${this.base}characters/${key}.glb`; }
@@ -48,6 +48,7 @@ export class AssetLibrary {
         const url = `${dir}bosses/${who}.glb`; this.stand.set(url, () => this.creatureUrl(arch, oath)); return url;
       }
     }
+    if (CREATURE_BY_ID[who]?.own) { const url = `${dir}altered/${who}.glb`; this.stand.set(url, () => this.creatureUrl(arch, oath)); return url; } // beasts/own.js
     this.creatureFiles ??= fetch(`${dir}manifest.json`).then(async response => {
       if (!response.ok) throw new Error('Creature manifest unavailable');
       const entries = await response.json();
@@ -62,7 +63,7 @@ export class AssetLibrary {
     return dir + file;
   }
   // Without a network a creature whose own body was never met wears the body of its family instead.
-  async load(url) { try { return await loadModel(url); } catch { if (this.stand.has(url)) return this.load(await this.stand.get(url)()); try { return await loadModel(url); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
+  async load(url) { try { const gltf = await loadModel(url); return url.includes('/creatures/altered/') ? (await import('./beasts/own.js')).dressOwn(gltf, url, this.low()) : gltf; } catch { if (this.stand.has(url)) return this.load(await this.stand.get(url)()); try { return await loadModel(url); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
   dispose() { this.listeners.clear(); }
 }
 const aliases = { dead: 'death', jump: 'jump_start', fall: 'jump_loop', emote: 'emote_bow', attack: 'attack_1' };

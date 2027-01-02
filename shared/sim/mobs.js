@@ -1,3 +1,4 @@
+import { OWN_BY_ID } from '../own-bodies.js';
 import { campaignFinished } from './campaign.js';
 // Mob creation and AI. What a creature does in a fight comes from data: its archetype's entry in FIGHT
 // (shared/creatures.js) or, for bosses, wardens and heralds, a script (bosses.js). This file decides where it
@@ -46,14 +47,14 @@ export function affixFor(role, lvl, x, z) {
  * extra: { role, scale, name, hpMul, fields, script (a boss script to run), afx (affix ids), plain (no affix) }.
  */
 export function createMob(S, defId, x, z, lvl, extra = {}) {
-  const def = CREATURE_BY_ID[defId];
-  const arch = ARCHETYPES[def.archetype];
+  const own = OWN_BY_ID[defId], def = own ? { ...own, id: own.of } : CREATURE_BY_ID[defId]; // a changed animal counts as the kind whose place it took
+  const arch = own ? { ...ARCHETYPES[def.archetype], height: own.tall } : ARCHETYPES[def.archetype];
   const fight = FIGHT[def.archetype];
   const role = extra.role ?? def.role;
   const scale = (def.scale ?? 1) * (extra.scale ?? 1);
   const hover = fight.hover ?? 0;
   const m = {
-    id: S.nextId('m'), k: 'm', team: TEAM_MOB, name: extra.name ?? def.name, oath: def.oath, cls: null, model: def.id,
+    id: S.nextId('m'), k: 'm', team: TEAM_MOB, name: extra.name ?? def.name, oath: def.oath, cls: null, model: defId,
     def, role, lvl, element: OATH_BY_ID[def.oath].element,
     x, y: S.groundY(x, z) + hover, z, ry: S.rng() * Math.PI * 2, anim: 'idle',
     hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
@@ -84,7 +85,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   } else if (story === 'breach') {
     m.moves = [STORY_SLAM, ...fight.moves.filter((mv) => mv.story)]; m.noFly = true;
   } else {
-    m.moves = fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
+    m.moves = own ? own.moves : fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
   }
   if (m.storyMember != null) m.noFly = true; // the story's own fights stay on the ground
   if (fight.fly || fight.rise) m.air = false;
@@ -397,6 +398,7 @@ function affixTick(S, m) {
   }
 }
 
+const isSettled = (S, m) => OWN_BY_ID[m.model]?.beastly && S.beasts?.realms[m.def.oath]?.h.rest > 0;
 /** A prop an encounter put down (wardstone, pod, egg sac, anchor, mirror image): it stands, and may run out. */
 function thinkProp(S, m) {
   if (m.popped) { popImage(S, m); return; }
@@ -456,6 +458,8 @@ export function thinkMob(S, m, dt) {
       if (S.t >= m.nextThink) {
         m.nextThink = S.t + 450 + S.rng() * 150;
         // Give the first fight a readable approach. Damage still engages the pair normally.
+        // A changed animal picks no fight while its country has lately been mended; struck, or called by its pack, it still fights.
+        if (isSettled(S, m)) break;
         const ar = tutorialAmbush ? 5 : ROLE_STATS[m.role].aggro;
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {

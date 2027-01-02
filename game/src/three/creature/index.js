@@ -95,7 +95,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   S.motion = motion;
   // Existing lit anatomy (eyes, enamel, inlays) charges with the strike on every tier, not only on bosses.
   for (const mesh of body.meshes) { const m = mesh.material; if (!m?.emissive || !(m.name === 'glow' || m.name === 'kin' || mesh.name.endsWith('__inlay'))) continue; S.lights.push({ material: m, idle: m.emissiveIntensity, cap: Math.max(m.emissiveIntensity, lightCap(m)) }); }
-  if (tier !== 'game') {
+  if (tier !== 'game' && !creature.own) { // one of the altered is whole as it is
     S.rig = measureRig(body.meshes);
     if (S.rig) {
       const recipe = tier === 'boss' && !rank;

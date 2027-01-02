@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createSim } from '../../shared/sim/index.js';
 import { OATHS, OATH_BY_ID } from '../../shared/oaths.js';
-import { BEASTS, MOUNTS, SHAPES, SHAPE_REST_MS, STAG, ALL_NOTES, rideOf, bestPace, footing, freshHabitat, habitatMinute, bandSize, mend, fares, mountsOf, shapesOf, WEAR_EVERY } from '../../shared/beasts.js';
-import { planAt, rough, WATCH_MS } from '../../shared/sim/beasts.js';
+import { HABITAT_MS, BEASTS, MOUNTS, SHAPES, SHAPE_REST_MS, STAG, ALL_NOTES, rideOf, bestPace, footing, freshHabitat, habitatMinute, bandSize, mend, fares, mountsOf, shapesOf, WEAR_EVERY } from '../../shared/beasts.js';
+import { planAt, rough, WATCH_MS, landsOf } from '../../shared/sim/beasts.js';
 import { realmWeather } from '../../shared/realm-weather.js';
 import { areaDamage, dealDamage } from '../../shared/sim/combat.js';
 import { sampleTerrain, waterLevelAt } from '../../shared/terrain.js';
@@ -122,4 +122,13 @@ test('the realm accepts a hull on deep water, a long slow fall and a while on th
   let hot = null; for (let r = 30; r < 500 && !hot; r += 5) for (let a = 0; a < 6.28 && !hot; a += .05) { const c = OATH_BY_ID['oath-01'].center, hx = c[0] + Math.cos(a) * r, hz = c[1] + Math.sin(a) * r, t = sampleTerrain(hx, hz); if (t.lava > .9 && waterLevelAt(hx, hz) < t.h) hot = [hx, hz]; }
   const burnt = (kind, s) => { S.place(p, 103, 281, 'test'); call(kind); S.place(p, hot[0], hot[1], 'test'); p.invuln = false; p.invulnUntil = 0; p.hp = p.mhp; for (let i = 0; i < s * 10; i++) step(hot[0], p.y, hot[1]); const hurt = p.hp < p.mhp; p.invuln = true; p.invulnUntil = Infinity; p.combatUntil = 0; p.hp = p.mhp; return hurt; };
   assert.ok(hot); assert.equal(burnt('stag', 3), true); assert.equal(burnt('kiln-strider', 4), false); assert.equal(burnt('kiln-strider', 9), true);
+});
+
+test('the country a world was left with is the country it wakes to, and a spoilt record harms nothing', () => {
+  const wake = (lands) => createSim({ seed: 7, bots: 0, campsPerRegion: 0, firstEventMs: 1e9, ...(lands !== undefined && { lands }) }); let S = wake()._S; const r = S.beasts.realms['oath-03'];
+  r.h = { moisture: 88, forage: 31, wear: 60, rest: 0, age: 1 }; const kept = JSON.parse(JSON.stringify(landsOf(S)));
+  assert.deepEqual(wake({ of: kept, away: 0 })._S.beasts.realms['oath-03'].h, r.h);
+  const later = wake({ of: kept, away: 15 * HABITAT_MS })._S.beasts.realms['oath-03'].h; assert.ok(later.wear < 60 && later.forage > 31, 'the minutes nobody was here mend it too');
+  wake({ of: kept, away: 1e18 }); // a year away costs no more than a day
+  const fresh = JSON.stringify(landsOf(S = wake()._S)); for (const bad of [null, 7, 'x', {}, { of: null }, { of: { 'oath-03': [1, 2] } }, { of: { 'oath-03': [50, 60, 900, 0, 0] }, away: NaN }, { of: { 'oath-03': ['50', 60, 0, 0, 0] } }, { of: { 'oath-03': [50, 60, 0, 0, 99] } }]) assert.equal(JSON.stringify(landsOf(wake(bad)._S)), fresh);
 });

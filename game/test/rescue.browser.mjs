@@ -10,7 +10,7 @@ import { BOSS_SCRIPTS } from '../../shared/sim/bosses.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false } });
-const NAME = 'Furnace-Wyrm Vahl', KEY = 'furnace-wyrm-vahl', wrong = [];
+const NAME = 'The Furnace Witness', KEY = 'furnace-wyrm-vahl', wrong = [];
 const hint = foeHint({ script: BOSS_SCRIPTS[KEY], cause: 'caldera-burst' }), offer = { key: KEY, ...offerText('ward', NAME) }, won = winText('foe', 5, NAME);
 let browser;
 try {

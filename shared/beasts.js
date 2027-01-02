@@ -142,6 +142,12 @@ export function habitatMinute(h, wet) {
   const aim = whole(70 + (moisture - 50) / 4 - wear * .6, 10, 100), forage = whole(h.forage + Math.sign(aim - h.forage) * 2, 0, 100);
   return { moisture, forage, wear, rest, age };
 }
+/** A habitat as it is written down: five whole numbers. Anything else is refused, and the country starts from its own beginning. */
+export const packHabitat = (h) => [h.moisture, h.forage, h.wear, h.rest, h.age];
+export function readHabitat(a) {
+  if (!Array.isArray(a) || a.length !== 5 || !a.every((v) => Number.isInteger(v) && v >= 0 && v <= 100)) return null;
+  const [moisture, forage, wear, rest, age] = a; return wear <= WEAR_MAX && age < WEAR_EVERY ? { moisture, forage, wear, rest, age } : null;
+}
 /** How many of a band of `n` the country feeds. */
 export const bandSize = (n, h) => whole(n * (.55 + h.forage / 130), 1, n + 1);
 /** The work is done: the wear is gone and stays away for two rounds. */

@@ -342,7 +342,7 @@ export function kill(S, p, mob) {
   if (e?.at !== S.t) {
     e = mob.carcass = makeObject(S, {
       name: `${mob.name} carcass`, oath: mob.oath, model: mob.model, x: mob.x, z: mob.z, y: S.groundY(mob.x, mob.z), ry: mob.ry,
-      pub: { obj: 'carcass', sub: body, oath: mob.oath, stage: 'full', owner: null, scale: mob.def.scale ?? 1 },
+      pub: { obj: 'carcass', sub: body, oath: mob.oath, stage: 'full', owner: null, scale: mob.def.scale ?? 1, ...(mob.def.own && { who: mob.model }) },
     });
     Object.assign(e, { at: S.t, until: S.t + CARCASS_MS, credit: new Set(), taken: new Set(), gives });
     S.wilds.carcasses.push(e);

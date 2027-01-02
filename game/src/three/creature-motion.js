@@ -95,10 +95,10 @@ const sides = ['L', 'R'];
 
 export class DenizenMotion {
   constructor(rig, creature, role) {
-    this.family = creature?.archetype;
+    this.family = creature?.own ? 'own' : creature?.archetype; // an altered animal does everything in its own takes
     this.greeting = GREETING[role];
     this.boss = creature?.role === 'boss';
-    const [walk, run, contact] = MOTION[this.family] ?? [];
+    const [walk, run, contact] = creature?.own ? creature.gait ?? [] : MOTION[this.family] ?? [];
     const scale = creature?.scale ?? 1;
     this.gait = walk ? { walk: walk * scale, run: run * scale, quickest: 2 } : undefined;
     this.contact = contact;
@@ -318,7 +318,7 @@ export class DenizenMotion {
   // What each move adds to its take. `act`: { act, gather 0..1 through the wind-up, release 0..1 after contact },
   // kept by creature/index.js from the strike event. Angles are about the animal's own axes: pitch + is nose down.
   perform(graph) {
-    const a = this.act; if (!a || (a.gather < .002 && a.release < .002)) return;
+    const a = this.act; if (!a || this.family === 'own' || (a.gather < .002 && a.release < .002)) return;
     const j = this.joints, g = a.gather, r = a.release;
     graph.root.getWorldQuaternion(facing);
     axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);

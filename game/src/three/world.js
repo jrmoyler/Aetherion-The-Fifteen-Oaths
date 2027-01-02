@@ -226,7 +226,7 @@ export async function initWorld(ctx){
     group.updateMatrixWorld(true);
     const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children,{slack:1.8})],clear=()=>{for(const done of leave)done();};
     const tile={
-      ix, iz, group, surface, resolution, fell, clear, boulders,
+      ix, iz, group, surface, resolution, fell, clear, boulders, solid:[...rocks.map((b)=>[b.x,b.z,Math.max(b.sx,b.sz)]),...plants.map((b)=>[b.x,b.z,.6]),...crags.map((b)=>[b.x,b.z,b.wide])],
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
@@ -377,6 +377,14 @@ export async function initWorld(ctx){
     }
     return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending,refining:lean.pending};
   }
-  return {dispose,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
+  /** The nearest spot to (x, z), within `reach`, where nothing that grows or lies there stands in a circle of `r`. Undefined until that ground is built. */
+  function room(x,z,r=1.3,reach=3.4) {
+    const found=[]; for(const a of [-1,1])for(const b of [-1,1]){const t=chunks.get(Math.floor((x+a*6)/TILE)+','+Math.floor((z+b*6)/TILE));if(!t)return undefined;if(!found.includes(t))found.push(t);}
+    const near=found.flatMap((t)=>t.solid).filter((s)=>Math.hypot(s[0]-x,s[1]-z)<s[2]+r+reach), gap=(px,pz)=>near.reduce((n,s)=>Math.min(n,Math.hypot(s[0]-px,s[1]-pz)-s[2]-r),9);
+    let best=[x,z],most=gap(x,z); if(most>=0)return best;
+    for(let d=.8;d<=reach;d+=.65)for(let k=0;k<10;k++){const px=x+Math.cos(k*.628)*d,pz=z+Math.sin(k*.628)*d,g=Math.abs(heightAt(px,pz)-heightAt(x,z))<.9?gap(px,pz):-9;if(g>=0)return [px,pz];if(g>most){most=g;best=[px,pz];}}
+    return best;
+  }
+  return {dispose,room,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }
 export const init=initWorld;

@@ -12,7 +12,7 @@ import { contactIcons, abilityIcon, kilnIcon, installKilnFrames } from './painte
 import './kiln.css';
 import { statusIcon } from './icons.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { CREATURES } from '@shared/creatures.js';
+import { CREATURES, CREATURE_BY_ID } from '@shared/creatures.js';
 import { biomeLabel } from './heroProfile.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
@@ -268,7 +268,7 @@ export function createHud(ui) {
     const a = gs.actor(gs.target);
     if (!a || a.alive === false) { if (!tf.el.hidden && !a) tf.el.hidden = true; if (a && a.alive === false) { tf.hp.set(0, a.mhp || 1, 'Dead'); } return; }
     if (tf.el.hidden) { tf.el.hidden = false; tf.hp.snap(); }
-    const cr = CREATURE_BY_NAME[a.name];
+    const cr = CREATURE_BY_NAME[a.name] ?? CREATURE_BY_ID[a.model];
     const oath = OATH_BY_ID[a.oath || cr?.oath];
     if (tf._id !== a.id) {
       tf._id = a.id;

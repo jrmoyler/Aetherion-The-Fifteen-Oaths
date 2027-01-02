@@ -13,7 +13,7 @@ import { createWreckage, propModel } from './openworld/property.js';
 import { PROPERTY } from '../../../shared/property.js';
 import { createModelBody } from './models.js';
 import { dressDenizen } from './denizens.js';
-import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
+import { CREATURES, CREATURE_BY_ID, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
@@ -57,6 +57,7 @@ export function initOpenWorld(ctx) {
     for (const k of was.placed) pool.remove(k);
     fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
+  const crowded = new Set();
   function stand(e) {
     const was = seen.get(e.id), sig = signature(e);
     if (was?.sig === sig) { was.e = e; return; }
@@ -90,8 +91,10 @@ export function initOpenWorld(ctx) {
       pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
       shaken.delete(e.id); if (!first) shake(e, .5);
     } else if (e.obj === 'care') {
-      put('body', `care:${e.oath}:${e.stage}`, () => careModel(e.oath, e.stage, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: .2, span: .8 }), tint);
-      shade(e.id, e.x, e.z, 2.6); placed.push(`${e.id}:shade`);
+      // The country around it is the client's own: the post stands a step aside from a boulder, once that ground is built.
+      const spot = ctx.world?.room?.(e.x, e.z), [x, z] = spot ?? [e.x, e.z]; if (spot || !ctx.world?.room) crowded.delete(e.id); else crowded.add(e.id);
+      put('body', `care:${e.oath}:${e.stage}`, () => careModel(e.oath, e.stage, detail), seat(x, z, e.ry ?? 0, { tilt: .2, span: .8 }), tint);
+      shade(e.id, x, z, 2.6); placed.push(`${e.id}:shade`);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
@@ -125,7 +128,7 @@ export function initOpenWorld(ctx) {
     const state = { holder, body: null, gone: false, settled: false }, assets = ctx.actors?.assets;
     holder.position.set(e.x, heightAt(e.x, e.z), e.z); holder.rotation.y = e.ry ?? 0; holder.scale.setScalar(e.scale ?? 1);
     shade(e.id, e.x, e.z, 2.4);
-    const creature = [...WILDLIFE, ...CREATURES].find((c) => c.archetype === e.sub && c.oath === e.oath) ?? { id: null, archetype: e.sub, role: 'game', oath: e.oath };
+    const creature = (e.who && CREATURE_BY_ID[e.who]) || [...WILDLIFE, ...CREATURES].find((c) => c.archetype === e.sub && c.oath === e.oath) ?? { id: null, archetype: e.sub, role: 'game', oath: e.oath };
     if (assets) assets.creatureUrl(e.sub, e.oath, creature.id).then((url) => url && assets.load(url)).then((gltf) => {
       if (!gltf || state.gone || disposed) return;
       state.body = createModelBody(gltf, holder); state.body.setVisible?.(true); state.body.setFade?.(1);
@@ -254,7 +257,7 @@ export function initOpenWorld(ctx) {
     time.value += dt; wind.value = reduced() ? 0 : 1; moteMat.uniforms.uStill.value = reduced() ? 1 : 0;
     const p = ctx.actors?.player?.position ?? ctx.camera.position;
     const tall = ctx.postprocessing?.field.y ?? ctx.renderer?.getDrawingBufferSize?.(size).y ?? 900; moteMat.uniforms.uScale.value = tall;
-    if ((moteClock += dt) > .4) { moteClock = 0; scatterMotes(p); }
+    if ((moteClock += dt) > .4) { moteClock = 0; scatterMotes(p); for (const id of crowded) { const s = seen.get(id); if (!s) crowded.delete(id); else if (ctx.world?.room?.(s.e.x, s.e.z)) { s.sig = null; stand(s.e); } } }
     const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ id, at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
     near.sort((a, b) => a.d - b.d); lights.update(near, { dt, night: ctx.render?.dark ?? 0, calm: reduced() });
     for (const c of carcasses.values()) c.update();
