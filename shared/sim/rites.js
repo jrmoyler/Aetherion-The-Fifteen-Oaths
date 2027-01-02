@@ -35,6 +35,7 @@ export function init(S) {
       const d = SAFE_RADIUS + 22 + rng() * (30 + t / 6), side = (rng() < .5 ? -1 : 1) * (20 + rng() * (10 + t / 12));
       const x = cx + ux * d - uz * side, z = cz + uz * d + ux * side, turn = Math.atan2(uz * side, -ux * side); // it faces the road
       if (groundRefusal(S, x, z)) continue;
+      if (rise(S, x, z) > (t < 600 ? 1.4 : 2.2)) continue; // open, level ground: no one should be asked to work against a cliff
       const spots = spread(PARTS[def.way]).map(([a, r]) => [x + Math.sin(turn + a) * r, z + Math.cos(turn + a) * r]);
       if (spots.some(([px, pz]) => groundRefusal(S, px, pz)) || S.meetings?.all.some((e) => near2(e, { x, z }) < 14 * 14)) continue;
       const put = (sub, n, px, pz, name) => makeObject(S, { id: `rite-${o.id.slice(5)}-${n}`, name, oath: o.id, x: px, z: pz, ry: turn, radius: .8, pub: { obj: 'rite', sub, oath: o.id, n, way: def.way, stage: 'still' } });
@@ -44,6 +45,8 @@ export function init(S) {
     }
   }
 }
+/** The most the ground climbs or falls within a yard's reach of its middle. */
+function rise(S, x, z) { const c = S.groundY(x, z); let m = 0; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 6, r = k % 2 ? 6 : 11; m = Math.max(m, Math.abs(S.groundY(x + Math.sin(a) * r, z + Math.cos(a) * r) - c)); } return m; }
 const spread = (n) => Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * (n > 3 ? .85 : 1.05), 7.5]);
 
 export function join(S, p, saved) {
