@@ -10,8 +10,12 @@ const VIA = [5, 2, 5, 5, 1, 2, 9, 5, 8, 7, 1, 7, 3, 3, 13, 9, 4, 5, 9, 8, 6, 6, 
 const WANTED = new Set('1-2 1-5 2-1 3-2 3-6 4-7 4-8 5-1 5-3 5-8 5-9 6-3 6-10 7-4 8-4 8-5 8-7 8-12 9-6 9-12 10-13 11-15 12-9 13-10 13-11 13-14 14-13 14-15 15-11 15-14'.split(' '));
 const num = (oath) => OATH_BY_ID[oath].index;
 export const GATE = 140, PACE = 2.1, CARTS = 2, UNLOAD = 90000, CITY = 60000; // m from a town's heart; m/s; carts a flow; ms
-/** Coins for one, at an even price. Buying at the source and selling where it is wanted is the only way these numbers pay. */
-export const COIN = Object.freeze({ own: 6, far: 12, wanted: 9, passing: 8, home: 3, cart: 9 });
+/**
+ * Coins for one, at an even price. The dearest sale anywhere (wanted at 1.2) is never above the cheapest purchase anywhere
+ * (own at .8), so no round of buying and selling can make coin. What hauling earns is the thanks of the town that waited.
+ */
+export const COIN = Object.freeze({ own: 6, far: 12, wanted: 4, passing: 3, home: 2, cart: 9 });
+export const KINDNESSES = 3; // how often in one watch the roads thank the same traveller
 export const WATCH = 600000, LOTS = 8; // a hero may buy this many and sell this many from the roads in one watch
 
 export const ROADS = ROUTES.map(([a, b], i) => ({ i, a, b, key: `${a}:${b}`, via: OATHS[VIA[i] - 1].id, name: `${SEATS[num(a) - 1]}–${SEATS[num(b) - 1]} road` }));

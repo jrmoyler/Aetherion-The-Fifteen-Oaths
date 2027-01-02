@@ -7,7 +7,7 @@ import { OATHS, ROUTES } from '../../shared/oaths.js';
 import { startEvent, activeEvents } from '../../shared/sim/events.js';
 import { siteOf } from '../../shared/sim/regional.js';
 import { REGIONAL, REGIONAL_EVENTS, PHASE_MS, jobsIn } from '../../shared/regional.js';
-import { CARTS, FLOWS, ROADS, cartAt, journey, priceOf } from '../../shared/trade.js';
+import { CARTS, COIN, FLOWS, coins as coins0, ROADS, cartAt, journey, priceOf } from '../../shared/trade.js';
 import { shelf, indexOf, tick as tickTrade } from '../../shared/sim/trade.js';
 import { warZoneAt } from '../../shared/sim/world.js';
 import { openGround } from '../../shared/sim/wilds.js';
@@ -150,14 +150,15 @@ test('prices follow supply between 0.8 and 1.2, and a closed road is felt at the
   for (let i = 0; i < CARTS; i++) assert.ok(journey(f, i, S.serverTime(), S.trade.closed).round);
 });
 
-test('a hero buys at the source and sells where it is wanted, a few lots a watch, and never at a loop that pays itself', () => {
+test('a hero buys at the source and sells where it is wanted, a few lots a watch, for thanks and never for gain', () => {
   const w = world(), S = w.S, p = hero(w);
   for (const o of OATHS) for (const r of shelf(S, o.id)) assert.ok(r.buy > r.sell, 'no profit in one town');
+  assert.ok(coins0(COIN.wanted, 1.2) <= coins0(COIN.own, .8) && COIN.passing <= COIN.wanted && COIN.home <= COIN.wanted && COIN.cart >= COIN.own, 'nowhere pays more than anywhere asks');
   const q = S.npcs.find((n) => n.oath === 'oath-09' && n.role === 'quartermaster'); at(w, p, q); p.gold = 500;
   for (let i = 0; i < 12; i++) S.onDialog(p, { npc: q.id, option: 'goods:b:9' });
   assert.equal(p.wilds.materials['res-9'], 8); const spent = 500 - p.gold; assert.ok(spent >= 8 * 5 && spent <= 8 * 7);
   const q2 = S.npcs.find((n) => n.oath === 'oath-06' && n.role === 'quartermaster'); at(w, p, q2); S.onDialog(p, { npc: q2.id, option: 'goods:s:9' });
-  assert.ok(!p.wilds.materials['res-9']); assert.ok(p.gold > 500 && p.gold < 560, `${p.gold}`);
+  assert.ok(!p.wilds.materials['res-9']); assert.ok(p.gold <= 500 && p.gold > 480, `${p.gold}`); assert.equal(p.goods.kind, 1, 'and the workshop is told');
   S.onDialog(p, { npc: q2.id, option: 'goods:b:__proto__' }); S.onDialog(p, { npc: q2.id, option: 'goods:s:' });
 });
 

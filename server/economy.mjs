@@ -12,6 +12,9 @@ import { openRift, tickRifts } from '../shared/sim/rifts.js';
 import { addQuest, advance, makeBounty } from '../shared/sim/quests.js';
 import { startEvent, tickEvents } from '../shared/sim/events.js';
 import { finish as finishJob } from '../shared/sim/regional.js';
+import { REGIONAL } from '../shared/regional.js';
+import { FLOWS, LOTS, WATCH } from '../shared/trade.js';
+import { choose as goodsChoose } from '../shared/sim/trade.js';
 import { CREATURES } from '../shared/creatures.js';
 import { OATHS, OATH_BY_ID } from '../shared/oaths.js';
 import { choose as giftChoose } from '../shared/sim/gifts.js';
@@ -32,9 +35,34 @@ export const PLAYERS = Object.freeze({
   normal: { minutes: 60, lessons: 5, rank: 2 },
   heavy: { minutes: 240, lessons: 10, rank: 3 },
 });
+/** s a hero spends in a yard for five jobs: to each some thirty metres at a run and the work itself, one real choice, one talk. */
+const YARD = (5 * (REGIONAL.work / 1000 + 30 / 6.4) + RATES.decide + RATES.talk) * RATES.drift;
 const HOME = 'oath-09', WALK = 40; // s between two things to do, on a road already opened
 const TOWN_EVERY = 1200;           // s between two calls on the vendors
 const score = (i) => (i?.stats?.power ?? 0) * 2 + (i?.stats?.hp ?? 0) + (i?.stats?.armor ?? 0) * 2 + ((i?.stats?.crit ?? 0) + (i?.stats?.haste ?? 0)) * 3;
+
+const keeper = (S, oath) => S.npcs.find((n) => n.role === 'quartermaster' && n.oath === oath);
+/** One way with full hands, through the real counter: what `from` makes is bought there and sold at the other end. Coins earned. */
+function haul(S, p, f) {
+  const was = p.gold;
+  for (let i = 0; i < LOTS; i++) goodsChoose(S, p, keeper(S, f.from), `goods:b:${f.good}`);
+  goodsChoose(S, p, keeper(S, f.to), `goods:s:${f.good}`);
+  return p.gold - was;
+}
+/**
+ * Could somebody live on the carts? There and back on every road, a fresh allowance each leg, with shelves set as kindly as
+ * they ever get: bare where they sell, full where they buy. {best, worst}: coins one round of any road leaves them.
+ */
+export function runCircles({ seed = 15015, rounds = 3 } = {}) {
+  const S = createSim({ seed, bots: 0, now: () => 1.7e12, clock: () => 1.7e12 })._S; S.addPlayer('c', { name: 'Carter', oath: HOME, cls: 'ninja' });
+  const p = S.players.get('c'), made = [];
+  for (const f of FLOWS) {
+    const back = FLOWS.find((x) => x.from === f.to && x.to === f.from); p.gold = 1000;
+    for (let i = 0; i < rounds; i++) for (const leg of [f, back]) { S.t += WATCH; S.trade.stock.set(leg.n, 0); S.feedMarket(leg.from, WATCH); haul(S, p, leg); S.evq.length = S.out.length = 0; }
+    made.push((p.gold - 1000) / rounds);
+  }
+  return { best: Math.max(...made), worst: Math.min(...made) };
+}
 
 /** `gifts: false` leaves the towns out, to show what the purse does without them. */
 export function runEconomy({ gifts = true,  who = 'normal', days = 30, seed = 15015, oath = HOME, cls = 'ninja' } = {}) {
@@ -109,7 +137,7 @@ export function runEconomy({ gifts = true,  who = 'normal', days = 30, seed = 15
     as('events', () => { ev.jobs.filter((j) => !j.opt || j.opt[2]).forEach((j, i) => finishJob(S, ev, j, i < 5 ? p : null)); });
     for (let i = 0; i < 3; i++) fell('common', p.lvl);
     as('events', () => tickEvents(S));
-    spend(6 * 45);
+    spend(YARD);
   }
   const jobs = {
     chain() { // the opening campaign and its second act, step by step through the real quest code
@@ -143,9 +171,13 @@ export function runEconomy({ gifts = true,  who = 'normal', days = 30, seed = 15
       return true;
     },
     caravan() { spend(150); as('districts', () => { if (p.gold >= 9) { as('cargo', () => { p.gold -= 9; }); p.gold += 23; } }); return true; },
+    haul() { // there and back along one of home's own roads
+      const out = FLOWS.filter((f) => f.from === oath)[hauls++ % FLOWS.filter((f) => f.from === oath).length], home = FLOWS.find((f) => f.from === out.to && f.to === oath);
+      as('goods by cart road', () => { for (const f of [out, home]) { spend(150); haul(S, p, f); } }); return true;
+    },
   };
   const tale = QUESTS.filter((q) => !q.review).sort((a, b) => a.lvl - b.lvl).slice(0, 212), told = new Set();
-  let seen = 0, turn = 0, learned = 0;
+  let seen = 0, turn = 0, learned = 0, hauls = 0, hauled = -1;
 
   // ---------- what a player does with a purse, in the order most of them want it
   const note = (what, cost) => { if (cost > 0) buys.push({ day: daily.length, lvl: p.lvl, what, cost }); };
@@ -202,7 +234,7 @@ export function runEconomy({ gifts = true,  who = 'normal', days = 30, seed = 15
         else if (k === 1) jobs.bounty();
         else if (k === 2) camp();
         else if (k === 4) surge();
-        else if (k === 5) jobs.district() || jobs.caravan();
+        else if (k === 5) jobs.district() || (hauled < daily.length ? (hauled = daily.length, jobs.haul()) : jobs.caravan());
         else if (p.lvl >= 8) jobs.lair(); else camp();
       }
       wear();
@@ -227,9 +259,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const t0 = performance.now(), runs = Object.keys(PLAYERS).map((who) => runEconomy({ who }));
   if (process.argv.includes('--json')) console.log(JSON.stringify(runs.map(({ buys, ...r }) => r)));
   else for (const r of runs) {
-    console.log(`\n${r.who}: ${r.hours} h over ${r.days} days, level ${r.lvl}, purse ${r.purse}, in ${sum(r.ledger.in)}, out ${sum(r.ledger.out)}, reforged ${r.reforged}/${r.ceiling}, ${r.given} gifts, ${r.towns} towns finished`);
+    console.log(`\n${r.who}: ${r.hours} h over ${r.days} days, level ${r.lvl}, purse ${r.purse} (kept and given ${r.purse + (r.ledger.out["town gifts"] ?? 0)}), in ${sum(r.ledger.in)}, out ${sum(r.ledger.out)}, reforged ${r.reforged}/${r.ceiling}, ${r.given} gifts, ${r.towns} towns finished`);
     for (const side of ['in', 'out']) console.log(`  ${side === 'in' ? 'earned' : 'spent '} an hour: ${Object.entries(r.ledger[side]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / r.hours).toFixed(0)}`).join(', ')}`);
     for (const [a, b] of [[1, 3], [4, 7], [8, 14], [15, 21], [22, 30]]) { const x = band(r, a, b), d = r.daily[b - 1]; console.log(`  days ${a} to ${b}: ${x.perHour.toFixed(0)} an hour, ${(x.share * 100).toFixed(0)}% spent, then level ${d.lvl} with ${d.purse}`); }
   }
+  const c = runCircles(); console.log(`\na round of any road with the carts, at the best prices there are: ${c.best.toFixed(1)} to ${c.worst.toFixed(1)} coins`);
   console.log(`\n${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }

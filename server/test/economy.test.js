@@ -2,7 +2,7 @@
 // somewhere to go, work on gear is capped, trade moves coin and never makes it, and a beginner can afford a beginner's things.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runEconomy, band } from '../economy.mjs';
+import { runEconomy, runCircles, band } from '../economy.mjs';
 import { createSim } from '../../shared/sim/index.js';
 import { gearValue } from '../../shared/sim/items.js';
 import { CONSUMABLES } from '../../shared/sim/data.js';
@@ -60,6 +60,11 @@ test('trade moves coin from one purse to the other and makes none', () => {
   say('a', { op: 'offer', items: [], gold: 120 }); say('b', { op: 'offer', items: [], gold: 30 });
   for (const op of ['lock', 'confirm']) for (const who of ['a', 'b']) say(who, { op });
   assert.equal(p.gold + q.gold, 580); assert.deepEqual([p.gold, q.gold], [410, 170]);
+});
+
+test('no round with the carts makes coin, on any road, at the kindest prices there are', () => {
+  const c = runCircles(); assert.ok(c.best <= 0, `a round leaves ${c.best} more`); assert.ok(c.worst > -60, 'and it is no ruin either');
+  assert.ok((runs.heavy.ledger.in['goods by cart road'] ?? 0) <= runs.heavy.ledger.out['goods by cart road']);
 });
 
 test('every town has floor for every gift, clear of what already stands there', () => {

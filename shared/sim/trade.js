@@ -4,7 +4,7 @@
 // with the quartermaster, or from a cart they meet on the road. Carts belong to no side: they cannot be struck or robbed.
 import { OATH_BY_ID } from '../oaths.js';
 import { MATERIALS } from '../crafting.js';
-import { CARTS, COIN, FLOWS, LOTS, ROADS, WATCH, cartAt, coins, goodName, inbound, isClosed, journey, priceOf, state } from '../trade.js';
+import { CARTS, COIN, FLOWS, KINDNESSES, LOTS, ROADS, WATCH, cartAt, coins, goodName, inbound, isClosed, journey, priceOf, state } from '../trade.js';
 import { allow, count, give, spend } from './wilds.js';
 
 export const id = 'goods'; // `trade` is the exchange between two heroes
@@ -57,7 +57,9 @@ export function tick(S) {
 
 // ---------------------------------------------------------------------------------------------- buying and selling
 const watch = (S) => Math.floor(now(S) / WATCH);
-function left(S, p, side) { const g = p.goods; if (g.watch !== watch(S)) { g.watch = watch(S); g.buy = g.sell = 0; } return Math.max(0, LOTS - g[side]); }
+function left(S, p, side) { const g = p.goods; if (g.watch !== watch(S)) { g.watch = watch(S); g.buy = g.sell = g.kind = 0; } return Math.max(0, LOTS - g[side]); }
+/** The roads remember a good turn, a few times a watch: standing, never coin. */
+function thank(S, p, oath, weight) { left(S, p, 'buy'); if (p.goods.kind >= KINDNESSES) return false; p.goods.kind++; S.deed(p, { kind: 'aid', oath, x: p.x, z: p.z, weight }); return true; }
 function buy(S, p, mat, n, each, move) {
   const room = Math.min(n, left(S, p, 'buy'), Math.floor(p.gold / each));
   if (left(S, p, 'buy') < 1) return 'That is all I can let one traveller have this watch. Leave some for the town.';
@@ -83,7 +85,7 @@ function page(S, p, who, said) {
   const text = said ?? `"What the carts bring, and what we send.${news}${short ? ` ${MATERIALS[short.mat].name}: ${state(short.index)}.` : ''}" You carry ${p.gold} gold.`;
   const options = [];
   for (const r of list) { const have = count(p, r.mat); if (have && !r.own) options.push({ id: `goods:s:${r.good}`, label: `Sell ${Math.min(have, LOTS)} ${goodName(r.good)} (${r.sell}g each)`, hint: `You have ${have}. Here it is ${state(r.index)}.` }); }
-  for (const r of list) options.push({ id: `goods:b:${r.good}`, label: `Buy ${goodName(r.good)} (${r.buy}g)`, hint: r.own ? `Made here. Worth more where the carts take it. You have ${count(p, r.mat)}.` : `From ${seat(r.from)}, ${state(r.index)}. You have ${count(p, r.mat)}.` });
+  for (const r of list) options.push({ id: `goods:b:${r.good}`, label: `Buy ${goodName(r.good)} (${r.buy}g)`, hint: r.own ? `Made here. Others are waiting for it where the carts go. You have ${count(p, r.mat)}.` : `From ${seat(r.from)}, ${state(r.index)}. You have ${count(p, r.mat)}.` });
   S.evTo(p, { type: 'npc', id: p.id, npc: who.id, name: who.name, role: 'Goods from the roads', text, options: [...options.slice(0, 8), { id: 'bye', label: 'Farewell' }] });
 }
 export const options = (S, p, n) => (n.role === 'quartermaster' ? [{ id: 'goods', label: 'Goods from the roads' }] : null);
@@ -91,7 +93,9 @@ export function choose(S, p, n, opt) {
   if (n.role !== 'quartermaster' || !opt.startsWith('goods')) return null;
   const [, op, g] = opt.split(':'), row = shelf(S, n.oath).find((r) => r.good === Number(g));
   const said = !row ? null : op === 'b' ? buy(S, p, row.mat, 1, row.buy, nudge(S, n.oath, row.good)) : op === 's' && !row.own ? sell(S, p, row.mat, LOTS, row.sell, nudge(S, n.oath, row.good)) : null;
-  page(S, p, n, said && `"${said}"`); return true;
+  // A workshop was waiting for it: that is worth a good word.
+  const kind = op === 's' && row?.wanted && said?.endsWith('welcome.') && thank(S, p, n.oath, .3);
+  page(S, p, n, said && `"${said}${kind ? ' There is a workshop waiting on that. They will hear who carried it.' : ''}"`); return true;
 }
 
 // ---------------------------------------------------------------------------------------------- a cart on the road
@@ -116,10 +120,9 @@ export function answer(S, p, eid, opt) {
   const c = cart(S, p, eid); if (!c) return true;
   if (opt === 'cart:mend') {
     const key = `${eid}:${c.at.trip}`;
-    if (p.goods.pushed === key) { hail(S, p, eid, '"You have done your share, friend. It is rolling."'); return true; }
+    if (p.goods.pushed === key || !thank(S, p, c.f.from, .15)) { hail(S, p, eid, '"You have done your share, friend. It is rolling."'); return true; }
     p.goods.pushed = key; S.ev({ type: 'gather', id: p.id, node: eid, obj: 'work', sub: 'cart', oath: c.f.from }, p.x, p.z);
     if (count(p, c.f.mat) < 40) give(S, p, c.f.mat, 1);
-    S.deed(p, { kind: 'aid', oath: c.f.from, x: p.x, z: p.z, weight: .15 });
     hail(S, p, eid, `"That does it. Here, one off the top, and nobody counts it."`); return true;
   }
   const n = opt === 'cart:1' ? 1 : opt === 'cart:4' ? 4 : 0;
@@ -129,7 +132,7 @@ export function answer(S, p, eid, opt) {
 
 // ---------------------------------------------------------------------------------------------- saves and views
 const int = (v) => (Number.isInteger(v) && v >= 0 ? Math.min(v, LOTS) : 0);
-export function join(S, p, saved) { const g = saved?.goods; p.goods = { watch: Number.isInteger(g?.watch) ? g.watch : 0, buy: int(g?.buy), sell: int(g?.sell), pushed: typeof g?.pushed === 'string' ? g.pushed.slice(0, 40) : null }; }
+export function join(S, p, saved) { const g = saved?.goods; p.goods = { watch: Number.isInteger(g?.watch) ? g.watch : 0, buy: int(g?.buy), sell: int(g?.sell), kind: int(g?.kind), pushed: typeof g?.pushed === 'string' ? g.pushed.slice(0, 40) : null }; }
 export const save = (p) => ({ ...p.goods });
 const here = (S, p) => S.regionOf(p.x, p.z);
 export const sig = (p, S) => (p.goods ? `${here(S, p)}|${p.goods.watch}|${p.goods.buy}|${p.goods.sell}|${shelf(S, here(S, p)).map((r) => Math.round(r.index * 50)).join()}` : '');
