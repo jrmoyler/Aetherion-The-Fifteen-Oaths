@@ -44,11 +44,11 @@ export function initCoaches(ctx, { closed, now }) {
   const far = ctx.quality?.name === 'low' ? 110 : 190, cars = LINES.map((line) => ({ line, at: {}, on: false, roll: 0, m: 0, mats: Array.from({ length: 6 }, () => new THREE.Matrix4()) })), B = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), AX = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), wide = new THREE.Vector3(3, 1, 6.6), rider = { x: 0, y: 0, z: 0, yaw: 0 };
   const pool = () => ctx.openworld?.pool, high = (x, z) => ctx.world.heightAt(x, z), KEYS = ['body', 'w0', 'w1', 'w2', 'w3', 'shade'], town = (o) => OATH_BY_ID[o].name.replace(/^The /, 'the ');
   function hide(c) { if (!c.on) return; c.on = false; for (const k of KEYS) pool()?.remove(`coach-${c.line.n}:${k}`); }
-  /** The floor rides on both axles: level across, and as steep as the road between them. */
-  function floor(c) { const { ux, uz } = c.line, a = high(c.at.x + ux * BASE, c.at.z + uz * BASE), b = high(c.at.x - ux * BASE, c.at.z - uz * BASE); c.y = (a + b) / 2; c.tip = -Math.atan2(a - b, BASE * 2); }
+  /** The floor rides on four wheels: as steep as the road between the axles, and leaning with it, so that no wheel hangs. */
+  function floor(c) { const { ux, uz } = c.line, a = high(c.at.x + ux * BASE, c.at.z + uz * BASE), b = high(c.at.x - ux * BASE, c.at.z - uz * BASE), side = high(c.at.x + uz * WHEEL.x, c.at.z - ux * WHEEL.x) - high(c.at.x - uz * WHEEL.x, c.at.z + ux * WHEEL.x); c.y = (a + b) / 2; c.tip = -Math.atan2(a - b, BASE * 2); c.lean = Math.atan2(side, WHEEL.x * 2); }
   function pose(c) {
     const own = pool(), { line, at } = c, id = `coach-${line.n}`; c.roll += (at.m - c.m) / WHEEL.r; c.m = at.m; floor(c);
-    c.mats[0].compose(P.set(at.x, c.y, at.z), Q.setFromEuler(E.set(c.tip, line.yaw, 0)), one); T.setFromAxisAngle(AX, c.roll);
+    c.mats[0].compose(P.set(at.x, c.y, at.z), Q.setFromEuler(E.set(c.tip, line.yaw, c.lean)), one); T.setFromAxisAngle(AX, c.roll);
     for (let i = 0; i < 4; i++) c.mats[i + 1].multiplyMatrices(c.mats[0], B.compose(P.set(i % 2 ? WHEEL.x : -WHEEL.x, WHEEL.r, i < 2 ? BASE : -BASE), T, one));
     c.mats[5].compose(P.set(at.x, c.y + .04, at.z), T.setFromAxisAngle(UP, line.yaw), wide);
     if (!c.on) {
