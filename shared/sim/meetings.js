@@ -32,14 +32,17 @@ export function init(S) {
     camps.forEach(([d, c], k) => {
       const m = MATTER[(o.index - 1 + k * 4) % 15], home = Math.atan2(cx - c.x, cz - c.z);
       // On the side a hero comes from, so the fight can be led to it.
-      for (let t = 0; t < 40; t++) {
-        const a = home + (rng() - .5) * (1 + t * .14), r = 8.5 + rng() * 4, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = openGround(x, z, 1.5);
+      for (let t = 0; t < 160; t++) {
+        const a = home + (rng() - .5) * (1 + t * .14), r = 8.5 + rng() * (4 + Math.max(0, t - 40) * .07), x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = openGround(x, z, 1.5);
+        if (y != null && steep(S, x, z, y, t < 90 ? 1.3 : 1.8)) continue; // level enough to fight on and to be seen from
         if (y == null || roadInfo(x, z).d < 6 || onApproach(x, z) || inWard(x, z) || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 6 || S.wilds?.nodes.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < 36)) continue;
         put(S, m, o.id, x, z, y, a + Math.PI, `mx-${o.id.slice(5)}-${k}`); break;
       }
     });
   }
 }
+/** Ground that climbs or drops more than `most` within four metres. */
+const steep = (S, x, z, y, most) => { for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r = k % 2 ? 2 : 4; if (Math.abs(S.groundY(x + Math.sin(a) * r, z + Math.cos(a) * r) - y) > most) return true; } return false; };
 export function put(S, m, oath, x, z, y, ry = 0, name = S.nextId('mx')) {
   const e = makeObject(S, { id: name, name: m.name, oath, x, y, z, ry, radius: m.r, pub: { obj: 'matter', sub: m.sub, oath, stage: 'ready' } });
   Object.assign(e, { matter: m.i, until: 0, next: 0, by: null, kind: null, got: null });

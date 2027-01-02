@@ -126,7 +126,7 @@ function begin(S, p, oath, way) {
 }
 /** Lay the work out afresh. The same hero meets a new arrangement each time, and the same one on the server and at home. */
 function deal(S, p, r) {
-  const def = RITES[r.oath]; let seed = S.seed * 7919 + r.oath.slice(5) * 104729 + (p.rites.again[r.oath] ? Math.ceil(p.rites.again[r.oath]) * 31 : 0);
+  const def = RITES[r.oath]; r.art = false; let seed = S.seed * 7919 + r.oath.slice(5) * 104729 + (p.rites.again[r.oath] ? Math.ceil(p.rites.again[r.oath]) * 31 : 0);
   for (const c of p.name) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
   seed = (seed ^ (seed >>> 13)) >>> 0;
   if (def.way === 'share') { const s = shareOf(seed); Object.assign(r, { x: [0, 0, 0], left: s.store, store: s.store, marks: s.marks }); } else if (def.way === 'order') Object.assign(r, { step: 0, show: shuffled(seed, 4) });
@@ -175,6 +175,27 @@ export function interact(S, p, eid) {
     step(n);
   }
   return true;
+}
+/** The valves still short of their hidden turn. The marks give the turns away, first place to last. */
+const openings = (r) => { let was = 0; return r.marks.map((m, i) => (was = (m - was) / 2, r.x[i] < was ? i : -1)).filter((i) => i >= 0); };
+/** A technique of the yard's own element, released there, does one right step of the work; once for each time it is laid out. */
+export function byArt(S, p) {
+  const r = p.rite; if (!r || r.way !== 'work' || r.art || p.combatUntil > S.t) return null;
+  const y = S.rites.yards.get(r.oath), def = RITES[r.oath]; if (near2(p, y) > 14 * 14) return null;
+  let n, text;
+  if (def.way === 'share') {
+    // The opening a sure hand would choose next: the first that leads to the marks.
+    n = openings(r)[0]; if (n == null) return null;
+    r.art = true; r.x[n]++; r.left--; text = `Your technique opens the way to the ${def.parts[n]}. One measure, and the right one.`;
+    if (levels(r.x).every((v, i) => v === r.marks[i])) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  } else if (def.way === 'order') {
+    n = r.show.indexOf(r.step); r.art = true; text = `Your technique does the next thing: ${def.parts[r.step]}.`;
+    if (++r.step === 4) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  } else {
+    n = r.load ?? r.todo[0]; r.art = true; r.load = null; r.todo = r.todo.filter((k) => k !== n); text = `Your technique bears the ${def.parts[n][0]} to the ${def.parts[n][1]}.`;
+    if (!r.todo.length) { S.sysTo(p, text); finish(S, p, r, def); return true; }
+  }
+  S.sysTo(p, text); ev(S, p, 'step', r, n + 1, y.parts[n]); touch(p); return true;
 }
 function finish(S, p, r, def) {
   const y = S.rites.yards.get(r.oath), first = !p.rites.done[r.oath];

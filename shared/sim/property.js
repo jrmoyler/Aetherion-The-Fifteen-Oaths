@@ -65,7 +65,7 @@ export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
     if (by?.bot) return;
     for (const e of town.list) {
       const half = e.radius * .8, r = reach + half;
-      if (e.pub.stage === 'broken' || (e.x - x) ** 2 + (e.z - z) ** 2 > r * r || once?.has(e.id) || !covers(e, half)) continue;
+      if (e.pub.stage === 'broken' || (e.spare > S.t && by?.id === e.spareOf) || (e.x - x) ** 2 + (e.z - z) ** 2 > r * r || once?.has(e.id) || !covers(e, half)) continue;
       once?.add(e.id);
       hurt(S, e, by, force, element, tag);
     }
@@ -126,6 +126,11 @@ export function interact(S, p, eid) {
   if (p.wilds && !lacking(p, def.mend)) spend(p, def.mend);
   else if (p.gold >= MEND_COINS) { p.gold -= MEND_COINS; p.youDirty = true; p.saveDirty = true; }
   else { S.sysTo(p, `To mend the ${e.name}, bring ${costText(def.mend)} or ${MEND_COINS} coins. Left alone, the town will see to it.`); return true; }
+  return mendRound(S, p, e);
+}
+/** One round of mending, already paid for: in stock, in coins, or by a technique (arts.js). */
+export function mendRound(S, p, e) {
+  const def = PROPERTY[e.pub.sub];
   e.hands ??= new Map();
   const twice = p.company?.handy && e.pub.stage === 'broken'; // taught at Una Brin's school: raised and made sound in one go
   e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + (twice ? 2 : 1));
@@ -143,7 +148,7 @@ export function interact(S, p, eid) {
   return true;
 }
 const costText = (cost) => Object.entries(cost).map(([m, n]) => `${n} ${MATERIALS[m].name.toLowerCase()}`).join(' and ');
-function whole(S, e) { e.wear = 0; e.beast = false; e.breaker = null; e.hands = null; S.property.worn.delete(e); }
+function whole(S, e) { e.wear = 0; e.beast = false; e.breaker = null; e.hands = null; e.art = false; S.property.worn.delete(e); }
 
 export function tick(S) {
   const P = S.property;

@@ -144,7 +144,7 @@ export function createOpenWorldUI(ui) {
     if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
     const home = OATH_BY_ID[here]?.center;
     const beast = ctx.beasts?.nearest?.(p);
-    return { ...state, beast: !!beast && beast.d < 45, shape: (you.beasts?.shapes?.length ?? 0) > 0, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
+    return { ...state, dry: you.cost?.n === 0, beast: !!beast && beast.d < 45, shape: (you.beasts?.shapes?.length ?? 0) > 0, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
       suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0, named: Object.values(you.renown?.towns ?? {}).some((t) => t.clear) };
   }
   let clock = 0;

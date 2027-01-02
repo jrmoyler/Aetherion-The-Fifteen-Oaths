@@ -197,7 +197,7 @@ const words = (gives) => Object.entries(gives).map(([m, n]) => `${n} ${MATERIALS
 
 // ---------------------------------------------------------------------------------------------- gathering
 const stageOf = (e) => (e.uses >= NODE_USES ? 'full' : e.uses > 0 ? 'worked' : 'spent');
-function setUses(S, e, uses) {
+export function setUses(S, e, uses) {
   e.uses = uses;
   if (uses < NODE_USES) { e.regrowAt = S.t + REGROW_MS; S.wilds.regrow.add(e); } else S.wilds.regrow.delete(e);
   const stage = stageOf(e);
