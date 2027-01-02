@@ -82,8 +82,13 @@ const FRAGMENT = /* glsl */`
     float r = length(p); if (r >= 1.) return 0.;
     vec3 q = p * vHow.y * .42 + vWay.x + vec3(0., -uClock * .11, 0.);
     float n = textureLod(uNoise, q, 0.).r;
-    float d = (1. - r) * 1.7 - vWay.z * (1. - n) * (.55 + .9 * vHot.a) + .16;
-    return clamp(d * 2.1, 0., 1.);
+    #if STEPS < 4
+    // Few looks at it: the small curls have to be in each one, and the edge crisp, or it reads as a ball of wool.
+    n = n * .62 + textureLod(uNoise, q * 2.6 + 3.1, 0.).r * .38;
+    float d = (1. - r) * 1.7 - vWay.z * (1. - n) * (.95 + .7 * vHot.a) + .2; return smoothstep(.02, .42, d);
+    #else
+    float d = (1. - r) * 1.7 - vWay.z * (1. - n) * (.75 + .75 * vHot.a) + .16; return clamp(d * 2.1, 0., 1.);
+    #endif
   }
   void main() {
     vec3 scale = vAt.w * vec3(1., vWay.y, 1.), rd = normalize(vRay), ro = (cameraPosition - vAt.xyz) / scale, dir = rd / scale;

@@ -43,7 +43,7 @@ function colorsFor(key) {
     key, pal: p, style: RIBBON_STYLE[key] ?? 0,
     core: hdr(p.core, 1.7), hot: hdr(p.core, 1.25), mid: hdr(p.mid, 1.25), glow: hdr(p.mid, 1.6), rim: hdr(p.rim, 0.9),
     smoke: hdr(p.smoke, 0.55), light: hdr(p.light ?? p.mid, 1), decalMain: hdr(p.mid, 0.8), decalGlow: hdr(p.mid, 1.8),
-    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 1.5 : .8), dark: hdr(p.rim, 1.2) },
+    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 2.1 : .8), dark: hdr(p.rim, 1.2) },
   };
 }
 const COLOR_CACHE = new Map();
@@ -588,7 +588,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     billboard(head.mesh);
     // The bolt is a thing of its school, a shard or a tongue of flame, inside a smaller glow.
     // A hero's is the thing their Oath throws, on the path their Oath throws it; a creature's is as big as the creature.
-    const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.4 : 1 : 1;
+    const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.5 : 1.25 : 1;
     const shot = sig ? signs.shot(sig.element, opts.local ? 1.5 : 1.3) : mob ? signs.shot(c.key, bulk, { mob: true }) : null, path = sig?.shot.flight ?? null, bend = {}, seed = serialShot++, drawn = from.clone();
     const body = shot ? shot.holder : bodies.take(c.key), aim = new Vector3(), was = from.clone(), wide = sig ? 2.3 : mob ? 1.2 + bulk * .7 : 1;
     if (!shot) { body.scale.setScalar(.72 * size); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize()); root.add(body); }
