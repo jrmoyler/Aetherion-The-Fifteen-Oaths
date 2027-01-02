@@ -3,6 +3,7 @@
 // crystal, fire licks, sound is a row of bars. One field is one geometry and one draw, however many pieces it has.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
 import { FX_PALETTE, linear } from './fx-palette.js';
+import { PALE } from './fx-forms.js';
 
 const TAU = Math.PI * 2, { sin, cos, abs, floor, max, min, hypot } = Math;
 const scatter = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -277,7 +278,7 @@ const VERTEX = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   }`;
 const FRAGMENT = `
-  uniform vec3 deep, tint, core; uniform float opacity, age;
+  uniform vec3 deep, tint, core; uniform float opacity, age, uPale;
   varying float light, veil; varying vec2 bed; varying vec3 solid;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -290,8 +291,10 @@ const FRAGMENT = `
     float sun = piece ? .5 + .5 * dot(n, vec3(.42, .78, .46)) : .8;
     vec3 c = mix(deep, tint, smoothstep(.12, .98, light * .5 + sun * .5));
     c = mix(c, core, smoothstep(.95, 1.35, light * .8 + sun * .5) * .75);
+    c = mix(c, tint / max(.01, max(tint.r, max(tint.g, tint.b))) * (.05 + .16 * light), uPale); // light on snow is no light: there the pieces are deep glass
     if (piece) { gl_FragColor = vec4(c * (.3 + sun * .9), opacity * veil * .94); }
     else gl_FragColor = vec4(c * (.75 + light * .6), opacity * veil * rake * (.42 + light * .56));
+    gl_FragColor.a = mix(gl_FragColor.a, 1. - pow(1. - min(1., gl_FragColor.a), 2.2), uPale);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -299,7 +302,7 @@ const FRAGMENT = `
 function formMaterial(school, tint, reduced, gather = 0, floorUniforms = null) {
   const palette = FX_PALETTE[school] ?? FX_PALETTE.arcane;
   return new ShaderMaterial({
-    uniforms: floorUniforms ?? { tint: { value: new Color(tint ?? palette.mid) }, deep: { value: new Color(...linear(palette.rim)) }, core: { value: new Color(...linear(palette.core)) },
+    uniforms: floorUniforms ?? { uPale: PALE, tint: { value: new Color(tint ?? palette.mid) }, deep: { value: new Color(...linear(palette.rim)) }, core: { value: new Color(...linear(palette.core)) },
       age: { value: 0 }, beat: { value: 9 }, opacity: { value: 1 }, omen: { value: 0 }, still: { value: reduced ? .15 : 1 }, gather: { value: gather },
       motion: { value: (SCHOOL_FORMS[school] ?? SCHOOL_FORMS.arcane).motion } },
     vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, transparent: true, depthWrite: !!floorUniforms, forceSinglePass: true,

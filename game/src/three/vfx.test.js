@@ -106,7 +106,7 @@ test('confirmed strikes tilt to the ground, scale sparks by quality and draw mel
   vfx.dispose();
 });
 
-test('source zones draw their gameplay radius on the terrain until release or cancellation', async () => {
+test('source zones draw their gameplay radius on the terrain until the blow lands or the cast is cancelled', async () => {
   const scene = new Scene(), world = { heightAt: x => x * .25 };
   let tick;
   const vfx = await initVFX({scene, world, addUpdate(fn){tick = fn;}});
@@ -122,7 +122,9 @@ test('source zones draw their gameplay radius on the terrain until release or ca
   const next = vfx.castEffect(ab, options);
   tick(.1); tick(.1);
   assert.ok(next.instance);
-  assert.equal(scene.getObjectByName('ZoneWindup'), undefined);
+  // Released, but the simulation strikes a quarter of a second later: until then the ground stays marked.
+  assert.ok(scene.getObjectByName('ZoneWindup')); tick(.1); assert.ok(scene.getObjectByName('ZoneWindup'));
+  tick(.1); tick(.1); assert.equal(scene.getObjectByName('ZoneWindup'), undefined);
   vfx.dispose();
 });
 

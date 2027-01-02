@@ -137,6 +137,7 @@ void main(){ vec2 c=gl_PointCoord*2.-1.; float s=sin(vR),o=cos(vR); vec2 q=mat2(
   else if(uShape==2){ d=dot(c,c); float g=exp(-d*22.)*1.2+exp(-abs(c.x)*26.-abs(c.y)*3.6)*.55+exp(-abs(c.y)*26.-abs(c.x)*3.6)*.55; a=min(1.,g)*(1.-smoothstep(.6,1.,d)); }
   else if(uShape==3){ float bend=q.x+q.y*q.y*.35; d=length(vec2(bend*2.5,q.y)); float vein=1.-smoothstep(.0,.07,abs(bend)); a=(1.-smoothstep(.72,1.,d))*(.5+.32*smoothstep(-.5,.5,bend*2.+q.y*.5)+.18*vein)*.8; }
   else if(uShape==4){ d=length(c); float film=pow(d,5.); a=(1.-smoothstep(.88,1.,d))*(.1+.5*film)+(1.-smoothstep(.06,.2,length((c-vec2(-.34,-.38))*vec2(1.,1.4))))*.7+(1.-smoothstep(.0,.5,abs(d-.72)*6.))*.22*smoothstep(.1,.8,c.y); }
+  else if(uShape==5){ float w=mix(.16,.58,smoothstep(.95,-.55,q.y)), e=length(vec2(q.x/w,max(0.,abs(q.y+.05)-.35)/.55)); float wet=1.-smoothstep(.05,.2,length(vec2(q.x+.17,(q.y+.3)*.7))); a=(1.-smoothstep(.86,1.,e))*(.62+.38*smoothstep(1.,.3,e)); d=mix(1.,.0,wet*.8); }
   else { d=dot(c,c); a=pow(max(0.,1.-d),1.5); }
   if(a<.01) discard; a*=min(1.,vK*1.6)*uFade; gl_FragColor=vec4(mix(uMid,uCore,pow(max(0.,1.-d),2.)*.6)*a,a); }`;
 // ---- lance: a bore of light along +z. uGrow = reach, uA = twist; it burns out in filaments, not as a flat fade.
@@ -160,8 +161,8 @@ const KINDS = Object.freeze({
   motes: { burst: 0, rise: 1, gather: 2, fall: 3, orbit: 4, fountain: 5 },
 });
 
-/** The grain of each school's particles: 0 soft, 1 shard, 2 glint, 3 petal, 4 bubble. */
-const GRAIN = { frost: 1, crystal: 1, tech: 1, arcane: 1, illusion: 1, earth: 1, force: 1, void: 1, shadow: 1, fire: 2, storm: 2, light: 2, holy: 2, cosmic: 2, gravity: 1, time: 2, sound: 2, motion: 2, nature: 3, wind: 3, poison: 4, water: 4 };
+/** The grain of each school's particles: 0 soft, 1 shard, 2 glint, 3 petal, 4 bubble, 5 drop. */
+const GRAIN = { frost: 1, crystal: 1, tech: 1, arcane: 1, illusion: 1, earth: 1, force: 1, void: 1, shadow: 1, fire: 2, storm: 2, light: 2, holy: 2, cosmic: 2, gravity: 1, time: 2, sound: 2, motion: 2, nature: 3, wind: 3, poison: 4, water: 4, blood: 5 };
 
 const EASE = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, io: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
 const scratch = new THREE.Object3D(); scratch.rotation.order = 'YXZ';

@@ -11,6 +11,15 @@ import {
 
 export const FORM = Object.freeze({ flame: 0, crystal: 1, bolt: 2, splash: 3, rock: 4, gust: 5, sprout: 6, bubble: 7, ray: 8, lens: 9, ink: 10, thread: 11, card: 12, dial: 13, hex: 14, star: 15, plus: 16, ghost: 17 });
 /** How a form faces: turned to the camera, standing along its axis from its base, or flat on the ground. */
+/** 1 over snow or dry sand by day, 0 elsewhere; shared by everything that turns deep in colour there. fx-layer.js sets it. */
+export const PALE = { value: 0 };
+/** How pale the ground under a fight is, 0..1. `c` is its colour (linear), `state` the surface sample: ice and frost answer with the rock's colour below them. */
+export function paleOf(c, state, sun = 2, hemi = 1) {
+  const bare = c ? .21 * c.r + .72 * c.g + .07 * c.b : .1, white = Math.min(1, Math.max(state?.snow ?? 0, state?.ice ?? 0) / .45), ground = bare + Math.max(0, .74 - bare) * white;
+  return Math.min(1, Math.max(0, (ground * Math.min(1.3, sun * .55 + hemi * .5) - .22) / .3));
+}
+/** Added to a form's kind: a body wears it, so the fight's rule does not clear it off that body. */
+export const WORN = 100;
 export const FACE = Object.freeze({ camera: 0, axis: 1, ground: 2 });
 export const FORM_CAP = Object.freeze({ low: 72, medium: 176, high: 320 });
 const STRIDE = 28;
@@ -45,7 +54,7 @@ const VERTEX = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAGMENT = /* glsl */`
-  uniform float uFlash, uMotion;
+  uniform float uFlash, uMotion, uPale; float fightKeep = 0.; // fight-clarity.js reads it
   varying vec2 vP; varying vec3 vMid; varying vec3 vCore; varying vec4 vS; varying float vLens;
   float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
   float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
@@ -63,7 +72,7 @@ const FRAGMENT = /* glsl */`
     return mix(start, endWidth, u) - length(p - from - d * u);
   }
   void main() {
-    int k = int(vS.x + 0.5); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
+    fightKeep = vS.x > 99.5 ? mix(.6, .95, uPale) : .35 * uPale; int k = int(mod(vS.x + .5, 100.)); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
     float y = p.y * 0.5 + 0.5, r = length(p), out_ = 1.0 - smoothstep(0.62, 1.0, t);
     vec3 c = vMid, ink = vMid * 0.16; float a = 0.0, e = 0.0; // colour, cover, added light
     if (k == 0) {            // fire: gusts climb the tongue, bend it and tear scraps from its tip; no edge is ever drawn
@@ -170,6 +179,8 @@ const FRAGMENT = /* glsl */`
     }
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;
+    // On snow or sand at noon a light shape has nothing to stand against: there its colour goes deep, white cores included.
+    c = mix(c, c * c * c * .13 * vMid / max(.01, max(vMid.r, max(vMid.g, vMid.b))), uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, fightKeep > .5 ? 6. : 3.2), uPale);
     gl_FragColor = vec4(min(c * a + vMid * e, vec3(2.0)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -182,8 +193,9 @@ export function createFormField(root, tierName = 'high') {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]);
   ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((name, i) => geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = 0;
-  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 }, uPale: PALE }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     transparent: true, premultipliedAlpha: true, blending: NormalBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true });
+  material.userData.fightWorn = true;
   const mesh = new Mesh(geometry, material); mesh.name = 'FxForms'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 6; root.add(mesh);
   const ends = new Float32Array(max); let cursor = 0, high = 0, time = 0, until = 0, lo = max, hi = 0;
   buffer.onUpload(() => { lo = max; hi = 0; }); // until the GPU has them, new forms stay in the pending range
@@ -226,7 +238,7 @@ const POISON = [E('bubble', 'camera', 8, .15, .15, .6, { v: 1.3, up: 1, g: -1.2,
 const LIGHT = [E('ray', 'axis', 9, .13, 1.5, .28, { up: .3, attack: .02 }), E('ray', 'axis', 4, .2, 2.2, .6, { at: 'feet', ring: .35, up: 7, delay: .05, attack: .1 })];
 const COSMIC = [E('lens', 'camera', 1, .85, .85, .42, { attack: .06 }), E('ray', 'axis', 8, .05, .7, .26, { ring: 1.25, v: -4.2, up: .2, drag: .5, attack: .06 }), E('lens', 'ground', 1, .95, .95, .7, { at: 'feet', delay: .05 })];
 const SHADOW = [E('ink', 'camera', 3, .62, .62, .5, { v: .7, spin: .6, attack: .04, ring: .1 }), E('thread', 'axis', 5, .4, .95, .7, { at: 'feet', ring: .35, up: 2, tint: 'dark', delay: .04, attack: .12 })];
-const BLOOD = [E('thread', 'axis', 5, .3, 1.0, .4, { v: 1.8, up: .35, g: 3, attack: .04 }), E('splash', 'axis', 3, .28, .4, .4, { at: 'feet', wet: true, ring: .25, up: 1.2, v: .6 })];
+const BLOOD = [E('thread', 'axis', 5, .42, 1.15, .4, { v: 1.8, up: .35, g: 3, attack: .04 }), E('splash', 'axis', 3, .42, .55, .45, { at: 'feet', wet: true, ring: .25, up: 1.2, v: .6 })];
 const ARCANE = [E('card', 'camera', 8, .19, .25, .8, { v: 2.6, up: .7, g: 1.6, drag: 2.4, spin: 3, attack: .04 }), E('card', 'camera', 4, .15, .2, 1.2, { v: 1.2, up: 2, g: .5, drag: 2, spin: -2, delay: .08 }), E('card', 'ground', 3, .2, .27, 1.3, { at: 'feet', ring: .55, delay: .16, spin: .5 })];
 const TIME = [E('dial', 'camera', 1, .72, .72, .5, { attack: .03 }), E('dial', 'camera', 2, .42, .42, .55, { v: 1.4, up: .5, delay: .07, attack: .03 }), E('dial', 'ground', 1, .95, .95, .9, { at: 'feet', delay: .1, attack: .1 })];
 const TECH = [E('hex', 'camera', 5, .24, .24, .42, { v: 1.7, up: .4, drag: 7, attack: .02 }), E('ray', 'axis', 5, .035, 1.7, .16, { up: .1, attack: .01 }), E('hex', 'ground', 3, .38, .38, .7, { at: 'feet', ring: .42, delay: .06 })];

@@ -3,6 +3,7 @@
 // Programs are shared: each factory returns a new ShaderMaterial with the same source, which three
 // compiles once and reuses, so pooled meshes never trigger a compile after the first use.
 import { CustomBlending, DoubleSide, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3, ZeroFactor } from 'three';
+import { PALE } from './fx-forms.js';
 
 const NOISE = /* glsl */`
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -14,9 +15,16 @@ const NOISE = /* glsl */`
 `;
 // Light added to pale paving is lost: white plus gold is white. So a glow also covers a little of what is behind it, as
 // much as it is bright. Over dark ground this is plain addition; over marble the colour survives.
+// On snow by day even that is white on white, so there a line of light turns into a deep stroke of its own colour (uPale;
+// a flash and a shell do not set it: they stay light).
 const GLOW = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 const COVER = /* glsl */`
-  vec4 fxGlow(vec3 c) { c = min(c, vec3(2.0)); return vec4(c, min(0.82, max(c.r, max(c.g, c.b)) * 0.85)); }
+  uniform float uPale;
+  vec4 fxGlow(vec3 c, vec3 tint) {
+    c = min(c, vec3(2.0)); float m = max(c.r, max(c.g, c.b)), ink = 1.0 - pow(1.0 - min(0.95, m * 0.9), 2.6); vec3 hue = tint / max(0.001, max(tint.r, max(tint.g, tint.b)));
+    return mix(vec4(c, min(0.82, m * 0.85)), vec4(hue * hue * 0.15 * ink, ink), uPale);
+  }
+  vec4 fxGlow(vec3 c) { return fxGlow(c, c); }
 `;
 const TAIL = /* glsl */`
     #include <tonemapping_fragment>
@@ -58,7 +66,7 @@ export function flashMaterial() {
 export function ringMaterial() {
   return new ShaderMaterial({
     name: 'FxShockRing',
-    uniforms: { uCore: v3(), uRim: v3(), uFront: { value: 0 }, uWidth: { value: 0.08 }, uOpacity: { value: 0 }, uSeed: { value: 0 } },
+    uniforms: { uPale: PALE, uCore: v3(), uRim: v3(), uFront: { value: 0 }, uWidth: { value: 0.08 }, uOpacity: { value: 0 }, uSeed: { value: 0 } },
     vertexShader: UV_VERTEX,
     fragmentShader: /* glsl */`${COVER}
       uniform vec3 uCore; uniform vec3 uRim; uniform float uFront, uWidth, uOpacity, uSeed;
@@ -89,7 +97,7 @@ export function ringMaterial() {
         float band = (lead * breakup + razor * 0.58 + ripple * (0.7 + 0.3 * shear) + rays) * env;
         vec3 col = mix(uRim, uCore, clamp(razor * 0.85 + pow(clamp(band, 0.0, 1.0), 3.0) * 0.45, 0.0, 1.0)) * band * uOpacity * 0.72 * vLens;
         if (band * uOpacity < 0.003) discard;
-        gl_FragColor = fxGlow(col);
+        gl_FragColor = fxGlow(col, uRim);
         ${TAIL}
       }`,
     transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
@@ -210,7 +218,7 @@ export function decalMaterial() {
 export function sigilMaterial() {
   return new ShaderMaterial({
     name: 'FxSigil',
-    uniforms: { uCore: v3(), uMid: v3(), uProgress: { value: 0 }, uTime: { value: 0 }, uSides: { value: 6 }, uRunes: { value: 12 }, uOpacity: { value: 0 }, uPulse: { value: 0 } },
+    uniforms: { uPale: PALE, uCore: v3(), uMid: v3(), uProgress: { value: 0 }, uTime: { value: 0 }, uSides: { value: 6 }, uRunes: { value: 12 }, uOpacity: { value: 0 }, uPulse: { value: 0 } },
     vertexShader: UV_VERTEX,
     fragmentShader: /* glsl */`${COVER}
       uniform vec3 uCore; uniform vec3 uMid;
@@ -273,7 +281,7 @@ export function sigilMaterial() {
                  + uCore * bead * 1.25 + uMid * core * 0.5;
         col *= uOpacity * (1.0 + uPulse * 0.5);
         if (max(col.r, max(col.g, col.b)) < 0.003) discard;
-        gl_FragColor = fxGlow(col);
+        gl_FragColor = fxGlow(col, uMid);
         ${TAIL}
       }`,
     transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
@@ -375,7 +383,7 @@ export function distortionMaterial() {
 export function glowPointsMaterial() {
   return new ShaderMaterial({
     name: 'FxGlowPoints',
-    uniforms: { uPixel: { value: 600 } },
+    uniforms: { uPale: PALE, uPixel: { value: 600 } },
     vertexShader: /* glsl */`
       attribute vec3 aColor; attribute float aSize; attribute float aShape; attribute float aSeed;
       uniform float uPixel;
@@ -452,7 +460,7 @@ export function softPointsMaterial() {
 export function streakMaterial() {
   return new ShaderMaterial({
     name: 'FxStreaks',
-    uniforms: { uCore: { value: new Vector3(1.65, 1.6, 1.5) }, uMid: { value: new Vector3(0.76, 0.72, 0.7) } },
+    uniforms: { uPale: PALE, uCore: { value: new Vector3(1.65, 1.6, 1.5) }, uMid: { value: new Vector3(0.76, 0.72, 0.7) } },
     vertexShader: /* glsl */`
       attribute vec3 aColor; attribute vec2 aQuad;
       varying vec3 vColor; varying vec2 vQuad;
@@ -473,7 +481,7 @@ export function streakMaterial() {
         vec3 col = mix(tailCol, hotCol, head);
         float m = coreLine * (0.18 + 0.82 * pow(along, 0.75)) + tipCore * 0.45;
         if (m < 0.01) discard;
-        gl_FragColor = fxGlow(col * m);
+        gl_FragColor = fxGlow(col * m, vColor);
         ${TAIL}
       }`,
     transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
@@ -484,7 +492,7 @@ export function streakMaterial() {
 export function arcMaterial() {
   return new ShaderMaterial({
     name: 'FxArcs',
-    uniforms: { uOpacity: { value: 1 } },
+    uniforms: { uPale: PALE, uOpacity: { value: 1 } },
     vertexShader: /* glsl */`
       attribute vec3 aColor; varying vec3 vColor;
       void main() { vColor = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,

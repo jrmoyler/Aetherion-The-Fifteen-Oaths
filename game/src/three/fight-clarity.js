@@ -63,6 +63,8 @@ vec3 fightGuard() {
 const TAILS = {
   add: 'gl_FragColor.rgb *= g.x * min(1., g.y / max(l * gl_FragColor.a, 1e-4));',
   glow: 'gl_FragColor *= g.x * min(1., g.y / max(l, 1e-4));',
+  // A status is worn: its mark stands on the very body the rule clears, so its own shader says how much of it stays (fightKeep).
+  worn: 'gl_FragColor *= mix(g.x, 1., fightKeep) * min(1., mix(g.y, max(g.y, .9), fightKeep) / max(l, 1e-4));',
   veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x * mix(g.x, 1., smoothstep(.03, .22, l));',   // black smoke hides a black hound: it thins twice
   // Ground treatment lies under the feet and covers nobody: thinned like a veil it leaves a pale hole round every body.
   ground: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= mix(1., g.x, .25);',
@@ -76,6 +78,7 @@ const TAILS = {
 export function tailOf(material) {
   if (!material || material.isShadowMaterial || material.isMeshDepthMaterial || material.colorWrite === false) return null;
   if (material.userData?.fightGround && material.transparent) return 'ground';
+  if (material.userData?.fightWorn) return 'worn';
   if (material.blending === AdditiveBlending) return material.premultipliedAlpha ? 'glow' : 'add';
   if (material.blending === CustomBlending) return material.blendSrc === OneFactor ? 'glow' : 'veil';
   if (material.blending !== NormalBlending) return null;
