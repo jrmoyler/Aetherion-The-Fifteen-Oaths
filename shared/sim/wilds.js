@@ -2,6 +2,7 @@
 // meals. Contract: docs/upgrades/OPEN_WORLD.md. Tables: shared/crafting.js. Camps and their stations: camp.js.
 //
 // Placement draws on its own generator, never S.rng, so the rest of the simulation is the same with or without it.
+import { attune } from './household.js';
 import { OATHS, OATH_BY_ID, MAX_LEVEL, ROUTES } from '../oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt, roadInfo, WORLD_HALF } from '../terrain.js';
 import { INTEREST_RADIUS } from '../protocol.js';
@@ -274,6 +275,7 @@ function craft(S, p, rid, times) {
     else if (item) addItem(p, makeConsumable(S.rng, item, r.out.n));
     else if (gear) {
       const it = makeGear(S.rng, { oath: r.oath ?? p.oath, cls: p.cls, lvl: p.lvl, slot: gear.slot, rarity: gear.rarity });
+      if (r.oath) attune(p, r.oath, it); // a careful batch of that realm's goods shows in what is made of them
       addItem(p, it);
       name = it.name;
       S.evTo(p, { type: 'loot', id: p.id, gold: 0, items: [{ id: it.id, name: it.name, rarity: it.rarity, qty: 1 }] });

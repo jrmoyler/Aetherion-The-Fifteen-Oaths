@@ -21,6 +21,7 @@ for (const [seed, campaign] of [[15015, 'shared'], [15015], [7], [20260], [15030
   for (const p of S.places) claim(`place ${p.key}`, p.x, p.z, 15);
   for (const y of S.yards) claim(`practice yard ${y.n}`, y.x, y.z, 17);
   S.divertPosts.forEach((l, i) => l.forEach((o, k) => claim(`guardian post ${i + 1}.${k}`, o.x, o.z, 2)));
+  for (const [oath, w] of Object.entries(S.waters)) claim(`angler's stand ${oath}`, w.e.x, w.e.z, 3);
   for (const d of S.dungeonDoors) claim(`dungeon door ${d.n}`, d.x, d.z, 6);
   for (const [x, z, r] of WAR_FIELDS) claim('war ground', x, z, r);
   const over = [];

@@ -19,7 +19,7 @@ import { CREATURES, CREATURE_BY_ID, WILDLIFE } from '../../../shared/creatures.j
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, care: 4.6, matter: 2.9, rite: 3.6, war: 4.6, home: 15, yard: 7, work: 5.2 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, care: 4.6, matter: 2.9, rite: 3.6, war: 4.6, home: 15, yard: 7, bank: 4.4, work: 5.2 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
 const CHIP = { work: '#b9a888', timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
@@ -54,7 +54,7 @@ export function initOpenWorld(ctx) {
   const tints = new Map(), tintOf = (oath) => { if (!tints.has(oath)) tints.set(oath, realmTint(oath)); return tints.get(oath); };
 
   // Homes and yards have their own module, fetched when this one starts: no title screen waits for it.
-  let homes = null; import('./homes/index.js').then((m) => { if (disposed) return; homes = m.createHomes(ctx, { root, low, reduced }); for (const { e } of seen.values()) if (e.obj === 'home') homes.stand(e); }).catch((err) => console.warn('[homes]', err));
+  let homes = null; import('./homes/index.js').then((m) => { if (disposed) return; homes = m.createHomes(ctx, { root, low, reduced }); for (const { e } of seen.values()) if (e.obj === 'home' || e.obj === 'bank') homes.stand(e); }).catch((err) => console.warn('[homes]', err));
   // What a woken piece of matter does on the ground around it, and an Oath's rite to its anchor: fetched with the first of either in sight.
   let deeds = null, deedsAsked = false; const stirred = (e) => { if (e.stage === 'met') deeds?.meet(e); else deeds?.end(e.id); };
   function wake() { if (deedsAsked) return; deedsAsked = true; import('./meeting-fx.js').then((m) => { if (disposed) return; deeds = m.createMeetingFx(ctx, root); deeds.warm(); for (const { e } of seen.values()) if (e.obj === 'matter') stirred(e); }).catch((err) => { deedsAsked = false; console.warn('[openworld] answers', err); }); }
@@ -64,7 +64,7 @@ export function initOpenWorld(ctx) {
   const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks, e.rev, e.el, e.kind, mark(e)].join('|');
   function forget(id) {
     const was = seen.get(id); if (!was) return;
-    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home') homes?.forget(id); else if (was.e.obj === 'matter') deeds?.end(id);
+    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home' || was.e.obj === 'bank') homes?.forget(id); else if (was.e.obj === 'matter') deeds?.end(id);
     fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
   const crowded = new Set();
@@ -132,7 +132,7 @@ export function initOpenWorld(ctx) {
       else put('body', `cradle:${e.oath}:${m}`, () => cradleModel(e.oath, !!m, detail), at());
       shade(e.id, e.x, e.z, 2.8); placed.push(`${e.id}:shade`); shaken.delete(e.id);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
-    else if (e.obj === 'home') homes?.stand(e);
+    else if (e.obj === 'home' || e.obj === 'bank') homes?.stand(e);
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
     seen.set(e.id, { sig, e, placed });

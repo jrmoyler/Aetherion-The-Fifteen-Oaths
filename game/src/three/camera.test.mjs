@@ -392,3 +392,12 @@ test('pace: none at a run, some in a sprint, plain at a gallop, full in a dive; 
   run(camera, 2); assert.ok(Math.abs(camera.cam.fov - fov) < .1); camera.reducedMotion = true;
   run(camera, .6, () => { actor.root.position.z += 20 / 60; }); assert.ok(camera.cam.userData.pace < .01 && Math.abs(camera.cam.fov - fov) < .1); camera.dispose();
 });
+
+test('in a home the camera stays between its walls and under its ceiling, and leaves by the door with the hero', () => {
+  const { ctx, camera, actor } = setup(); camera.intro = null; const room = { id: 'h', top: 3.2, sides: [{ x: 0, z: 0, nx: 0, nz: -1 }, { x: 0, z: -9, nx: 0, nz: 1 }, { x: -5, z: 0, nx: 1, nz: 0 }, { x: 5, z: 0, nx: -1, nz: 0 }] }; let home = null;
+  ctx.openworld = { homes: { roomAt: () => home } }; for (let i = 0; i < 60; i++) camera.update(1 / 60); const wide = camera.curDist; assert.ok(wide > 4);
+  home = room; actor.root.position.set(0, 0, -1); let was = camera.cam.position.clone(), leap = 0;
+  for (let i = 0; i < 90; i++) { camera.update(1 / 60); leap = Math.max(leap, i > 2 ? camera.cam.position.distanceTo(was) : 0); was = camera.cam.position.clone(); }
+  for (let turn = 0; turn < 12; turn++) { camera.yaw = turn * Math.PI / 6; for (let i = 0; i < 40; i++) camera.update(1 / 60); const p = camera.cam.position; assert.ok(p.z < -.05 && p.z > -8.95 && Math.abs(p.x) < 4.95 && p.y < 3.2, `turn ${turn}: ${p.toArray()}`); assert.ok(Number.isFinite(p.x + p.y + p.z)); }
+  assert.ok(leap < 1.2, `eased, not thrown: ${leap}`); home = null; actor.root.position.set(0, 0, 4); for (let i = 0; i < 240; i++) camera.update(1 / 60); assert.ok(camera.curDist > wide - .6);
+});

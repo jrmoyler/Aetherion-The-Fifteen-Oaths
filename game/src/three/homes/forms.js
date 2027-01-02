@@ -4,6 +4,7 @@
 //   part { at:[x,y,z], ry, build(b), off:{...}, on:{...} }   keys of a pose: x y z (added to at), rx ry rz, s or sy (scale)
 import { FOOT, WALL, frontOf } from '../../../../shared/homes.js';
 import { M, emblemStanding, rosette } from '../architecture/kit.js';
+import { hangLight } from './fittings.js';
 import { GLASS, H, IRON, LINEN, PI, SOOT, at, chimney, footing, foundOf, gearStand, handWheel, hearth, houseOf, inside, lantern, leafOf, linenOf, spanOf, tub, walls, woodOf } from './shell.js';
 
 const W = WALL, SNOW = M('rock.cliff', { tint: '#e8eef2' });
@@ -23,7 +24,7 @@ function pitched(S, h, rise, { mat = S.M.roof, end = S.M.wall, over = .55, y = h
 }
 const doorLamps = (S, h, y = 2.75) => { for (const s of [-1, 1]) { const x = h.door + s * 1.5, z = frontOf(h) + W; S.b.beam(S.M.metal, [x, y + .12, z], [x, y + .12, z + .42], .04); lantern(S, x, y + .12, z + .4, .85, .1); } return s2(h, y); };
 const s2 = (h, y) => [h.door, y - .2, frontOf(h) + W + .9];
-const ceiling = (S, h, x, z) => { lantern(S, x, h.h - .1, z, 1.15, .55); return [x, h.h - 1, z]; };
+const ceiling = hangLight;
 const plaque = (S, h, y, scale = .42, z = frontOf(h) + W + .08) => emblemStanding(S, S.b, S.M.inlay, h.door, y, z, scale, 0, .07);
 
 function ember(S, h, site) { // refractory court: battered basalt, tile trim, two stacks that draw the heat out
@@ -130,7 +131,7 @@ function sun(S, h, site) { // shaded marble: a colonnade that throws shade and a
   B.prism(S.M.wall, [[-3.4, 0], [3.4, 0], [0, 1.25]], 0, 4.2, P, .6, { vertical: true }); for (const s of [-1, 1]) B.beam(S.M.trim, [s * 3.7, 4.2, P], [0, 5.55, P], .9, .16); B.cyl(S.M.inlay, 0, 4.64, P + .27, .36, .36, .1, 24, { rx: H }); for (let i = 0; i < 12; i++) B.beam(S.M.inlay, [Math.sin(i * PI / 6) * .42, 4.64 + Math.cos(i * PI / 6) * .42, P + .33], [Math.sin(i * PI / 6) * .6, 4.64 + Math.cos(i * PI / 6) * .6, P + .33], .05);
   const parts = [wheel(S, h)], y = 3.5; for (const [x, w] of [[-4.4, 4.9], [3.4, 5]]) { parts.push({ at: [x, y, P + .42], ry: 0, build: (b) => { const n = 9; for (let i = 0; i < n; i++) { const p = (k) => [k / n * 2.4, -.75 * k / n - .22 * Math.sin(PI * k / n)]; const [za, ya] = p(i), [zb, yb] = p(i + 1); b.quad(i % 2 ? linenOf(S) : LINEN, [[-w / 2, ya, za], [w / 2, ya, za], [w / 2, yb, zb], [-w / 2, yb, zb]], { double: true }); } b.beam(S.M.metal, [-w / 2, -.76, 2.4], [w / 2, -.76, 2.4], .07); for (const s of [-1, 1]) b.beam(S.M.metal, [s * w / 2, 0, 0], [s * w / 2, -.76, 2.4], .045); }, off: { sz: .07, rx: .9 }, on: { sz: 1, rx: 0 } }); B.cyl(S.M.metal, x - w / 2, y + .02, P + .42, .09, .09, w, 8, { rz: -H }); }
   tub(S, -6.8, 5.9, .46); tub(S, 2.1, 5.9, .46); emblemStanding(S, B, S.M.inlay, 0, 3.12, f + .08, .34, 0, .06);
-  return { flue: chimney(S, h, r.y, 1.4, S.M.wall, S.M.trim), lights: [s2(h, 3), [0, h.h - .6, -3.3]], parts };
+  return { flue: chimney(S, h, r.y, 1.4, S.M.wall, S.M.trim), lights: [s2(h, 3), ceiling(S, h, -3.2, -3), [0, h.h - .6, -3.3]], parts };
 }
 function astral(S, h, site) { // anchored observatory: a dome that looks up and four weights that remember which way is down
   footing(S, h, site); walls(S, h, { windows: { 1: [[.5, 1.3, 1, 3]], 2: [[.5, 1.3, 1, 3]], 6: [[.5, 1.3, 1, 3]], 7: [[.5, 1.3, 1, 3]] }, tall: h.h + .1 }); inside(S, h, { floor: S.M.inlay }); hearth(S, h);
