@@ -64,8 +64,8 @@ export function familiarOf(p) {
   return { model: petModel({ element: o.element }, o.id)[0], element: o.element, oath: o.id, sc: opens('grown', p.lvl) ? 0.5 : 0.34 };
 }
 function dismiss(S, p) { const e = p.ladder?.pet; if (e && S.ents.has(e.id)) S.despawnMob(e); if (p.ladder) p.ladder.pet = null; }
-/** A little behind and to the right, where the camera behind a traveller can see it. */
-const beside = (p, back = 1.1, side = 1.5) => [p.x - Math.sin(p.ry) * back - Math.cos(p.ry) * side, p.z - Math.cos(p.ry) * back + Math.sin(p.ry) * side];
+/** At their right hand, a step ahead: behind them it would stand under the camera. */
+const beside = (p, back = -0.7, side = 1.7) => [p.x - Math.sin(p.ry) * back - Math.cos(p.ry) * side, p.z - Math.cos(p.ry) * back + Math.sin(p.ry) * side];
 function call(S, p) {
   const f = familiarOf(p), [x, z] = beside(p);
   const def = CREATURE_BY_ID[f.model];
