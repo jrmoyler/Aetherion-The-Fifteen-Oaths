@@ -57,7 +57,7 @@ function towerModel(detail) {
   if (detail > .7) for (let i = 0; i < seg; i++) for (let r = 0; r < 10; r++) { const a = i / seg * TAU, rise = .62, w = r % 2 ? .62 : .4; k.block('ashlar', [w, rise - .05, .34], { at: [Math.sin(a) * (R - .08), r * rise, Math.cos(a) * (R - .08)], rot: [0, a, 0], color: STONE, shade: () => .9 + (r % 2) * .12 }); } // quoins on the eight corners
   for (const y of [2.9, 5.4]) for (let i = 0; i < 8; i += 2) { const a = (i + .5) / 8 * TAU; k.block('soil', [.14, .8, .1], { at: [Math.sin(a) * (R * .93), y - .4, Math.cos(a) * (R * .93)], rot: [0, a, 0], color: '#14120f' }); }
   drum(k, R + .1, R + .35, 1.8, seg, { at: [0, -.9, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => .62 });
-  k.add('metal', new THREE.CylinderGeometry(R + .06, R + .06, .26, seg, 1, true), { at: [0, 4.5, 0], rot: [0, Math.PI / 8, 0], color: BRASS });
+  k.add('metal', new THREE.CylinderGeometry(R + .16, R + .16, .26, seg, 1), { at: [0, 4.5, 0], rot: [0, Math.PI / 8, 0], color: BRASS });
   drum(k, R + .34, R + .05, .4, seg, { at: [0, 6.5, 0], rot: [0, Math.PI / 8, 0], color: STONE });
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.strut('timber', [Math.cos(a) * 1.95, 6.6, Math.sin(a) * 1.95], [Math.cos(a) * 1.95, 7.75, Math.sin(a) * 1.95], .09, { color: WOOD }); }
   k.add('metal', new THREE.ConeGeometry(R + .75, 2.3, seg, 3), { at: [0, 8.85, 0], rot: [0, Math.PI / 8, 0], color: PETROL, shade: (x, y) => .8 + .2 * (y + 1) });
