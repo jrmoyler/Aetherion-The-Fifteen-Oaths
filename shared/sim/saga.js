@@ -6,6 +6,7 @@ import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
 import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, COMPANY, BETWEEN, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
+import { fragmentsOf, HANDED, SENT, NOTICED, PIECES } from '../saga/fragments.js';
 import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
@@ -252,6 +253,7 @@ function decide(S, p, q, a, key, option) {
     enter(S, p, q, a);
     return text;
   }
+  const held = fragmentsOf(p.saga.choices).length, last = /^(set|rev)-(\d\d)$/.exec(key), before = last && settlementOf(p.saga.choices, `oath-${last[2]}`);
   p.saga.choices[key] = option;
   const delta = typeof o.d === 'number' ? { [stepRealm(p, q, step)]: o.d } : o.d ?? {};
   for (const [oath, d] of Object.entries(delta)) {
@@ -260,7 +262,12 @@ function decide(S, p, q, a, key, option) {
     S.deed(p, { kind: 'story', oath, detail: { delta: d, quest: q.id, choice: key, option } });
   }
   advance(S, p, q, a);
-  return text;
+  // A realm that has settled its quarrel parts with its piece of the Weave (saga/fragments.js).
+  if (!last || before) return text;
+  const now = fragmentsOf(p.saga.choices).length;
+  if (now > held) { S.sysTo(p, `The Weave fragment: ${now} of ${PIECES} pieces.`); if (NOTICED[now]) S.sysTo(p, NOTICED[now]); }
+  if (now === held && last[1] === 'rev') return text; // the piece the Archivist carried was this realm's own
+  return `${text} ${last[1] === 'set' ? HANDED[`oath-${last[2]}`] : SENT}`;
 }
 
 /** Credit a step. Nearby party members on the same step of the same quest share it. */
@@ -553,7 +560,7 @@ const bookOf = (q) => (q.act ? ACT_TITLES[q.act] : q.road ? roadOf(q).title : q.
 export const sig = (p) => p.saga?.v ?? null;
 export function view(p, S) {
   const s = p.saga;
-  if (!s) return { act: 1, active: [], available: [], done: [], choices: {}, ending: null, tracked: null };
+  if (!s) return { act: 1, active: [], available: [], done: [], choices: {}, fragments: fragmentsOf(), ending: null, tracked: null };
   const ctx = contextOf(S, p);
   const actNow = s.ending ? 5 : Math.max(ctx.finished ? 2 : 1, ...[...s.active.keys(), ...s.done].map((k) => Math.min(4, QUEST_BY_ID[k].act ?? 1)));
   return {
@@ -574,6 +581,6 @@ export function view(p, S) {
       return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: arcOf(q), book: bookOf(q),
         ...(home && { home: true }), ...((home || q.giver === ROVER) && { request: say(q.offer, ctx) }) }; // he asks as he walks
     }),
-    done: [...s.done], choices: { ...s.choices }, ending: s.ending, tracked: s.tracked,
+    done: [...s.done], choices: { ...s.choices }, fragments: fragmentsOf(s.choices), ending: s.ending, tracked: s.tracked,
   };
 }

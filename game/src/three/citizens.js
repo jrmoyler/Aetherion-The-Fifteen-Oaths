@@ -537,7 +537,7 @@ export function initCitizens(ctx) {
         // Greet whoever walks up: turn to them, bow, and mostly say something.
         person.pause = 2.6; person.heading = person.yaw+gaze; person.cue = 'emote_bow'; person.restless = time+4;
         if (tone>.2 && person.phase%1<.8) utter(person,n && person.temper.way<.7 ? 'hailed':'warm',{n});
-        else if (person.phase%1<.7 && time-(spoke.any ?? -99)>1.6 && speech.say(person,lineFor(person.job,'calm',person.phase*7+time/9,person.trade))!==false) spoke.any = time;
+        else if (person.phase%1<.7 && time-(spoke.any ?? -99)>1.6 && speech.say(person,lineFor(person.job,person.phase%.4<.16 && you?.saga?.fragments?.length>=5 ? 'bearer':'calm',person.phase*7+time/9,person.trade))!==false) spoke.any = time;
       }
     } else if (person.business<=0 && !person.range && d<26) {
       person.business = 9 + person.phase;

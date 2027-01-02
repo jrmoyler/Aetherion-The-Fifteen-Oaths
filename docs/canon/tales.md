@@ -7,11 +7,11 @@ This says what is in the code and has been played by test. It does not claim any
 | State | Records |
 | --- | --- |
 | IN | 173 |
-| BUILT NOW | 53 |
+| BUILT NOW | 55 |
 | PART | 1 |
 | MISSING | 0 |
 | DIFFERS | 0 |
-| NEEDS OWNER | 3 |
+| NEEDS OWNER | 1 |
 
 ## Quests (83)
 
@@ -124,17 +124,17 @@ This says what is in the code and has been played by test. It does not claim any
 | character-04-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/04-tidal.js` | Kavi Sen, chronicler. Same name, same place, speaks in the arc. |
 | character-05-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/05-fault.js` | Deren Korr, Oathkeeper. Same name, same place, speaks in the arc. |
 | character-05-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/05-fault.js` | Pella Ust, chronicler. Same name, same place, speaks in the arc. |
-| character-06-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/06-reed.js` | Lio Senn, Oathkeeper. Same name, same place, speaks in the arc. |
+| character-06-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/06-reed.js` | Lio Senn, Oathkeeper. A man, and now looks it. Same name, same place, speaks in the arc. |
 | character-06-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/06-reed.js` | Amri Fell, chronicler. Same name, same place, speaks in the arc. |
 | character-07-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/07-graft.js` | Yara Moss, Oathkeeper. Same name, same place, speaks in the arc. |
 | character-07-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/07-graft.js` | Tovin Hale, chronicler. Same name, same place, speaks in the arc. |
-| character-08-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/08-glass.js` | Neris Vale, Oathkeeper. Same name, same place, speaks in the arc. |
+| character-08-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/08-glass.js` | Neris Vale, Oathkeeper. Same name, same place, speaks in the arc. What is behind her mask is told in `glass-8`. |
 | character-08-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/08-glass.js` | Bram Ilex, chronicler. Same name, same place, speaks in the arc. |
 | character-09-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/09-daybreak.js` | Helia Mar, Oathkeeper. Same name, same place, speaks in the arc. |
 | character-09-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/09-daybreak.js` | Sorin Kes, chronicler. Same name, same place, speaks in the arc. |
 | character-10-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/10-star.js` | Iria Deyn, Oathkeeper. Same name, same place, speaks in the arc. |
 | character-10-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/10-star.js` | Cal Ro, chronicler. Same name, same place, speaks in the arc. |
-| character-11-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/11-court.js` | Veya Noll, Oathkeeper. Same name, same place, speaks in the arc. |
+| character-11-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/11-court.js` | Veya Noll, Oathkeeper. A woman, and now looks it. Same name, same place, speaks in the arc. |
 | character-11-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/11-court.js` | Rell An, chronicler. Same name, same place, speaks in the arc. |
 | character-12-leader | IN | `shared/sim/data.js`; `shared/saga/arcs/12-blood.js` | Adra Kest, Oathkeeper. Same name, same place, speaks in the arc. |
 | character-12-civilian | IN | `shared/sim/data.js`; `shared/saga/arcs/12-blood.js` | Oren Sol, chronicler. Same name, same place, speaks in the arc. |
@@ -248,10 +248,10 @@ This says what is in the code and has been played by test. It does not claim any
 | claim-world-weave | IN | `shared/saga/acts.js` | Told as history. |
 | claim-world-opening | IN | `shared/sim/campaign.js` | Played. |
 | claim-world-systems-direction | IN | `shared/sim` | Combat, homes, events, mounts and contests exist. Large numbers of players together are not proven here. |
-| claim-unbound-conflict | NEEDS OWNER |  | Left open in canon (DEC-001). The game never calls the player the last Unbound. |
+| claim-unbound-conflict | BUILT NOW | `shared/sim/campaign.js`, `shared/saga/acts.js`, `game/src/ui/title.js` | Settled by the author (LOG-013). The title page, the first page of the journal and Sera Pell say that the player is the last Unbound. |
 | claim-tidal-distinction | IN | `shared/oaths.js` 04, 10 | Two Oaths, two elements. |
 | claim-tidal-language | IN | `shared/saga/arcs` | Each realm uses the word its own way. |
-| claim-fragment-plural | NEEDS OWNER |  | Open in canon. The game speaks of one fragment. |
+| claim-fragment-plural | BUILT NOW | `shared/saga/fragments.js`, `game/src/ui/openworld/sagaJournal.js` | Settled by the author (LOG-013). Fifteen pieces: the first from the Archivist, one more from each realm as its quarrel is settled. The journal shows which are held. |
 | claim-chronology | IN | `shared/saga` | No dates are given as fact. |
 | claim-geography | IN | `shared/oaths.js` | Seats and routes carry the canon names; ATLAS keeps the map. |
 | claim-characters | IN | `shared/sim/data.js` | All thirty-four, by name. |

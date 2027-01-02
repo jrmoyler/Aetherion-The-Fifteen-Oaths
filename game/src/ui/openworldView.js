@@ -272,7 +272,7 @@ export function sagaView(saga, { lore = null, level = 0 } = {}) {
     meet: q.kind === 'check' ? `Say what you found to ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
   const available = (saga.available ?? []).map(shape);
   return {
-    act: saga.act ?? 1, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
+    act: saga.act ?? 1, fragments: saga.fragments ?? null, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
     done: [...(saga.done ?? [])].reverse().map((id) => {
       const q = lore?.QUEST_BY_ID?.[id], key = q?.steps.find((s) => s.do === 'choose' && saga.choices?.[s.key])?.key;
       return { id, title: q?.title ?? null, choice: (key && lore.CHOICES[key]?.opts[saga.choices[key]]?.label) || null };

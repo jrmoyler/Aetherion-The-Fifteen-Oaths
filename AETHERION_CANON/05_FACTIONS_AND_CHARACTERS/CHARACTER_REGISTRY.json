@@ -851,10 +851,11 @@
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
         "SRC-WORLD-PROPOSAL",
-        "SRC-FOUNDER-ALL-APPROVAL"
+        "SRC-FOUNDER-ALL-APPROVAL",
+        "SRC-FOUNDER-STORY-ANSWERS"
       ],
       "motivation": "Protect both free expression and effective emergency coordination.",
-      "contradiction": "Lio Senn values public improvisation and has already ceded authority in ordinary performances, but insists that emergency coordination needs a final voice. Their conflict with the player is a defensible limit question: who decides when immediate danger ends, and who accepts responsibility if a plural command fails?",
+      "contradiction": "Lio Senn values public improvisation and has already ceded authority in ordinary performances, but insists that emergency coordination needs a final voice. His conflict with the player is a defensible limit question: who decides when immediate danger ends, and who accepts responsibility if a plural command fails?",
       "personal_stake": "A crowd may be harmed if an unclear command fails during a real crosswind.",
       "visual_identity": "Recovered references show cream, carved wood, red cord and aged metal. New pale stone and weathered sail accents are PROPOSED additions, kept subordinate until approved alongside the existing silhouette language.",
       "equipment": "carved-wood conductor frame, red cord and accessible signal cards",
@@ -871,7 +872,7 @@
       "branch_outcomes": [
         {
           "settlement_choice_id": "settlement-06-rotating_conductors",
-          "personal_outcome": "Lio trains rotating conductors and accepts that another person may end their emergency command.",
+          "personal_outcome": "Lio trains rotating conductors and accepts that another person may end his emergency command.",
           "unresolved_cost": "Rotation can reduce continuity and needs training and independent end-condition review.",
           "canon_status": "LOCKED",
           "source_ids": [
@@ -881,7 +882,7 @@
         },
         {
           "settlement_choice_id": "settlement-06-independent_stages",
-          "personal_outcome": "Lio keeps a public warning role while independent stages perform works they strongly dislike.",
+          "personal_outcome": "Lio keeps a public warning role while independent stages perform works he strongly dislikes.",
           "unresolved_cost": "Coordination during real danger becomes more demanding.",
           "canon_status": "LOCKED",
           "source_ids": [
@@ -906,7 +907,8 @@
       ],
       "visual_approval": "PROPOSED character; recovered realm traits are reference observations, not approval of this person.",
       "ensemble_encounter_id": "creature-o06-boss",
-      "ensemble_role": "Leads the willing Perfect Chorus ensemble; individual members retain disagreement and consent."
+      "ensemble_role": "Leads the willing Perfect Chorus ensemble; individual members retain disagreement and consent.",
+      "pronouns": "he/him"
     },
     {
       "id": "character-06-civilian",
@@ -1129,10 +1131,11 @@
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
         "SRC-WORLD-PROPOSAL",
-        "SRC-FOUNDER-ALL-APPROVAL"
+        "SRC-FOUNDER-ALL-APPROVAL",
+        "SRC-FOUNDER-STORY-ANSWERS"
       ],
       "motivation": "Fund trustworthy research and keep remedies available.",
-      "contradiction": "Neris Vale advocates open research while maintaining exclusive antidote licenses to fund safety work. They must confront whether genuine public benefit can justify keeping communities dependent on one company's remedy.",
+      "contradiction": "Neris Vale advocates open research while maintaining exclusive antidote licenses to fund safety work. She must confront whether genuine public benefit can justify keeping communities dependent on one company's remedy.",
       "personal_stake": "Laboratories and cleanup workers lose wages if licensing revenue disappears suddenly.",
       "visual_identity": "Recovered burgundy, brass and green glass remain the reference anchor. Proposed white sanitation marks and dark wetland tones clarify function; they cannot silently replace approved character materials or equipment silhouettes.",
       "equipment": "burgundy protective coat, brass assay case and sealed focus staff",
@@ -1182,7 +1185,9 @@
       "visual_reference_source_ids": [
         "REF-106"
       ],
-      "visual_approval": "PROPOSED character; recovered realm traits are reference observations, not approval of this person."
+      "visual_approval": "PROPOSED character; recovered realm traits are reference observations, not approval of this person.",
+      "pronouns": "she/her",
+      "behind_the_mask": "An ordinary face, scarred at the corner of the mouth by the first batch of filter, which she tested on herself before anyone else. She let people think that the mask was for the fumes. She takes it off to tell the low wards the truth."
     },
     {
       "id": "character-08-civilian",
@@ -1559,10 +1564,11 @@
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
         "SRC-WORLD-PROPOSAL",
-        "SRC-FOUNDER-ALL-APPROVAL"
+        "SRC-FOUNDER-ALL-APPROVAL",
+        "SRC-FOUNDER-STORY-ANSWERS"
       ],
       "motivation": "Keep refuge possible without making secrecy a shelter for impunity.",
-      "contradiction": "Veya Noll has saved persecuted people by making them untraceable. They also concealed an ally's wrongdoing to protect the refuge network, forcing a choice between exposing vulnerable routes and allowing impunity.",
+      "contradiction": "Veya Noll has saved persecuted people by making them untraceable. She also concealed an ally's wrongdoing to protect the refuge network, forcing a choice between exposing vulnerable routes and allowing impunity.",
       "personal_stake": "Exposing one harmful ally could reveal routes used by innocent people.",
       "visual_identity": "Recovered black, grey, pale silver and red tassels remain the anchor. Proposed warm refuge interiors prevent the entire culture from reading as hostile, while contrast limits preserve silhouette clarity in low-light scenes.",
       "equipment": "grey layered court dress, pale-silver shutter lamp and witness knots",
@@ -1612,7 +1618,8 @@
       "visual_reference_source_ids": [
         "REF-103"
       ],
-      "visual_approval": "PROPOSED character; recovered realm traits are reference observations, not approval of this person."
+      "visual_approval": "PROPOSED character; recovered realm traits are reference observations, not approval of this person.",
+      "pronouns": "she/her"
     },
     {
       "id": "character-11-civilian",

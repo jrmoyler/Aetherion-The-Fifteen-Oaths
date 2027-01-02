@@ -26,7 +26,7 @@ All numbered topics below are PROPOSED unless a sentence explicitly says LOCKED 
 
 ## 04. Leadership
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Veya Noll has saved persecuted people by making them untraceable. They also concealed an ally's wrongdoing to protect the refuge network, forcing a choice between exposing vulnerable routes and allowing impunity.
+[PROPOSED; SRC-WORLD-PROPOSAL] Veya Noll has saved persecuted people by making them untraceable. She also concealed an ally's wrongdoing to protect the refuge network, forcing a choice between exposing vulnerable routes and allowing impunity.
 
 ## 05. NPCs
 

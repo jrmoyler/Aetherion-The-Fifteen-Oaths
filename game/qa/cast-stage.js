@@ -6,7 +6,7 @@ import { AssetLibrary, BodyFactory } from '../src/three/models.js';
 import { installAnimGraph } from '../src/three/anim-graph.js';
 import { loadBeats } from '../src/three/performances.js';
 import { carryArsenal, loadoutParts, tickCarried } from '../src/three/arsenal.js';
-import { castRole, dyesOf } from '../src/three/townsfolk/cast.js';
+import { castRole, dyesOf, roleDyes } from '../src/three/townsfolk/cast.js';
 import { dyeCloth } from '../src/three/townsfolk/dye.js';
 import { castTrade } from '../src/three/townsfolk/cast.js';
 import { makePerson } from '../src/three/townsfolk/person.js';
@@ -43,7 +43,7 @@ async function body(who) {
   }
   if (who.folk) { // folk: role + oath
     const role = who.role ? castRole(who.role, who.oath) : who.folk; gltf = await assets.load(assets.folkUrl(role)); desc = { kind: 'npc', oath: who.oath, role: who.role }; b = factory.createGltf(gltf, desc, root);
-    dyeCloth(b.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(who.oath, role, OATH_BY_ID[who.oath].palette));
+    dyeCloth(b.meshes.find((m) => m.isSkinnedMesh), ...(who.role ? roleDyes(who.role, who.oath, OATH_BY_ID[who.oath].palette) : dyesOf(who.oath, role, OATH_BY_ID[who.oath].palette)));
   } else { desc = { kind: 'player', oath: who.oath, cls: who.cls }; gltf = await assets.load(assets.characterUrl(`${who.oath}-${who.cls}`)); b = factory.createGltf(gltf, desc, root); }
   installAnimGraph(b, gltf, { kind: desc.kind, identity: who.folk ?? `${who.oath}-${who.cls}`, role: who.role, quality: 'high', ground: () => 0 });
   let travel = null; b.arsenalHandles = [];

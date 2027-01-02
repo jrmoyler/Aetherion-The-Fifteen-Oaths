@@ -734,6 +734,14 @@
             },
             "uniqueItems": true
           },
+          "pronouns": {
+            "type": "string",
+            "minLength": 1
+          },
+          "behind_the_mask": {
+            "type": "string",
+            "minLength": 1
+          },
           "voice": {
             "anyOf": [
               {

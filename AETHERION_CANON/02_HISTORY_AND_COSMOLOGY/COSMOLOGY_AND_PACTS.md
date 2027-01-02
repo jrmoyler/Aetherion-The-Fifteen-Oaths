@@ -28,15 +28,13 @@
 
 [PROPOSED; SRC-WORLD-PROPOSAL] The fragment preserves an interface pattern older than the current exclusive claims. It keeps covenant signatures distinguishable within one bearer, allowing negotiation and switching without immediate forced assimilation. Its limitation is mediation: it cannot supply everyone's consent, solve maintenance shortages or make contradictory obligations simultaneously fulfilled.
 
-[UNRESOLVED; SRC-USER-DIRECTIVE; SRC-RECOVERED-LORE] The original source's plural Oath fragments and current directive's singular original Weave fragment need an explicit approved interpretation. Proposed resolution: derivative covenant tokens register pacts through one original interface. Alternatives are literal independent fragments or purely metaphysical marks; none is silently canonized here.
+[LOCKED; SRC-FOUNDER-STORY-ANSWERS] The fragment is in fifteen pieces, one to each realm since the First Fracture. The Archivist carried the Rime Archive's, and that is the piece the player receives. Each other realm parts with its own when its quarrel is settled. The pieces close onto each other without a join, so the player always carries one fragment, and the more of it they hold, the more the world notices. A piece gives no strength of its own: holding another Oath still asks a personal pact.
 
 ## Unbound terminology
 
 [LOCKED; SRC-USER-DIRECTIVE] The player begins Unbound, while the Archivist is the last true Unbound and names the player successor.
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Unbound at character creation means unclaimed by a chosen personal Oath. True Unbound is a demonstrated rare capacity to maintain self-directed access at covenant boundaries. The Archivist is the last known verified bearer before death; the successor gains the means, but must still learn to use it. This preserves both statements without inventing a bloodline, secret prior initiation or predestined morality.
-
-[UNRESOLVED; SRC-WORLD-PROPOSAL] Approval must decide whether true Unbound is primarily an ontological state, learned mastery or institutional designation. Dialogue must preserve ambiguity until that decision is made; capitalization alone is not sufficient explanation to players.
+[LOCKED; SRC-FOUNDER-STORY-ANSWERS] The Archivist was the last Unbound. At their death that passes to the player, who is now the last Unbound, and the only one. Beginning unpledged and being the last Unbound are the same fact seen before and after the plaza steps: nobody else alive belongs to no realm and can hold more than one Oath. It is a standing, not a bloodline or a destiny, and it is not proof of skill. The player must still learn to use it.
 
 ## Two meanings of Tidal
 

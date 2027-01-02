@@ -144,6 +144,16 @@
       "verification_status": "READ_IN_CURRENT_CONVERSATION",
       "canon_status": "LOCKED",
       "scope": "Every design in this package that stood as PROPOSED on 2027-01-02. Design approval only: it does not settle UNRESOLVED entries, grant third-party rights, accept an individual image as final art, or show that anything is built, tested or measured"
+    },
+    {
+      "id": "SRC-FOUNDER-STORY-ANSWERS",
+      "title": "Owner answers four open story questions",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "The player is the last Unbound, and the Weave fragment is in fifteen pieces (owner's words). Neris Vale's mask and the genders of Lio Senn and Veya Noll (left to the editor). Design only: not evidence that anything is built, tested or measured"
     }
   ]
 }

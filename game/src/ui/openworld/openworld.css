@@ -177,6 +177,11 @@
 .ae-saga__tale .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .ae-saga__tale h4 { margin: 0; font: 600 16px/1.3 var(--sans); color: var(--text); }
 #ui .ae-saga p { margin: 0; font-size: 14px; }
+.ae-saga .ae-ow-sec { grid-template-columns: minmax(0, 1fr); }
+.ae-saga__pieces { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; padding: 0; list-style: none; }
+.ae-saga__pieces li { width: 36px; height: 36px; color: var(--text-2); opacity: .3; }
+.ae-saga__pieces li.is-held { color: var(--gold); opacity: 1; }
+.ae-saga__pieces svg { width: 100%; height: 100%; display: block; }
 .ae-saga__choice { display: grid; gap: 8px; margin-top: 12px; }
 .ae-saga__book { border-top: 1px solid var(--rule-faint); }
 .ae-saga__book > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }

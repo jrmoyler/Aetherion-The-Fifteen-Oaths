@@ -5,6 +5,8 @@ import { kilnIcon } from '../painted-icons.js';
 import { emblemSVG } from '../emblems.js';
 import { sagaView } from '../openworldView.js';
 import { act, section } from './frame.js';
+import { OATHS } from '@shared/oaths.js';
+import { fragmentLine, PIECES } from '@shared/saga/fragments.js';
 
 // Names of finished tales come from the saga's own index. It is large, so it is fetched only when somebody looks back.
 const books = import.meta.glob('../../../../shared/saga/index.js');
@@ -31,6 +33,9 @@ export function createSagaJournal(ui) {
       led ? h('span', { class: 'done' }, 'Following') : act(ui, `follow-${q.id}`, [badge('command/follow'), 'Follow'], () => { if (!q.tracked) send({ op: 'track', id: q.id }); ui.openworld.follow(true, q.id); }));
   }
   const offer = (q) => h('article', { class: 'ae-saga__tale' }, mark(q), h('div', { class: 'tx' }, where(q, false), h('h4', null, badge(questMarker(q)), q.title), h('p', null, q.request ? `${q.giver} · ${q.request}` : q.giver ? `${q.giver} in ${q.realm} is asking.` : '')), act(ui, `accept-${q.id}`, 'Take it up', () => send({ op: 'accept', id: q.id })));
+  // The Weave fragment: fifteen places, lit as the realms part with theirs.
+  const fragment = (held, ending) => section(`The Weave fragment · ${held.length} of ${PIECES}`, h('p', { class: 'ae-saga__note' }, fragmentLine(held, ending)),
+    h('ul', { class: 'ae-saga__pieces' }, ...OATHS.map((o) => h('li', { class: held.includes(o.id) ? 'is-held' : '', role: 'img', 'aria-label': `${o.name}: ${held.includes(o.id) ? 'held' : 'not yet'}`, title: o.name, html: emblemSVG(o.id, { title: false }) }))));
   function fold(key, open, cls, summary, ...children) {
     const d = h('details', { class: cls, open: folds.get(key) ?? open }, h('summary', { 'data-key': `fold-${key}` }, ...summary), ...children);
     d.addEventListener('toggle', () => { folds.set(key, d.open); if (key === 'done' && d.open) fetchLore(); });
@@ -46,6 +51,7 @@ export function createSagaJournal(ui) {
     el.replaceChildren(...[
       h('header', { class: 'ae-saga__head' }, h('h3', null, 'The realms'), h('small', null, `Act ${ACTS[v.act] ?? v.act}`),
         ui.openworld.following && campaign ? act(ui, 'campaign', 'Follow the campaign', () => ui.openworld.follow(false)) : null),
+      v.fragments && fragment(v.fragments, v.ending),
       v.active.length ? section('Under way', ...v.active.map(active)) : null,
       v.books.length ? section('Someone is asking for you', ...v.books.map((b, i) => fold(b.id, i === 0 || v.available.length <= 4, 'ae-saga__book', [h('strong', null, b.name), h('small', null, b.note), h('b', null, b.quests.length)], ...b.quests.map(offer)))) : null,
       v.done.length ? fold('done', false, 'ae-ow-sec ae-ow-fold', [`Behind you · ${v.done.length}`], h('ul', { class: 'ae-ow-log' }, ...v.done.map((d) => h('li', null, h('span', null, d.title ?? (asked ? 'An old tale' : 'Finding the page')), d.choice ? h('small', null, `You chose: ${d.choice}`) : null)))) : null,

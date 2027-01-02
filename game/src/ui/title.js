@@ -9,7 +9,7 @@ import { pwa } from './pwa.js';
 import { artHTML } from './art.js';
 import { levelShown, playedAgo, stageOf, wantsLore } from './heroStage.js';
 
-const OPENING = ['Chapter I · The Broken Ward', 'The Archivist is dead. Their last Weave fragment is in your hands. Clear the evacuation road and discover who broke the ward.'];
+const OPENING = ['Chapter I · The Broken Ward', 'The Archivist is dead, and you are the last Unbound. Their Weave fragment is in your hands. Clear the evacuation road and discover who broke the ward.'];
 
 export function createTitle(root, { onPlay, onNewHero, onRemove, onCopy, onWorld, peekWorld, onSettings, onClickSound, version = '' }) {
   const letters = 'AETHERION'.split('').map((c) => h('span', null, c));
