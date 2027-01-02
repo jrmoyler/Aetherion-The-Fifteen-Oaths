@@ -19,12 +19,12 @@ import { CREATURES, CREATURE_BY_ID, WILDLIFE } from '../../../shared/creatures.j
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, care: 4.6, matter: 2.9, rite: 3.6 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, care: 4.6, matter: 2.9, rite: 3.6, war: 4.6, home: 15, yard: 7, work: 5.2 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
-const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
+const CHIP = { work: '#b9a888', timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
 const PROP_SOUND = { clay: 'frost', wood: 'earth', cloth: 'wind', metal: 'tech', stone: 'earth' }, SCUFF = { hit: .3, crack: .6, break: 1, mend: .15 };
-const CHIP_SOUND = { timber: 'earth', fibre: 'nature', herb: 'nature', stone: 'earth', ore: 'tech', vein: 'arcane', carcass: 'blood' };
+const CHIP_SOUND = { work: 'earth', timber: 'earth', fibre: 'nature', herb: 'nature', stone: 'earth', ore: 'tech', vein: 'arcane', carcass: 'blood' };
 export function initOpenWorld(ctx) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', detail = low ? .5 : 1, heightAt = (x, z) => ctx.world.heightAt(x, z);
   const root = new THREE.Group(); root.name = 'OpenWorld'; ctx.scene.add(root);
@@ -34,7 +34,7 @@ export function initOpenWorld(ctx) {
   const offs = [], on = (name, fn) => { const off = ctx.bus.on(name, fn); if (typeof off === 'function') offs.push(off); };
   const reduced = () => !!ctx.actors?.orbit?.reducedMotion;
   const daylight = () => Math.max(.16, Math.min(1, (7.2 - Math.abs((ctx.render?.timeOfDay ?? 12) - 12.5)) / 2)); // dust has no light of its own
-  let disposed = false;
+  let disposed = false, yards = null;
 
   // ---------- standing things on the ground
   const normal = new THREE.Vector3(), quat = new THREE.Quaternion(), yaw = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3();
@@ -53,13 +53,15 @@ export function initOpenWorld(ctx) {
   const from = (e, [x, z]) => { const s = Math.sin(e.ry), c = Math.cos(e.ry); return [e.x + x * c + z * s, e.z - x * s + z * c]; };
   const tints = new Map(), tintOf = (oath) => { if (!tints.has(oath)) tints.set(oath, realmTint(oath)); return tints.get(oath); };
 
+  // Homes and yards have their own module, fetched when this one starts: no title screen waits for it.
+  let homes = null; import('./homes/index.js').then((m) => { if (disposed) return; homes = m.createHomes(ctx, { root, low, reduced }); for (const { e } of seen.values()) if (e.obj === 'home') homes.stand(e); }).catch((err) => console.warn('[homes]', err));
   // A proving ground shows each hero their own work on it, so what it looks like comes from the hero's state and not from the thing.
   let rite = null; on('net:you', (you) => { if (you && 'rites' in you) rite = you.rites?.now ?? null; });
   const mark = (e) => (e.obj === 'rite' && e.sub === 'part' && rite?.oath === e.oath ? rite.parts?.[e.n - 1] ?? 0 : 0);
-  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks, e.el, e.kind, mark(e)].join('|');
+  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks, e.rev, e.el, e.kind, mark(e)].join('|');
   function forget(id) {
     const was = seen.get(id); if (!was) return;
-    for (const k of was.placed) pool.remove(k);
+    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home') homes?.forget(id);
     fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
   const crowded = new Set();
@@ -95,6 +97,13 @@ export function initOpenWorld(ctx) {
       put('body', `prop:${e.sub}:${e.oath}:${e.stage}`, () => propModel(e.sub, e.oath, e.stage, detail), paved(e, .96 + (hashId(e.id) % 100) / 1100, 0));
       pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
       shaken.delete(e.id); if (!first) shake(e, .5);
+    } else if (e.obj === 'work') { // the yard of a regional event; its shapes are fetched with the first one in sight
+      if (!yards) { import('./openworld/regional.js').then((m) => { yards = m; for (const [id, w] of [...seen]) if (w.e.obj === 'work') { w.sig = ''; queue(w.e); } }).catch((err) => console.warn('[openworld] yard', err)); seen.set(e.id, { sig, e, placed }); return; }
+      const heart = e.sub.startsWith('heart');
+      put('body', `work:${e.sub}:${e.oath}:${e.stage}`, () => yards.workModel(e.sub, e.oath, e.stage, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: heart ? .05 : .25, span: heart ? 2.4 : .7 }), tint);
+      if (e.stage !== 'held') { shade(e.id, e.x, e.z, yards.shadeOf(e.sub)); placed.push(`${e.id}:shade`); }
+      if (e.sub === 'post' && !fires.has(e.id)) { const m = pool.entries.get(`${e.id}:body`).matrix; fires.set(e.id, createHearth(root, { at: new THREE.Vector3(...yards.BRAZIER).applyMatrix4(m).toArray(), size: 1.15, reduced: reduced(), seed: 4, low })); }
+      if (was && was.e.stage !== e.stage && heart) chips.burst({ x: e.x, y: heightAt(e.x, e.z) + 1, z: e.z }, CHIP.stone, 30);
     } else if (e.obj === 'care') {
       // The country around it is the client's own: the post stands a step aside from a boulder, once that ground is built.
       const spot = ctx.world?.room?.(e.x, e.z), [x, z] = spot ?? [e.x, e.z]; if (spot || !ctx.world?.room) crowded.delete(e.id); else crowded.add(e.id);
@@ -120,6 +129,7 @@ export function initOpenWorld(ctx) {
       else put('body', `cradle:${e.oath}:${m}`, () => cradleModel(e.oath, !!m, detail), at());
       shade(e.id, e.x, e.z, 2.8); placed.push(`${e.id}:shade`); shaken.delete(e.id);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
+    else if (e.obj === 'home') homes?.stand(e);
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
     seen.set(e.id, { sig, e, placed });
@@ -211,7 +221,7 @@ export function initOpenWorld(ctx) {
       const what = seen.get(e.node)?.e, who = ctx.actors?.get?.(e.id), at = what ? { x: what.x, y: heightAt(what.x, what.z), z: what.z } : who?.position;
       who?.playAnim?.('interact');
       if (!at) return;
-      const kind = e.obj === 'carcass' ? 'carcass' : e.sub;
+      const kind = e.obj === 'carcass' || e.obj === 'work' ? e.obj : e.sub;
       chips.burst(at, CHIP[kind] ?? CHIP.stone, low ? 12 : 20);
       const p = ctx.actors?.player?.position; if (p && Math.hypot(at.x - p.x, at.z - p.z) < 40) ctx.ui?.audio?.impact?.(kind === 'vein' ? OATH_BY_ID[e.oath]?.element ?? CHIP_SOUND.vein : CHIP_SOUND[kind] ?? 'earth', at, false);
     } else if (e?.type === 'prop') {
@@ -256,6 +266,7 @@ export function initOpenWorld(ctx) {
     }
   }
   const api = {
+    pool, detail, disc, // carts on the road are drawn with the same instances and finishes (caravans.js)
     get(id) { return seen.get(id)?.e ?? null; },
     /** The nearest object within reach of a position that `useful(e)` accepts. */
     nearest(p, useful = () => true) {
@@ -263,6 +274,8 @@ export function initOpenWorld(ctx) {
       for (const { e } of seen.values()) { const d = Math.hypot(e.x - p.x, e.z - p.z), r = REACH[e.obj] ?? 4; if (d <= r && d / r < bd && Math.abs((e.y ?? p.y) - p.y) < 6 && useful(e)) { best = e; bd = d / r; } }
       return best;
     },
+    get homes() { return homes; },
+    pool, chips, wreckage, // warGround.js stands its walls and engines with the same kit and the same materials
     forEach(fn) { for (const { e } of seen.values()) fn(e); },
     get placing() { return ghost ? { x: ghost.x, z: ghost.z, why: ghost.why, ok: !ghost.why } : null; },
     beginPlacing() {
@@ -275,7 +288,7 @@ export function initOpenWorld(ctx) {
     cancelPlacing() { if (!ghost) return; ghost.g.removeFromParent(); for (const g of ghost.owned) g.dispose(); ghost.m.dispose(); ghost.rim.material.dispose(); ghost = null; },
     get stats() { return { ...pool.stats, objects: seen.size, fires: fires.size, carcasses: carcasses.size, waiting: waiting.length }; },
     dispose() {
-      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.();
+      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.(); homes?.dispose();
       for (const id of [...seen.keys()]) forget(id); pool.dispose(); materials.dispose(); chips.dispose(); wreckage.dispose(); lights.dispose(); moteGeo.dispose(); moteMat.dispose(); root.removeFromParent();
     },
   };
@@ -289,6 +302,7 @@ export function initOpenWorld(ctx) {
     const tall = ctx.postprocessing?.field.y ?? ctx.renderer?.getDrawingBufferSize?.(size).y ?? 900; moteMat.uniforms.uScale.value = tall;
     if ((moteClock += dt) > .4) { moteClock = 0; scatterMotes(p); for (const id of crowded) { const s = seen.get(id); if (!s) crowded.delete(id); else if (ctx.world?.room?.(s.e.x, s.e.z)) { s.sig = null; stand(s.e); } } }
     const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ id, at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
+    homes?.update(dt, time.value, tall, near, p, ctx.render?.dark ?? 0);
     near.sort((a, b) => a.d - b.d); lights.update(near, { dt, night: ctx.render?.dark ?? 0, calm: reduced() });
     for (const c of carcasses.values()) c.update();
     chips.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }

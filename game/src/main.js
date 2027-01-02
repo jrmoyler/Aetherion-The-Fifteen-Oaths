@@ -209,7 +209,7 @@ async function startClient() {
     ctx.lens?.update();
     if (!frozen || redraw || ctx.lens?.moving) {
       const p = ctx.actors?.player?.position ?? camera.position;
-      trackKeyLight(p, atmosphere.sunOffset, camera);
+      trackKeyLight(p, ctx.render.keyOffset ?? atmosphere.sunOffset, camera);
       try { postprocessing.render(simDt, ctx.vfx?.renderPasses); }
       catch (error) {
         if (!postprocessing.enabled || renderer.getContext().isContextLost()) throw error;
@@ -255,7 +255,7 @@ async function startClient() {
   ctx.render.setTimeOfDay = (hour) => {
     atmosphere.setTimeOfDay(hour); atmosphere.update(0);
     const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset, camera);
+    trackKeyLight(p, ctx.render.keyOffset ?? atmosphere.sunOffset, camera);
   };
   ctx.render.setTimeScale = atmosphere.setTimeScale;
   ctx.render.setWeather = atmosphere.setWeather;
@@ -281,11 +281,17 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  import('./three/caravans.js').then((m) => { if (!stopped) ctx.caravans = m.initCaravans(ctx); }).catch((error) => console.warn('[caravans] unavailable', error));
   import('./three/beasts/index.js').then((m) => { if (!stopped) m.initBeasts(ctx); }).catch((error) => console.warn('[beasts] unavailable', error));
+  // the war grounds
+  import('./three/warGround.js').then((m) => { if (!stopped) ctx.warGround = m.initWarGround(ctx); }).catch((error) => console.warn('[war ground] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
+  // the named dungeons, their doors outside and the hall one is in; then the towns and villages between the capitals
+  const openDungeons = () => import('./three/dungeons/index.js').then((m) => { if (!stopped) ctx.dungeons = m.initDungeons(ctx); return import('./three/places/index.js'); }).then((m) => { if (!stopped) ctx.places = m.initPlaces(ctx); }).catch((error) => console.warn('[dungeons] unavailable', error));
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
+  openDungeons();
   // Keep the offline world still while the chosen hero finishes loading.
   ctx.net.setPaused(true);
   ctx.setLoading(.94, 'Preparing your arrival');
@@ -324,8 +330,9 @@ async function startClient() {
     trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); // wildlife
-    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
+    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); ctx.caravans?.dispose(); // wildlife
+    ctx.dungeons?.dispose(); ctx.places?.dispose();
+    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.warGround?.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
     ctx.sourceEnvironmentTexture?.dispose(); ctx.lens?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);

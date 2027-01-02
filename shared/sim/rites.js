@@ -6,6 +6,7 @@
 //   entity  k 'o', pub {obj:'rite', sub:'store'|'part'|'anchor', oath, n, way}; what a part shows is the hero's own (you.rites)
 //   event   {type:'rite', id:player, op:'step'|'wrong'|'done'|'begin'|'won'|'lost', oath, way, at, x, z}
 //   state   p.rites = {done:{oath:'work'|'trial'}, again:{oath:n}}, and p.rite, the one in hand (never saved: it costs nothing to begin again)
+import { homeGround } from '../home-ground.js';
 import { OATHS, OATH_BY_ID, ROUTES } from '../oaths.js';
 import { RITES, TRIAL, WELCOME, levels, shareOf, shuffled } from '../rites.js';
 import { CREATURES } from '../creatures.js';
@@ -37,7 +38,7 @@ export function init(S) {
       if (groundRefusal(S, x, z)) continue;
       if (rise(S, x, z) > (t < 600 ? 1.4 : 2.2)) continue; // open, level ground: no one should be asked to work against a cliff
       const spots = spread(PARTS[def.way]).map(([a, r]) => [x + Math.sin(turn + a) * r, z + Math.cos(turn + a) * r]);
-      if (spots.some(([px, pz]) => groundRefusal(S, px, pz)) || S.meetings?.all.some((e) => near2(e, { x, z }) < 14 * 14)) continue;
+      if (spots.some(([px, pz]) => groundRefusal(S, px, pz)) || homeGround(x, z, 14) || S.places?.some((t) => near2(t, { x, z }) < 36 * 36) || S.dungeonDoors?.some((t) => near2(t, { x, z }) < 24 * 24) || S.meetings?.all.some((e) => near2(e, { x, z }) < 14 * 14)) continue;
       const put = (sub, n, px, pz, name) => makeObject(S, { id: `rite-${o.id.slice(5)}-${n}`, name, oath: o.id, x: px, z: pz, ry: turn, radius: .8, pub: { obj: 'rite', sub, oath: o.id, n, way: def.way, stage: 'still' } });
       const yard = { oath: o.id, x, z, turn, store: put('store', 0, x, z, def.store ?? 'work bell'), parts: [] };
       spots.forEach(([px, pz], n) => yard.parts.push(put('part', n + 1, px, pz, def.way === 'carry' ? def.parts[n][1] : def.way === 'share' ? def.parts[n] : 'work post')));

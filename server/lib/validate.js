@@ -37,6 +37,11 @@ const V = {
     && oneOf(m.op, ['visit', 'keep', 'share', 'return', 'trace', 'join', 'buy', 'deliver', 'work', 'look', 'start', 'quit'])
     && (m.op !== 'buy' || (Number.isInteger(m.quote) && m.quote > 0 && m.quote <= 100))
     && { t: 'district', op: m.op, n: m.n, ...(m.op === 'buy' && { quote: m.quote }) },
+  // the war grounds (shared/sim/wars.js); sides, seats and stock are decided there
+  war: (m) => oneOf(m.op, ['look', 'join', 'ready', 'leave', 'aim']) && optStr(m.id, 16) && optStr(m.option, 8)
+    && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 2)) && (m.pledge === undefined || (Number.isInteger(m.pledge) && m.pledge >= 0 && m.pledge <= 6))
+    && (m.practice === undefined || typeof m.practice === 'boolean')
+    && { t: 'war', op: m.op, id: m.id ?? undefined, n: m.n, pledge: m.pledge, practice: m.practice, option: m.option ?? undefined },
   daily: (m) => oneOf(m.op, ['claim', 'look', 'read']) && { t: 'daily', op: m.op },
   target: (m) => optStr(m.id, 48) && { t: 'target', id: m.id ?? null },
   chat: (m) => str(m.text, 400) && (m.channel === undefined || CHANNELS.includes(m.channel)) && optStr(m.to, 48) && (m.channel !== 'whisper' || str(m.to, 48))
@@ -56,11 +61,14 @@ const V = {
   dialog: (m) => str(m.npc, 64) && str(m.option, 32) && { t: 'dialog', npc: m.npc, option: m.option },
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
   // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
-  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m), ladder: (m) => openWorld(m),
+  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), home: (m) => openWorld(m), saga: (m) => openWorld(m), ladder: (m) => openWorld(m),
   // connect: records and difficulty (shared/sim/records.js)
   records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
   respawn: (m) => ({ t: 'respawn', ...(m.at === 'shrine' && { at: 'shrine' }) }),
+  // the named dungeons (shared/sim/dungeons.js): through a door, or a hand on one thing inside
+  hall: (m) => (m.op === 'enter' ? Number.isInteger(m.n) && m.n >= 1 && m.n <= 15 && { t: 'hall', op: 'enter', n: m.n }
+    : m.op === 'use' && str(m.k, 12) && (m.v === undefined || str(m.v, 12)) && { t: 'hall', op: 'use', k: m.k, ...(m.v !== undefined && { v: m.v }) }),
   // help for a stuck hero (shared/sim/rescue.js): only an offer that stands open can be answered
   rescue: (m) => (m.op === 'help' ? typeof m.on === 'boolean' && { t: 'rescue', op: 'help', on: m.on }
     : oneOf(m.op, ['accept', 'decline']) && str(m.key, 80) && { t: 'rescue', op: m.op, key: m.key }),

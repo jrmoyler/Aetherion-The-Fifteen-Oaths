@@ -11,6 +11,7 @@ import { giveQuestLoot, computeStats } from '../shared/sim/items.js';
 import { openRift, tickRifts } from '../shared/sim/rifts.js';
 import { addQuest, advance, makeBounty } from '../shared/sim/quests.js';
 import { startEvent, tickEvents } from '../shared/sim/events.js';
+import { finish as finishJob } from '../shared/sim/regional.js';
 import { CREATURES } from '../shared/creatures.js';
 import { OATHS, OATH_BY_ID } from '../shared/oaths.js';
 import { choose as giftChoose } from '../shared/sim/gifts.js';
@@ -103,9 +104,12 @@ export function runEconomy({ gifts = true,  who = 'normal', days = 30, seed = 15
     spend(WALK * 2);
     const ev = startEvent(S, 'surge', oath);
     p.x = ev.x; p.z = ev.z; S.grid.move(p); S.pgrid.move(p);
-    for (const id of ev.mobs) { const m = S.ents.get(id); if (m?.alive) as('creatures', () => S.kill(m, p)); }
+    for (let i = 0; i < 2; i++) { ev.until = S.t; tickEvents(S); } // the warning and the muster
+    // Five jobs by this pair of hands, the crew at the rest, and a few of the raiders who came for it.
+    as('events', () => { ev.jobs.filter((j) => !j.opt || j.opt[2]).forEach((j, i) => finishJob(S, ev, j, i < 5 ? p : null)); });
+    for (let i = 0; i < 3; i++) fell('common', p.lvl);
     as('events', () => tickEvents(S));
-    spend(6 * 20);
+    spend(6 * 45);
   }
   const jobs = {
     chain() { // the opening campaign and its second act, step by step through the real quest code

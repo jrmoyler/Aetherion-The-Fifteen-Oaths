@@ -14,6 +14,8 @@ import { heal } from './combat.js';
 import { partyOf } from './social.js';
 import { q2, clamp } from './util.js';
 import * as covenant from './covenant.js';
+import * as home from './home.js';
+import { homeGround } from '../home-ground.js';
 import {
   allow, cleanMaterials, cleanse, count, give, isNum, lacking, makeObject, openGround, removeObject, setBoon, spend, touch,
 } from './wilds.js';
@@ -83,7 +85,7 @@ export function atHand(S, p, r = CAMP_REACH) {
   return shared(S, p).filter((site) => dist(site.rec, p) <= r && Math.abs(site.e.y - p.y) < 8).sort((a, b) => dist(a.rec, p) - dist(b.rec, p));
 }
 /** True when a usable camp here offers the station (and, for realm work, stands in that realm). */
-export const stationNear = (S, p, station, oath) => atHand(S, p).some((c) => c.rec.parts.some((k) => STRUCTURES[k].station === station) && (!oath || c.rec.oath === oath));
+export const stationNear = (S, p, station, oath) => home.stationNear(S, p, station, oath) || atHand(S, p).some((c) => c.rec.parts.some((k) => STRUCTURES[k].station === station) && (!oath || c.rec.oath === oath));
 
 const siteById = (S, p, cid) => shared(S, p).find((site) => site.rec.id === cid || site.foundry?.id === cid) ?? null;
 
@@ -97,6 +99,7 @@ export function groundRefusal(S, x, z) {
   if (onApproach(x, z) || inWard(x,z)) return 'Leave the district entrance clear for travellers.';
   if (roadInfo(x, z).d < 8) return 'Leave the road clear for those still walking it.';
   if (S.camps.some((c) => Math.hypot(c.x - x, c.z - z) < 34) || S.lairs.some((c) => Math.hypot(c.x - x, c.z - z) < 65) || S.storyEncounters.some((c) => Math.hypot(c.x - x, c.z - z) < 40)) return 'Something else sleeps here. Find quieter ground.';
+  if (homeGround(x, z, 3)) return 'This ground is kept for homes. The steward\'s board says how to have one.';
   if (S.oldCamp && Math.hypot(S.oldCamp.rec.x - x, S.oldCamp.rec.z - z) < 22) return 'There is a camp here already.';
   for (const camps of S.campsites.values()) if (camps.some((c) => Math.hypot(c.rec.x - x, c.rec.z - z) < 22)) return 'There is a camp here already.';
   if (S.wilds.nodes.some((n) => Math.hypot(n.x - x, n.z - z) < 3.5)) return 'You would be sleeping on what you came to gather.';
@@ -196,7 +199,7 @@ const stored = (p) => Object.values(p.camp.storage).reduce((a, b) => a + b, 0);
 function store(S, p, m, inward) {
   if (!own(MATERIALS, m.kind) || !Number.isInteger(m.n ?? 1) || (m.n ?? 1) < 1) return S.sysTo(p, 'You consider it, and do nothing.');
   if (p.trade) return S.sysTo(p, 'This is not the moment.');
-  if (!atHand(S, p).some((c) => c.owner === p.id)) return S.sysTo(p, 'Your store is kept at your own camps.');
+  if (!home.atOwn(S, p) && !atHand(S, p).some((c) => c.owner === p.id)) return S.sysTo(p, 'Your store is kept at your own camps and homes.');
   const box = p.camp.storage, name = MATERIALS[m.kind].name;
   if (inward) {
     const n = Math.min(m.n ?? 1, count(p, m.kind), STORAGE_MAX - stored(p));
@@ -297,8 +300,8 @@ function refresh(S, p) {
       stations: rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean), parts: [...rec.parts], mine: site.owner === p.id, wake: c.wake === rec,
     });
   }
-  const hand = atHand(S, p);
-  c.seen = { camps, nearCamp: hand[0]?.rec.id ?? null, stations: [...new Set(hand.flatMap((s) => s.rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean)))] };
+  const hand = atHand(S, p), roof = home.stationsHere(S, p);
+  c.seen = { camps, nearCamp: hand[0]?.rec.id ?? null, stations: [...new Set([...roof?.stations ?? [], ...hand.flatMap((s) => s.rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean))])], roof: roof?.oath ?? null };
   const s = JSON.stringify(c.seen);
   if (s !== c.seenSig) { c.seenSig = s; p.youDirty = true; }
 }
@@ -322,7 +325,7 @@ export function join(S, p, saved) {
     camps, storage, restAt: 0, pickAt: S.t + GARDEN_MS, wake: Number.isInteger(s.wake) ? camps[s.wake] ?? null : null, seen: null, seenSig: '',
     told: (Array.isArray(s.told) ? s.told : []).filter((t) => typeof t === 'string' && /^oath-\d\d:(camp|foundry)$/.test(t)).slice(0, 30), now: () => S.t,
   };
-  if (isNum(s.rested) && s.rested > 0) setBoon(p, 'rested', { hp: 0.05, mp: 0.08, until: S.t + Math.min(s.rested, 25 * 60000) }, false);
+  if (isNum(s.rested) && s.rested > 0) setBoon(p, 'rested', { hp: 0.05, mp: 0.08, until: S.t + Math.min(s.rested, 45 * 60000) }, false);
   for (const rec of camps) raise(S, p, rec);
   refresh(S, p);
 }

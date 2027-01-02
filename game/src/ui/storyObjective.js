@@ -44,8 +44,8 @@ export function createStoryObjective(ui) {
     if (elapsed < .15) return;
     elapsed = 0;
     const quest = trackedObjective(gs.quests), device = ui.controls.device();
-    const showing = gs.inGame && !!quest?.chapter && gs.alive && !ui.anyWindow();
-    el.hidden = !showing;
+    const showing = gs.inGame && !gs.you?.dungeons?.hall && !!quest?.chapter && gs.alive && !ui.anyWindow();
+    el.hidden = !showing; // a dungeon is off the map, so a bearing to the story would be a lie there
     if (!showing) return;
     const guide = ui.controls.name('guide'), label = guide ? `${guide} · Face marker` : 'Face marker';
     if (focus.textContent !== label) focus.textContent = label;

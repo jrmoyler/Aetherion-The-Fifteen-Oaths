@@ -76,6 +76,7 @@ export function init(S) {
 export function objectiveOf(S, m) {
   if (!m || m.k !== 'm' || m.own) return null;
   if (m.encounterOwner != null) m = S.ents.get(m.encounterOwner) ?? m;
+  if (m.hall) return `hall:${m.hall}`;
   if (m.rift) return 'rift';
   const key = m.camp?.storyEncounter ? `site:${m.camp.oath ?? m.oath}:${m.camp.storyEncounter}` : m.saga ? `saga:${String(m.saga).split(':').slice(0, 2).join(':')}` : isBoss(m) ? bossKey(m) : null;
   return key && KEY.test(key) ? key : null;
@@ -195,6 +196,8 @@ export function riftFailed(S, p, reason) {
   failed(S, p, 'rift', 'the tear', () => (reason === 'defeat' && c ? foeHint({ script: leader(S, c.foe).script, fight: leader(S, c.foe).fight, cause: c.move }) : RIFT_HINT[reason] ?? RIFT_HINT.timeout));
 }
 export const riftWon = (S, p) => { if (!p.bot) won(S, p, 'rift'); };
+/** A dungeon's guardian has yielded (dungeons.js). */
+export const hallWon = (S, p, n) => { if (!p.bot) won(S, p, `hall:${n}`); };
 export function trialFailed(S, p, n, why) { if (p.rescue && !p.bot) failed(S, p, `trial:${n}`, trialFor(n).name, () => TRIAL_HINT[why]); }
 /** More time on this course, in ms, for a hero who took the longer glass. */
 export const trialGrace = (p, n) => (p.rescue?.on.get(`trial:${n}`)?.offer === TOOK ? Math.round(trialFor(n).limit * RESCUE.glass) : 0);
@@ -203,7 +206,7 @@ export const trialWon = (S, p, n) => { if (!p.bot) won(S, p, `trial:${n}`); };
 export function kill(S, p, mob) {
   if (!p.rescue?.on.size || mob.own || mob.encounterOwner != null) return;
   const key = objectiveOf(S, mob);
-  if (!key || key === 'rift' || key.startsWith('saga:')) return; // a tear is won when it is sealed, a story's step when it moves on
+  if (!key || key === 'rift' || key.startsWith('saga:') || key.startsWith('hall:')) return; // a tear is won when it is sealed, a story's step when it moves on
   if (mob.camp?.storyEncounter && mob.camp.mobs?.some((m) => m !== mob && m.alive)) return;
   won(S, p, key);
 }

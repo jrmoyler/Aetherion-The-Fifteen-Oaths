@@ -3,11 +3,12 @@ import { createLean } from './lean.js';
 import { approachWeight } from '../../../shared/road-approaches.js';
 import { streamRoads } from './roadDistricts.js';
 import { streamEstates } from './estates.js';
-import { cultivated } from '@shared/estates.js';
+import { cleared as cultivated } from '@shared/home-ground.js';
+import { openField } from '@shared/estates.js';
 import * as THREE from 'three';
 import {planningOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
-import {regionAt} from '@shared/oaths.js';
+import {regionAt,HALL_X} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
 import {paintGround,updateRealmGround} from './realmGround.js';
 import {buildSanctuaries} from './worldArchitecture.js';
@@ -165,7 +166,7 @@ export async function initWorld(ctx){
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
-      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150||cultivated(px,pz))continue;
+      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150||cultivated(px,pz)||openField(px,pz))continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
       if(normalAt(px,pz,2)[1]<.76)continue;   // nothing roots in, or rests on, a sheer face
       if(r<.20){const seat=Math.min(s.h,heightAt(px+scale,pz),heightAt(px-scale,pz),heightAt(px,pz+scale),heightAt(px,pz-scale));rocks.push({biome:o.biome,x:px,y:seat+scale*.12,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
@@ -180,7 +181,7 @@ export async function initWorld(ctx){
     }
     function* sampleCover() {
       const cover = [];
-      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z);
+      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z)||openField(x,z);
       for(let i=0;i<(low?220:medium?500:900);i++){
         if (i % 40 === 39) yield;
         const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
@@ -262,7 +263,7 @@ export async function initWorld(ctx){
     tile.group.traverse(mesh=>{if(mesh.isInstancedMesh)mesh.dispose();});
   }
   function focus(x,z) {
-    if(disposed||!Number.isFinite(x)||!Number.isFinite(z))return;
+    if(disposed||!Number.isFinite(x)||!Number.isFinite(z)||x>HALL_X)return; // in a dungeon the ground outside waits as it was
     focusX=x; focusZ=z;
     const ix=Math.floor(x/TILE), iz=Math.floor(z/TILE), next=ix+','+iz;
     if(next===cell)return;
