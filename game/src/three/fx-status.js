@@ -1,6 +1,6 @@
 // What a status looks like from across a fight: one solid shape of its own, moving in its own way, in the same rimmed forms
 // the blows are made of. The soft motes that did this alone were light on light: on snow every status was invisible.
-import { FORM, FACE } from './fx-forms.js';
+import { FORM, FACE, WORN } from './fx-forms.js';
 
 const TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a);
 /** every: seconds between two shapes. do(draw, i, h, r): i counts up, so what circles the body goes on where it was. */
@@ -33,6 +33,6 @@ export const STATUS_LOOKS = Object.freeze(Object.keys(LOOK));
 /** The marks of one status on one body. `thin`: a longer gap for a low tier or reduced motion. */
 export function createStatusMark(forms, kind, c, thin = 1) {
   const look = LOOK[kind] ?? LOOK.hexed; let wait = 0, i = Math.random() * 40 | 0, px = 0, py = 0, pz = 0;
-  const draw = (form, face, x, y, z, w, h, o) => forms.spawn(form, face, px + x, py + y, pz + z, o.vx ?? 0, o.vy ?? 0, o.vz ?? 0, o.ax ?? 0, face === FACE.axis ? 1 : 0, o.az ?? 0, w, h, o.life, 0, c.form.mid, c.form.core, o.g ?? 0, o.drag ?? 0, o.spin ?? 0, o.grow ?? 0, .12, .05, Math.random());
+  const draw = (form, face, x, y, z, w, h, o) => forms.spawn(form + WORN, face, px + x, py + y, pz + z, o.vx ?? 0, o.vy ?? 0, o.vz ?? 0, o.ax ?? 0, face === FACE.axis ? 1 : 0, o.az ?? 0, w, h, o.life, 0, c.form.mid, c.form.core, o.g ?? 0, o.drag ?? 0, o.spin ?? 0, o.grow ?? 0, .12, .05, Math.random());
   return { update(dt, p, h, r) { wait -= dt; if (wait > 0) return; wait = Math.max(0, wait + look.every * thin); px = p.x; py = p.y ?? 0; pz = p.z; look.do(draw, i++, h, r); } };
 }
