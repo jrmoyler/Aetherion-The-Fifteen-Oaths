@@ -41,7 +41,7 @@ export function coachModel(kind, oath, detail) {
 }
 
 export function initCoaches(ctx, { closed, now }) {
-  const far = ctx.quality?.name === 'low' ? 110 : 190, cars = LINES.map((line) => ({ line, at: {}, on: false, roll: 0, m: 0, mats: Array.from({ length: 6 }, () => new THREE.Matrix4()) })), B = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), AX = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), wide = new THREE.Vector3(3, 1, 6.6), rider = { x: 0, y: 0, z: 0, yaw: 0 };
+  const far = ctx.quality?.name === 'low' ? 110 : 190, cars = LINES.map((line) => ({ line, at: {}, on: false, roll: 0, m: 0, mats: Array.from({ length: 6 }, () => new THREE.Matrix4()) })), B = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), T = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1), AX = new THREE.Vector3(1, 0, 0), wide = new THREE.Vector3(3, 1, 6.6), rider = { x: 0, y: 0, z: 0, yaw: 0 };
   const pool = () => ctx.openworld?.pool, high = (x, z) => ctx.world.heightAt(x, z), KEYS = ['body', 'w0', 'w1', 'w2', 'w3', 'shade'], town = (o) => OATH_BY_ID[o].name.replace(/^The /, 'the ');
   function hide(c) { if (!c.on) return; c.on = false; for (const k of KEYS) pool()?.remove(`coach-${c.line.n}:${k}`); }
   /** The floor rides on four wheels: as steep as the road between the axles, and leaning with it, so that no wheel hangs. */
@@ -50,7 +50,7 @@ export function initCoaches(ctx, { closed, now }) {
     const own = pool(), { line, at } = c, id = `coach-${line.n}`; c.roll += (at.m - c.m) / WHEEL.r; c.m = at.m; floor(c);
     c.mats[0].compose(P.set(at.x, c.y, at.z), Q.setFromEuler(E.set(c.tip, line.yaw, c.lean)), one); T.setFromAxisAngle(AX, c.roll);
     for (let i = 0; i < 4; i++) c.mats[i + 1].multiplyMatrices(c.mats[0], B.compose(P.set(i % 2 ? WHEEL.x : -WHEEL.x, WHEEL.r, i < 2 ? BASE : -BASE), T, one));
-    c.mats[5].compose(P.set(at.x, c.y + .04, at.z), T.setFromAxisAngle(UP, line.yaw), wide);
+    c.mats[5].compose(P.set(at.x, c.y + .05, at.z), Q, wide); // the shade lies on the slope, as the car does
     if (!c.on) {
       const d = ctx.openworld.detail, oath = line.a; c.on = true; own.place(`${id}:body`, `coach:${line.kind}:${oath}`, () => coachModel(line.kind, oath, d), c.mats[0]);
       for (let i = 0; i < 4; i++) own.place(`${id}:w${i}`, `wheel:${oath}`, () => wheelModel(oath, d), c.mats[i + 1]); own.place(`${id}:shade`, 'contact', ctx.openworld.disc, c.mats[5]);
