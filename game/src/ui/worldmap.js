@@ -116,6 +116,8 @@ export function createWorldMap(ui) {
 
   const sans = () => getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif';
   /** Find room for a marker of radius r at (x, y). Moved aside, it leaves a dot on the true place and a line back to it. */
+  /** Where the hero is on the map: at the door, for one who is in a dungeon. */
+  const standing = () => { const h = gs.you?.dungeons?.hall; return (h && ctx.net?.welcome?.world?.dungeons?.[h.n - 1]) || gs.pos(); };
   function pin(x, y, r, color, icons, labels) {
     const spot = clearSpot(x, y, r, icons, labels, vw, vh) ?? { x, y };
     const far = Math.hypot(spot.x - x, spot.y - y);
@@ -214,6 +216,15 @@ export function createWorldMap(ui) {
       g.beginPath(); g.moveTo(-3, 7); g.lineTo(0, 1); g.lineTo(3, 7); g.closePath(); g.fillStyle = c.parts?.includes('fire') ? '#ff9d4a' : '#e2b46b'; g.fill(); g.restore();
       hits.push({ kind: 'camp', c, x, y, r: 10 });
     }
+    // dungeons, towns, villages and watch houses: an outline until one has been there
+    if (cam.s >= .15) for (const m of ui.dungeons?.marks() ?? []) {
+      const [x, y] = toScreen(m.x, m.z); if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
+      g.save(); g.translate(x, y); g.beginPath();
+      if (m.shape === 'hall') { g.moveTo(-7, 7); g.lineTo(-7, -2); g.arc(0, -2, 7, Math.PI, 0); g.lineTo(7, 7); g.closePath(); } else if (m.shape === 'watch') { g.rect(-3.5, -7, 7, 14); } else if (m.shape === 'herds' || m.shape === 'yield') { if (cam.s < .26) { g.restore(); continue; } g.arc(0, 0, 4.5, 0, Math.PI * 2); } else if (m.shape === 'guardian') { g.moveTo(0, -8); g.lineTo(7, 0); g.lineTo(0, 8); g.lineTo(-7, 0); g.closePath(); } else { const q = m.shape === 'town' ? 7 : 5; g.moveTo(-q, q); g.lineTo(-q, -1); g.lineTo(0, -q); g.lineTo(q, -1); g.lineTo(q, q); g.closePath(); }
+      g.fillStyle = m.found ? m.shape === 'hall' ? '#3a2a4a' : '#33402c' : 'rgba(22,26,34,.75)'; g.strokeStyle = '#14100a'; g.lineWidth = 4; g.stroke(); g.fill(); g.strokeStyle = m.done ? '#ffd58a' : m.found ? '#e6d9b8' : 'rgba(216,206,180,.62)'; g.lineWidth = 1.6; g.stroke(); g.restore();
+      if (cam.s > .42 && m.found) { const size = 11.5, w = m.name.length * size * .62, rect = [x - w / 2, y + 9, x + w / 2, y + 9 + size * 1.4]; if (!placed.some((r) => rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1])) { placed.push(rect); drawLabel(m.name, x, y + 9 + size * .7, size, '#f0e6c8', .04); } }
+      hits.push({ kind: 'place', m, x, y, r: 10 });
+    }
     // the story marker first, then the player: each steps aside for whatever is already drawn
     const icons = [...hits], labels = [...placed];
     if (cam.s >= .42) for (const site of ESTATES) {
@@ -281,7 +292,7 @@ export function createWorldMap(ui) {
       icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
       if (goal.district) hits.push({ kind: 'district', site: gs.districtTarget, x: gx, y: gy, r: 13 });
     }
-    const p = gs.pos();
+    const p = standing();
     const you = pin(...toScreen(p.x, p.z), 14, '#fff3d0', icons, labels);
     // Reserve the player's position and story labels before placing road numbers.
     // At continental scale the full index remains available via Districts.
@@ -336,7 +347,7 @@ export function createWorldMap(ui) {
   function clampCam() { cam.x = clamp(cam.x, -EXTENT, EXTENT); cam.z = clamp(cam.z, -EXTENT, EXTENT); }
   zin.addEventListener('click', () => { zoomAt(1.4); ui.sfx('click'); });
   zout.addEventListener('click', () => { zoomAt(1 / 1.4); ui.sfx('click'); });
-  loc.addEventListener('click', () => { const p = gs.pos(); cam.x = p.x; cam.z = p.z; dirty = true; ui.sfx('click'); });
+  loc.addEventListener('click', () => { const p = standing(); cam.x = p.x; cam.z = p.z; dirty = true; ui.sfx('click'); });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
   const ptrs = new Map();
@@ -397,6 +408,7 @@ export function createWorldMap(ui) {
       return;
     }
     if (hit.kind === 'event') { tip.innerHTML = `${esc(hit.m.title)}<small>${esc(hit.m.sub)}${hit.m.distance != null ? ` · ${Math.round(hit.m.distance)} m from you` : ''}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
+    if (hit.kind === 'place') { tip.innerHTML = `${esc(hit.m.name)}<small>${esc(hit.m.sub)}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
     tip.innerHTML = hit.kind === 'shrine'
@@ -414,6 +426,7 @@ export function createWorldMap(ui) {
       coords.textContent = hit.site.label + ' · ' + hit.site.x + ', ' + hit.site.z;
       return;
     }
+    if (hit.kind === 'place') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     if (hit.kind === 'event') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.5 / cam.s)); return; }
     const o = hit.s.oath;
@@ -486,7 +499,7 @@ export function createWorldMap(ui) {
       sub.textContent = `${gs.shrines.size} of 15 shrines attuned`;
       requestAnimationFrame(() => {
         resize();
-        const p = gs.pos(), goal = trackedObjective(gs.quests);
+        const p = standing(), goal = trackedObjective(gs.quests);
         if (goal) {
           const w = goal.waypoint;
           cam.x = (p.x + w.x) / 2; cam.z = (p.z + w.z) / 2;

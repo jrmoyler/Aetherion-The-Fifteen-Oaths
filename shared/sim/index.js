@@ -11,9 +11,10 @@
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
 import { basicFor } from '../signatures.js';
-import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
+import { HALL_X, OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
-import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
+import { heightAt, sampleTerrain, waterLevelAt, offMap, WORLD_HALF } from '../terrain.js';
+import { mayStand, within, leftHall, hallWake, safePos } from './dungeons.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
@@ -370,7 +371,7 @@ class Sim {
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
       ...Object.fromEntries(SYSTEMS.filter((s) => s.save && p[s.id] !== undefined).map((s) => [s.id, s.save(p)])),
-      pos: p.alive ? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
+      pos: p.alive ? safePos(this, p) ?? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
     };
   }
 
@@ -496,7 +497,7 @@ class Sim {
     p.stride = strideLeft(p.stride, elapsed, 0, run);
     if (d > 35) { if (this.t > p.corrGrace) this.correct(p, 'teleport'); return; }
     if (d > p.budget + 0.75 || remaining < -.8) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
-    if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
+    if (offMap(x, z) || !mayStand(p, x, z)) { this.correct(p, 'bounds'); return; }
     p.budget -= d;
     // Reuse the terrain sample for contact damage. At a channel edge even
     // sub-metre changes in position can move a character onto safe ground.
@@ -877,6 +878,7 @@ class Sim {
   }
 
   place(p, x, z, reason, extra) {
+    if (p.hall) { if (x < HALL_X) { if (reason === 'ability') ({ x, z } = within(p, x, z)); else leftHall(this, p); } else if (reason === 'ability') ({ x, z } = within(p, x, z)); }
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
     this.grid.move(p); this.pgrid.move(p);
@@ -896,7 +898,7 @@ class Sim {
     }
     best = best ?? this.sanctuaries[OATH_BY_ID[p.oath].index - 1];
     const again = stuck ? null : tryAgain(this, p), retry = shrine ? null : again;
-    const camp = stuck || (shrine && again) ? null : retry?.wake ?? first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
+    const camp = stuck || (shrine && (again || p.hall)) ? null : hallWake(p) ?? retry?.wake ?? first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
     if (!p.alive) {
       p.alive = true; p.hp = Math.round(p.mhp * (again ? 1 : 0.6)); p.mp = Math.round(p.mmp * (again ? 1 : 0.6)); p.anim = 'idle';
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
@@ -905,7 +907,7 @@ class Sim {
     // Whoever fell to the wilds, or is stuck on one fight, with an empty belt is handed one draught, so that one fall does not make the next.
     if (!stuck && !p.bot && (p.fellTo === 'road' || again) && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
     p.fellTo = null;
-    const back = stuck || (shrine && again) ? null : roadsideOf(p.fellAt); p.fellAt = null;
+    const back = stuck || p.hall || (shrine && again) ? null : roadsideOf(p.fellAt); p.fellAt = null;
     if (back) return this.place(p, back.x, back.z, 'respawn');
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
@@ -1006,8 +1008,8 @@ class Sim {
       dst.fellAt = last ? this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null : null;
     }
     const again = dst.k === 'p' ? fell(this, dst, credit) : null; // rescue: a hero stuck on this fight wakes beside it, whole
-    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) ?? again?.wake : null;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)], ...(again && { again: true }) }) }, dst.x, dst.z);
+    const wake = dst.k === 'p' ? hallWake(dst) ?? roadsideOf(dst.fellAt) ?? again?.wake : null;
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)], ...(again && { again: true }), ...(dst.hall && { hall: true }) }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -1019,7 +1021,7 @@ class Sim {
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${dst.hall ? 'You will wake at the last place of rest.' : wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }

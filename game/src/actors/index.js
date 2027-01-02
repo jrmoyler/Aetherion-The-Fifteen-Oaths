@@ -248,7 +248,7 @@ function createActors(ctx) {
     const now = performance.now() / 1000;
     switch (e.type) {
       case 'teleport': {
-        if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
+        if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; if (e.reason === 'hall' && e.ry != null) orbit.yaw = e.ry; ctx.world?.focus?.(e.x, e.z); } }
         else { const a = entities.get(e.id); if (a) { a.buf.length = 0; a.root.position.set(e.x, e.y, e.z); a.prevX = e.x; a.prevZ = e.z; if (e.ry != null) a.root.rotation.y = a.targetRy = e.ry; } }
         break;
       }

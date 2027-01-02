@@ -7,7 +7,7 @@ import { cultivated } from '@shared/estates.js';
 import * as THREE from 'three';
 import {planningOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
-import {regionAt} from '@shared/oaths.js';
+import {regionAt,HALL_X} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
 import {paintGround,updateRealmGround} from './realmGround.js';
 import {buildSanctuaries} from './worldArchitecture.js';
@@ -262,7 +262,7 @@ export async function initWorld(ctx){
     tile.group.traverse(mesh=>{if(mesh.isInstancedMesh)mesh.dispose();});
   }
   function focus(x,z) {
-    if(disposed||!Number.isFinite(x)||!Number.isFinite(z))return;
+    if(disposed||!Number.isFinite(x)||!Number.isFinite(z)||x>HALL_X)return; // in a dungeon the ground outside waits as it was
     focusX=x; focusZ=z;
     const ix=Math.floor(x/TILE), iz=Math.floor(z/TILE), next=ix+','+iz;
     if(next===cell)return;

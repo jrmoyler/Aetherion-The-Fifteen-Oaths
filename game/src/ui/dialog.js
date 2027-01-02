@@ -100,6 +100,7 @@ export function createDialogs(ui) {
       wakeLabel = w.label;
       where.textContent = `You will wake at ${w.name}, ${Math.round(w.distance)} m from here, with ${again ? 'all' : 'three fifths'} of your health and mana. What you carry stays with you.`;
     } catch { wakeLabel = 'Return to the Shrine'; where.textContent = ''; }
+    const under = ui.dungeons?.wake(); if (under) { wakeLabel = under.label; where.textContent = under.text; }
     back.hidden = !(road && again); back.disabled = true;
     death.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock?.();
