@@ -90,6 +90,7 @@
 .cn-cta b { display: block; font-size: 14px; color: var(--ev, #ffd166); }
 .cn-cta span { color: var(--text-2); }
 #ui.is-touch .cn-cta { top: calc(var(--touch-top, 64px) + 6px + var(--sat, 0px)); }
+@media (orientation: landscape) { #ui.is-touch .cn-cta { top: calc(var(--touch-top, 64px) + 48px + var(--sat, 0px)); max-width: 360px; } } /* under the row of buttons, between the quest and the map */
 
 /* ---- dev overlay ---- */
 .cn-dev { position: absolute; left: calc(8px + var(--sal, 0px)); bottom: calc(8px + var(--sab, 0px)); z-index: 60; min-width: 190px; padding: 6px 9px; background: rgba(0, 0, 0, .72); border: 1px solid rgba(255, 255, 255, .18); font: 11px/1.5 ui-monospace, monospace; color: #d8f0d8; pointer-events: none; white-space: pre; }

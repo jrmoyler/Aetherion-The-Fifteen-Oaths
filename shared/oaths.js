@@ -211,7 +211,10 @@ export const WILD_XP = 0.2;
 export const wildXp = (lvl) => Math.max(WILD_XP, Math.min(1, 1 - (lvl - 15) * (1 - WILD_XP) / 7));
 
 /** Nearest oath region for a world position. */
+/** The halls of the named dungeons (shared/dungeons.js) stand beyond this line, one row for each realm. */
+export const HALL_X = 3000, HALL_ROW = 300;
 export function regionAt(x, z) {
+  if (x > HALL_X) return OATHS[Math.min(14, Math.max(0, Math.round(z / HALL_ROW) + 7))];
   let best = OATHS[0];
   let bd = Infinity;
   for (const o of OATHS) {

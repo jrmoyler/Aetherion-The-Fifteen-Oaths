@@ -10,6 +10,7 @@ import { MAX_ACTIVE_OATHS, oathOfAbility, tooManyOaths } from '../../shared/cove
 import { pay, exposed, fed } from '../../shared/sim/upkeep.js';
 import { atWork } from '../../shared/sim/arts.js';
 import { blast } from '../../shared/sim/property.js';
+import { batchPlan } from '../../shared/trades.js';
 import { setUses } from '../../shared/sim/wilds.js';
 
 const DT = 1 / 20, OPEN = { seed: 15015, bots: 0, firstEventMs: 1e12 };
@@ -44,7 +45,7 @@ test('what brings each one back sooner does, and a save knows nothing of it', ()
 // ---------- a technique put to work
 test('every technique there is has a land to work in, and its page can say so', () => {
   for (const a of Object.values(ABILITY_BY_ID)) assert.ok(OATHS.some((o) => o.element === elementOf(a)), a.id);
-  assert.match(workText('the Kiln Oath'), /gathering place.*broken thing.*proving ground/);
+  assert.match(workText('the Kiln Oath'), /gathering place.*broken thing.*trade bench.*proving ground/);
 });
 test('a gathering place of its own element answers a technique once, and another element not at all', () => {
   const s = enter('oath-01'), { S, p } = s, n = S.wilds.nodes.find((e) => e.pub.oath === 'oath-01'), other = S.wilds.nodes.find((e) => e.pub.oath === 'oath-04');
@@ -70,6 +71,17 @@ for (const oath of OATHS.map((o) => o.id)) test(`${OATH_BY_ID[oath].name}: one r
   atWork(S, p, el, null, null); assert.equal(left(), before, 'not from the town');
   S.place(p, y.store.x + 1, y.store.z, 'test'); atWork(S, p, el, null, null); assert.equal(left(), before - 1); assert.equal(p.rite.tries, 0);
   atWork(S, p, el, null, null); assert.equal(left(), before - 1, 'once');
+});
+
+test('at the trade bench a technique of the realm answers the middle step of a batch, and leaves the other two to hands', () => {
+  for (const o of OATHS) {
+    const s = enter(o.id), { S, p } = s, y = S.homes.yards.find((e) => e.oath === o.id), say = (m) => { S.t += 1000; S.handle('p1', { t: 'home', ...m }); };
+    S.place(p, y.x + 2, y.z, 'test'); quiet(s); say({ op: 'begin' }); assert.equal(p.home.job?.step, 0, o.id); atWork(S, p, o.element, null, null); assert.equal(p.home.job.step, 0, 'the stock is chosen by eye');
+    say({ op: 'lot', n: batchPlan(o.id, p.home.job.seed).sound }); assert.equal(p.home.job.step, 1);
+    atWork(S, p, OATHS[o.index % 15].element, null, null); assert.equal(p.home.job.step, 1, 'not by another element');
+    S.place(p, y.x + 40, y.z, 'test'); atWork(S, p, o.element, null, null); assert.equal(p.home.job.step, 1, 'not from afar');
+    S.place(p, y.x + 2, y.z, 'test'); atWork(S, p, o.element, null, null); assert.equal(p.home.job.step, 2); atWork(S, p, o.element, null, null); assert.equal(p.home.job.step, 2, 'nor the label');
+  }
 });
 
 // ---------- two Oaths

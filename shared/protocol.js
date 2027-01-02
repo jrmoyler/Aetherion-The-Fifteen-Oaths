@@ -187,7 +187,11 @@
 //   'rest'     {id, camp, night}                    near the camp: player id slept there; night = it passed the night
 //   'gather'   {id, node, obj, sub, oath}           near the node: player id harvested it
 //   'world'    {kind:'storm'|'meteors'|'surge'|'worldboss', region, state:'start', id, until, x, z, mob, text}   global
-//              {kind, region, state:'end', id, success}                                                       global
+//              a surge also carries phase:'forecast'|'ready'|'response', name, done:[n,n,n] and sends state:'phase' when they change
+//              {kind, region, state:'end', id, success, until}                                                global; until = a surge's rebuilding
+//   'road'     {op:'close'|'open', key:'oath-AA:oath-BB', from, until}   a covenant road closed to carts (shared/trade.js); global
+//   welcome.world.closed: [{key, from, until}]      roads closed now or lately, so every client puts the carts in the same place
+//   {t:'interact', id:'car-<flow>-<cart>', option?} a cart met on the road; PlayerState.goods and PlayerState.regional: shared/sim/trade.js, regional.js
 //              until = server ms when it ends; x,z = where to go (a Herald's place when it started; mob = its entity id,
 //              so a client that can see it draws it where it walks); text = what a surge is made of
 //   'record'   {kind:'rift', key:tier, ms, prev, best, noHit, n}        private: a rift sealed; best = a new personal best
@@ -282,6 +286,13 @@ export const DEFAULT_PORT = 8787;
 
 export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote', 'glide', 'ride']; // motion: glide, ride
 
+// ---------- THE WAR GROUNDS (shared/sim/wars.js; grounds and rules shared/wars.js)
+//   client -> server  {t:'war', op:'join', id:ground, n:side, pledge?:0..6 loads, practice?}  sign up, or step into a running match
+//                     {t:'war', op:'ready'|'leave'|'look'}   {t:'war', op:'aim', option:'gate'|'wall'}
+//                     {t:'interact', id}                     engine, gate, wall, cart, store, post
+//   you.wars          {grounds:[{id, phase, until, rest, practice, seats, lease}], match|null, won, fought, full, open}
+//   player snapshots  mw: '' | side number, with '+' while carrying a load
+//   ev 'war'          op: 'phase' 'act' 'shot' 'land' 'hit' 'breach' 'engine' 'taking' 'take' 'load' 'wave' 'overtime' 'end'
 // Social (see "SOCIAL" above). Authoritative values live in shared/sim/social.js; welcome.world.social mirrors them.
 export const SOCIAL_MESSAGES = ['party', 'duel', 'trade', 'pvp'];
 export const SOCIAL_EVENTS = ['invite', 'party', 'duel', 'pvp', 'warzone', 'honor', 'trade'];

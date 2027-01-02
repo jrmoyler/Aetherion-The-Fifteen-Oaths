@@ -1,9 +1,9 @@
-// The window shared by the Covenant, Craft and Camp screens: one title bar, one row of tabs, and a body that can be drawn
+// The window shared by the Covenant, Craft, Camp, Path, Home and Trades screens: one title bar, one row of tabs, and a body that can be drawn
 // again on every word from the realm without losing the reader's place or the key they were about to press.
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
 
-export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ','], ['elements', 'Elements', null]];
+export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ','], ['elements', 'Elements', null], ['home', 'Home', ''], ['trades', 'Trades', '']];
 
 export function createFrame(ui, id, title) {
   const close = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close', html: ICONS.close });

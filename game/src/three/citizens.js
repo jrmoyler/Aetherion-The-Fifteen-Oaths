@@ -1,5 +1,6 @@
 // Local, cosmetic residents: where people stand and walk, whom they greet, when they run and when they cheer. Their bodies
 // are townsfolk/people.js. Nothing here enters the network, targeting lists, navmesh or collision registry.
+import { errand, visitYards } from './citizens-yards.js';
 import { OATH_BY_ID, ROUTES, SANCTUARY } from '../../../shared/oaths.js';
 import { makePeople } from './townsfolk/people.js';
 import { makeSpeech } from './townsfolk/speech.js';
@@ -159,11 +160,12 @@ export function initCitizens(ctx) {
     function emit(seed,oathId,job,x,z,yaw,range,city) {
       const existing = previous.get(seed);
       const d = Math.hypot(player.x-(existing?.x ?? x),player.z-(existing?.z ?? z));
-      if (d > radius) return;
+      if (d > radius) return null;
       const person = existing ?? resident(seed,oathId,job,x,z,yaw,range,city);
       // Keep the cast stable around the edge of a crowded square.
       person.priority = existing && person.stage!=='calm' ? Math.min(0,d-20) : d - (existing ? 7 : 0);
       candidates.push(person);
+      return person;
     }
     for (const city of cities) {
       if (Math.hypot(player.x-city.center[0],player.z-city.center[1]) < SANCTUARY.cityRadius+radius)
@@ -171,6 +173,7 @@ export function initCitizens(ctx) {
     }
     visitRoads(player,radius+24,emit);
     visitWards(ctx,player,radius,emit,trades);
+    visitYards(ctx,emit);
     candidates.sort((a,b)=>a.priority-b.priority);
     for (const p of active) if (p.stage!=='calm') away.set(p.seed,time+12);
     if (away.size>200) away.clear();
@@ -509,6 +512,15 @@ export function initCitizens(ctx) {
   function live(person,player,dt,looking) {
     const d = person.distance, gaze = arc(toward(person,player.x,player.z)-person.yaw), {tone,n} = regardOf(person.oathId);
     person.run = false;
+    if (person.follow) { // somebody with an errand keeps to it: a carter beside the cart, a family behind whoever leads them
+      const to = errand(person.follow), far = distance(person,to);
+      person.run = far>5;
+      if (far<.5 || travel(person,to,.5,person.run ? 5.6 : 2.7,player,dt)) {
+        stand(person,to.yaw ?? toward(person,player.x,player.z),player,dt);
+        if (person.business<=0 && to.busy) { person.business = 3.5+person.phase%3; person.cue = 'interact'; }
+      }
+      return;
+    }
     if (looking) {
       // Whoever was walking stops for a look, unless they are the sort who never do.
       if (person.range && person.temper.curious<.3 && !person.retreat) wander(person,player,dt); else stand(person,time>person.faceAt ? toward(person,person.gx,person.gz) : person.yaw,player,dt);

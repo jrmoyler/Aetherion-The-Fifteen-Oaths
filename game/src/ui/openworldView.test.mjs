@@ -116,6 +116,19 @@ test('damaged town property offers mending at its price; sound pieces offer noth
   assert.match(V.objectAction({ ...e, stage: 'cracked' }, {}).label, /^Mend the potter's jars \(6 coins\)$/);
 });
 
+test('a regional yard says what each thing in it wants, and is quiet when there is nothing to do', () => {
+  const at = (sub, more, regional = {}) => V.objectAction({ id: 'reg-1', k: 'o', obj: 'work', sub, oath: 'oath-01', name: 'The North Vent', ...more }, { regional: { load: [], read: [], work: null, ...regional } }, 0);
+  assert.equal(at('heart-1', { stage: 'failing' }), null);
+  assert.match(at('heart-1', { stage: 'scarred' }).label, /rebuild/);
+  assert.equal(at('post', {}).label, 'Ask what is needed');
+  assert.equal(at('post', {}, { load: ['a'] }).label, 'Set down what you brought');
+  assert.equal(at('vent', { stage: 'open', act: 'fix', verb: 'Brace', noun: 'vent' }).label, 'Brace the vent');
+  assert.equal(at('vent', { stage: 'done', act: 'fix', verb: 'Brace', noun: 'vent' }), null);
+  assert.equal(at('folk', { stage: 'open', act: 'carry', verb: 'Lead', noun: 'family' }, { load: ['a', 'b'] }).idle, true);
+  assert.equal(at('model', { stage: 'open', act: 'judge', verb: 'Open' }).label, 'Look at the North Vent');
+  assert.equal(at('model', { stage: 'open', act: 'judge', verb: 'Open' }, { read: ['reg-1'] }).label, 'Open: The North Vent');
+  assert.equal(at('vent', { stage: 'open', act: 'fix' }, { work: { id: 'x' } }).idle, true);
+});
 test('pacts: matter opens its page, a yard says only what this hero can do there, and the rite stands among the quests', async () => {
   const { objectAction, riteObjective } = await import('./openworldView.js');
   assert.deepEqual(objectAction({ k: 'o', obj: 'matter', sub: 'ice', name: 'ice block' }, {}), { label: 'Study the ice block', open: 'elements', about: 'ice' });

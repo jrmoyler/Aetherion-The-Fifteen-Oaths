@@ -7,6 +7,7 @@
 //   state   p.meetings = {met: Set of codes}; you.meetings = {met:[...]}
 // Guards kept from the canon: only foes of the striker are hindered (friends, townsfolk and strangers never); the hold and the
 // stop go through applyStatus and its shared ceiling; movement goes through the knock budget; one answer never starts another.
+import { homeGround } from '../home-ground.js';
 import { OATHS } from '../oaths.js';
 import { roadInfo } from '../terrain.js';
 import { onApproach } from '../road-approaches.js';
@@ -35,7 +36,7 @@ export function init(S) {
       for (let t = 0; t < 160; t++) {
         const a = home + (rng() - .5) * (1 + t * .14), r = 8.5 + rng() * (4 + Math.max(0, t - 40) * .07), x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = openGround(x, z, 1.5);
         if (y != null && steep(S, x, z, y, t < 90 ? 1.3 : 1.8)) continue; // level enough to fight on and to be seen from
-        if (y == null || roadInfo(x, z).d < 6 || onApproach(x, z) || inWard(x, z) || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 6 || S.wilds?.nodes.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < 36)) continue;
+        if (y == null || homeGround(x, z, 2) || S.places?.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 18 * 18) || roadInfo(x, z).d < 6 || onApproach(x, z) || inWard(x, z) || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 6 || S.wilds?.nodes.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < 36)) continue;
         put(S, m, o.id, x, z, y, a + Math.PI, `mx-${o.id.slice(5)}-${k}`); break;
       }
     });

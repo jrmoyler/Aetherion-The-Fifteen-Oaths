@@ -58,6 +58,7 @@ export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
   if (!(force > 0)) return;
   touched(S, src, x, z, reach, element, covers, tag); struck(S, src, x, z, reach, force, covers);
   if (!P) return;
+  S.warBlow?.(src, x, z, reach, force, covers, once); // a gate under siege (wars.js) takes the same blows
   for (const town of P.towns) {
     const span = SAFE_RADIUS + reach;
     if ((town.x - x) ** 2 + (town.z - z) ** 2 > span * span) continue;

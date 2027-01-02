@@ -24,4 +24,4 @@ export const COSTS = Object.freeze({
   'oath-15': c('Force', 5, 7, 'cut', 'weak', 'Plain strikes, done by hand, wind it up again.', 'With none left techniques strike 7% lighter.'),
 });
 /** What any technique of a realm's element is good for when nobody is fighting (shared/sim/arts.js). */
-export const workText = (land) => `At work in the land of ${land}: release it beside a spent gathering place to draw out one more working, beside a broken thing to do one round of the mending, or at the proving ground to do one right step. Once for each, and not in a fight.`;
+export const workText = (land) => `At work in the land of ${land}: release it beside a spent gathering place to draw out one more working, beside a broken thing to do one round of the mending, at the trade bench to answer what a batch asks, or at the proving ground to do one right step. Once for each, and not in a fight.`;

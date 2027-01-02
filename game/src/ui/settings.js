@@ -20,7 +20,7 @@ export function createSettings(ui) {
   // [window, label, what it is for, binding action]; a window that failed to load is left out
   const HUB = [['journal', 'Journal', 'Your chapter and its next step', 'quest'], ['map', 'World map', 'Travel, shrines and roads', 'map'], ['character', 'Character', 'Equipment, bag and techniques', 'inventory'],
     ['spellbook', 'Spellbook', 'Every technique you can learn', 'spellbook'], ['mastery', 'Oath Mastery', 'Spend Weave Shards', 'mastery'], ['path', 'Path', 'Who you have become', 'path'], ['beasts', 'Beasts', 'Animals you know, mounts and shapes', 'beasts'], ['covenant', 'Covenant', 'Your company and shared work', 'covenant'],
-    ['wilds', 'Craft', 'Turn what you gather into gear', 'wilds'], ['camp', 'Camp', 'Rest, store and build', 'camp'], ['ladder', 'The road ahead', 'What each level opens', null], ['records', 'Records', 'Best times, streaks and feats', 'records'], ['board', 'Board', 'Today’s gift, three tasks, the week', null], ['world', 'Shared world', 'Who is here, party and trade', null]];
+    ['wilds', 'Craft', 'Turn what you gather into gear', 'wilds'], ['camp', 'Camp', 'Rest, store and build', 'camp'], ['ladder', 'The road ahead', 'What each level opens', null], ['wars', 'War grounds', 'Sieges and field wars, by choice', null], ['records', 'Records', 'Best times, streaks and feats', 'records'], ['board', 'Board', 'Today’s gift, three tasks, the week', null], ['world', 'Shared world', 'Who is here, party and trade', null]];
   const sat = h('p', { class: 'ae-sitting', hidden: true });
   const hub = h('nav', { class: 'ae-menu-hub', 'aria-label': 'Windows', hidden: true });
   const keyOf = (action) => { const code = ctx.input?.BINDINGS?.[action]?.[0] ?? ''; return code.replace(/^(Key|Digit)/, '').replace('Comma', ','); };
@@ -28,7 +28,7 @@ export function createSettings(ui) {
     if (!ui.gs.inGame) return;
     const line = ui.sitting?.line(); sat.hidden = !line; sat.textContent = line ? `This sitting, ${line.replace(/^./, (c) => c.toLowerCase())}` : '';
     hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'board' || prefs.get('board') !== false) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, what, action]) => {
-      const mark = h('span', { class: 'ae-hub__mark', 'aria-hidden': 'true', html: kilnIcon('hud/' + ({ world: 'party', board: 'quest', path: 'walk', beasts: 'journal', ladder: 'guide' }[id] ?? id)) });
+      const mark = h('span', { class: 'ae-hub__mark', 'aria-hidden': 'true', html: kilnIcon('hud/' + ({ world: 'party', board: 'quest', path: 'walk', beasts: 'journal', ladder: 'guide', wars: 'combat' }[id] ?? id)) });
       const b = h('button', { type: 'button', class: 'ae-hub', 'data-action': action }, h('span', { class: 'n' }, mark, label), h('small', null, what), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
       if (action && ctx.input?.padBindings?.[action]) ui.gamepad?.injectSlot?.(b, action);
       b.onclick = () => { ui.sfx('click'); ui.openWindow(id); };

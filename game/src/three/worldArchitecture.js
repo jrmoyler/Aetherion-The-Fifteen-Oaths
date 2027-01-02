@@ -194,6 +194,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
       anims.push({city:S.city,spin,update});
     }
   };
+  group.material = material; group.metas = metas;   // homes are built of the same stone (homes/index.js)
   group.sanctuaries=[];
   const lightSources=[],lightWindows=[];
   // Build gameplay data for the entire continent before spawning. Dry *emitters*

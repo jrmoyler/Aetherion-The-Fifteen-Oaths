@@ -7,6 +7,7 @@ import { TICK_HZ } from '../../shared/protocol.js';
 import { RIFT } from '../../shared/sim/rifts.js';
 import { dealDamage } from '../../shared/sim/combat.js';
 import { startEvent, activeEvents } from '../../shared/sim/events.js';
+import { finish } from '../../shared/sim/regional.js';
 import * as records from '../../shared/sim/records.js';
 import { ACHIEVEMENTS, DIFFICULTY, REACTION_NAMES, WEAPON_FAMILIES, difficultyMul, restore, empty, familyOf } from '../../shared/sim/records.js';
 import { validate } from '../lib/validate.js';
@@ -302,7 +303,8 @@ test('world events say where they are, for the map and for late joiners', () => 
   assert.deepEqual([listed[2].x, listed[2].z], [Math.round(c[0]), Math.round(c[1])]);
   const late = w.sim.addPlayer('late', { oath: 'oath-09', cls: 'sorcerer', name: 'Late' });
   assert.equal(late.world.events.length, 3);
-  for (const id of surge.mobs) { const m = w.S.ents.get(id); if (m?.alive) w.S.kill(m, p); }
+  for (let i = 0; i < 2; i++) { surge.until = w.S.t; w.run(1); } // the warning and the muster
+  for (const j of surge.jobs) if (!j.opt || j.opt[2]) finish(w.S, surge, j, p);
   w.run(2);
   assert.ok(w.of('world').some((e) => e.state === 'end' && e.id === surge.id && e.success));
 });
