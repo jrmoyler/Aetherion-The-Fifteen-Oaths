@@ -20,7 +20,7 @@ The round before this one: [JUICE_AND_LIGHT.md](JUICE_AND_LIGHT.md).
 |---|---|---|
 | Hit-stop | 160 ms of everything on a boss kill | Only the two bodies, never over 120 ms, sparks fly on; the struck one shivers along the blow (`juice-react.js`) |
 | Hit flash | Materials swapped for each hit | One uniform a body (`hit-flash.js`), warm white, cyan where a shield or armour took it, none on burns |
-| Slash arc | A straight ribbon | The blade's measured path as one fitted crescent, reaching 18 % past the steel, torn from the tail (`fx-trail.js`) |
+| Slash arc | A straight ribbon | The blade's measured path as one fitted crescent, 160 degrees for a slash and 18 % past the steel, torn from the tail; knives and fists stay narrow (`fx-trail.js`) |
 
 ## Grass, trees, air
 
@@ -61,3 +61,4 @@ Every move was drawn on dark, pale and green ground and scored from its pixels (
 
 ![The board, the road ahead, a market given to a town, the next line on a phone](sixteen-more/systems.jpg)
 ![A trail in the grass, the meadow, and trees against a low sun](sixteen-more/grass-and-trees.jpg)
+![Slashes of frost, void and earth, and the flash on the struck body](sixteen-more/slashes.jpg)
