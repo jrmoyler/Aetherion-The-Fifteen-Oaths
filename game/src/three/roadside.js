@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OATH_BY_ID, ROUTES, regionAt } from '@shared/oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt } from '@shared/terrain.js';
-import { cultivated, openField } from '@shared/estates.js';
+import { cleared as cultivated } from '@shared/home-ground.js';
+import { openField } from '@shared/estates.js';
 import { grained } from './stuff.js';
 import { weathered } from './weathering.js';
 

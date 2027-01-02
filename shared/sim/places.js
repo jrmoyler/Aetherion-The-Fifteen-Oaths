@@ -2,6 +2,7 @@
 // a traveller. Coming near one finds it, once. Everyone rests there free, in any standing and under any Oath: no road, bed or way home
 // is ever closed. A village gives a small thing the first time; a watch house walks you down to the capital; a town has its wall.
 // State p.places = {seen: Set(ground key), found: Set(key), fed: Set(key), read: Set(history id), v}.
+import { homeGround } from '../home-ground.js';
 import { PLACES, PLACE_BY_KEY, HISTORY, KINDS, CAPITAL_NAMES, GROUNDS, GROUND_BY_KEY, historyOf, wallText } from '../places.js';
 import { OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { SAFE_RADIUS } from './world.js';
@@ -25,7 +26,7 @@ function ground(S, n, x0, z0, clear) {
     const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
     if (y == null || S.regionOf(x, z) !== oath || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || lavaAt(x, z) > .1) continue;
     const at = { x, z };
-    if (clear.some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17) continue;
+    if (clear.some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17 || homeGround(x, z, 20)) continue;
     if (!RING.every(([s, c], k) => { const q = k % 2 ? GROUND : GROUND * .6, h = landOk(x + s * q, z + c * q); return h != null && Math.abs(h - y) < slope && lavaAt(x + s * q, z + c * q) < .1; })) continue;
     return { x, z, y };
   }

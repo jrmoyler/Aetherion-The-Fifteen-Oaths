@@ -281,6 +281,7 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  import('./three/caravans.js').then((m) => { if (!stopped) ctx.caravans = m.initCaravans(ctx); }).catch((error) => console.warn('[caravans] unavailable', error));
   import('./three/beasts/index.js').then((m) => { if (!stopped) m.initBeasts(ctx); }).catch((error) => console.warn('[beasts] unavailable', error));
   // the war grounds
   import('./three/warGround.js').then((m) => { if (!stopped) ctx.warGround = m.initWarGround(ctx); }).catch((error) => console.warn('[war ground] unavailable', error));
@@ -329,7 +330,7 @@ async function startClient() {
     trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); // wildlife
+    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); ctx.caravans?.dispose(); // wildlife
     ctx.dungeons?.dispose(); ctx.places?.dispose();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.warGround?.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();

@@ -22,6 +22,7 @@
 //   price(S, p, npc)           multiplier on this NPC's asking price
 //   service(S, p, npc)         string refusal when this NPC will not serve the player, else null
 //   interact(S, p, id)         {t:'interact'} on anything that is not a shrine or NPC; true when handled
+//   answer(S, p, id, option)  a choice at something that is no NPC, such as a cart; true when handled
 //   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
 import * as districts from './districts.js';
@@ -73,6 +74,13 @@ SYSTEMS.push(rescue); // after records: a helped win is still marked when the re
 import * as gifts from './gifts.js'; // economy: what heroes give the towns
 import * as daily from './daily.js'; // daily loop: the day's board
 SYSTEMS.push(gifts, daily);
+import * as home from './home.js'; // homes that are kept, and the thirty trades
+SYSTEMS.push(home);
+
+import * as regional from './regional.js'; // the fifteen regional events: yards, jobs, crews, marks
+SYSTEMS.push(regional);
+import * as trade from './trade.js'; // goods on the roads: carts, stock, prices
+SYSTEMS.push(trade);
 
 import * as services from './services.js'; // Tarin Esh and Dessa Rowan in person, and the four desks their company keeps
 SYSTEMS.push(services);

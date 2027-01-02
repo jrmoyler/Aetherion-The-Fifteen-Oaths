@@ -153,6 +153,7 @@
 .ae-ow-strike { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule-faint); display: grid; gap: 12px; justify-items: start; }
 .ae-ow__pane.is-blank { display: grid; align-content: safe center; justify-items: center; gap: 16px; }
 .ae-ow-steps { counter-reset: s; display: grid; gap: 12px; max-width: 46ch; color: var(--text-2); }
+.ae-ow-steps + .ae-ow-acts { margin-top: 16px; }
 .ae-ow-steps li { counter-increment: s; padding-left: 28px; position: relative; }
 .ae-ow-steps li::before { content: counter(s); position: absolute; left: 0; color: var(--gold); font: 500 18px/1.2 var(--serif); }
 
@@ -288,6 +289,42 @@
 @media (max-width: 1100px) { .ae-path-top { grid-template-columns: minmax(0, 1fr); } .ae-path-wheel { max-width: 370px; } }
 @media (max-width: 700px) { .ae-path-techs { grid-template-columns: minmax(0, 1fr); } }
 
+/* home and trades */
+.ae-home-chip { flex: none; width: 10px; height: 40px; background: linear-gradient(var(--rc), color-mix(in srgb, var(--rc) 55%, #10151d)); box-shadow: 0 0 0 1px var(--rule-faint); }
+.ae-home-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ae-home-choices.is-tall { grid-template-columns: minmax(0, 1fr); }
+.ae-home-choice { min-height: 44px; padding: 10px 14px; display: grid; gap: 2px; align-content: center; text-align: left; border: 1px solid var(--rule); border-radius: 2px; background: rgba(20, 29, 42, .9); color: var(--text); cursor: pointer; }
+#ui .ae-home-choice strong { font: 600 14px/1.35 var(--sans); }
+#ui .ae-home-choice.is-answer strong { font-weight: 500; }
+.ae-home-choice:hover:not(:disabled) { border-color: var(--gold); }
+.ae-home-choice[aria-pressed="true"] { border-color: #e6cd8e; box-shadow: inset 3px 0 0 #c9a866; }
+.ae-home-choice:disabled { opacity: .5; cursor: default; }
+#ui .ae-home-choice:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ae-home-tick { display: flex; gap: 12px; align-items: center; min-height: 44px; color: var(--text-2); cursor: pointer; }
+.ae-home-tick input { flex: none; width: 20px; height: 20px; accent-color: #c9a866; }
+.ae-home-piece { flex-wrap: wrap; }
+.ae-home-piece .tx { flex: 1 1 260px; }
+.ae-home-piece .tx strong b { color: #ecd195; }
+.ae-home-piece.is-locked .tx strong { color: var(--text-2); }
+.ae-wright + .ae-wright { margin-top: 12px; }
+.ae-wright-steps { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px !important; counter-reset: t; color: var(--text-2); }
+.ae-wright-steps li { counter-increment: t; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+.ae-wright-steps li::before { content: counter(t) '. '; }
+.ae-wright-steps .is-now { color: var(--text); border-bottom-color: var(--gold); }
+.ae-wright-steps .is-done { color: #a9c48f; }
+.ae-ow p.ae-wright-sign { margin-bottom: 8px; font: 500 20px/1.35 var(--serif); color: var(--text); }
+.ae-ow p.ae-wright-said { margin: 8px 0 12px; padding-left: 12px; border-left: 2px solid #c9a866; color: var(--text); }
+.ae-wright-gauge { margin-bottom: 12px; }
+.ae-ow__pane.is-main > p + .ae-home-choices { margin-top: 12px; }
+.ae-wright-leave { margin-top: 20px; }
+.ae-home-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(176px + var(--sab)); width: max-content; max-width: min(720px, calc(100vw - 32px)); padding: 10px 14px; display: grid; gap: 8px; pointer-events: auto; z-index: 6; }
+.ae-home-bar[hidden] { display: none; }
+#ui .ae-home-bar p { margin: 0; text-align: center; font: 500 14px/1.35 var(--sans); color: var(--text); }
+#ui .ae-home-bar p.is-bad { color: #f0b1a6; }
+.ae-home-bar .ae-ow-acts { justify-content: center; }
+#ui.is-touch .ae-home-bar { bottom: auto; top: calc(56px + var(--sat)); }
+@media (max-width: 900px) { .ae-ow__tab { padding: 0 9px; } #ui .ae-ow .ae-titlebar { gap: 10px; } }
+@media (orientation: landscape) and (max-height: 520px) { .ae-home-bar { padding: 6px 10px; max-width: 460px; } .ae-home-bar .ae-ow-btn { min-width: 56px; padding: 6px 10px; } }
 /* ---- beasts: what answers the call, and the notes */
 .ae-beast-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0 24px; }
 .ae-beast-ride { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 0; border-top: 1px solid var(--rule-faint); }

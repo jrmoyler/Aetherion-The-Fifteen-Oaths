@@ -169,6 +169,12 @@ export function createWorldMap(ui) {
       for (const r of ROUTE_SEGMENTS) { const a = toScreen(r.a[0], r.a[1]); const b = toScreen(r.b[0], r.b[1]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
       g.stroke();
     }
+    // a broken road and the signed way round it (three/caravans.js)
+    for (const r of ctx.caravans?.breaks() ?? []) {
+      const [a, b, v] = [r.a, r.b, r.via].map((c) => toScreen(c[0], c[1]));
+      g.lineWidth = rw; g.strokeStyle = '#c8452e'; g.setLineDash([rw * 2, rw * 2]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+      g.lineWidth = Math.max(1.5, rw * .6); g.strokeStyle = '#8fd0a0'; g.setLineDash([rw * 3, rw * 1.5]); g.beginPath(); g.moveTo(...a); g.lineTo(...v); g.lineTo(...b); g.stroke();
+    }
     g.setLineDash([]);
     // sanctuaries, labels, shrines
     hits.length = 0;
@@ -215,6 +221,13 @@ export function createWorldMap(ui) {
       g.strokeStyle = c.wake ? '#ffd58a' : c.mine ? '#e2b46b' : '#c4c8cc'; g.lineWidth = 1.8; g.stroke();
       g.beginPath(); g.moveTo(-3, 7); g.lineTo(0, 1); g.lineTo(3, 7); g.closePath(); g.fillStyle = c.parts?.includes('fire') ? '#ff9d4a' : '#e2b46b'; g.fill(); g.restore();
       hits.push({ kind: 'camp', c, x, y, r: 10 });
+    }
+    // your homes: a gable with its door; a brighter rim on the one you wake in
+    for (const [oath, c] of Object.entries(gs.you?.home?.homes ?? {})) {
+      if (c.x == null) continue; const [x, y] = toScreen(c.x, c.z);
+      g.save(); g.translate(x, y); g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, -1); g.lineTo(0, -9); g.lineTo(9, -1); g.lineTo(7, -1); g.lineTo(7, 8); g.lineTo(-7, 8); g.lineTo(-7, -1); g.closePath();
+      g.fillStyle = '#2b2117'; g.strokeStyle = '#1a1408'; g.lineWidth = 4; g.stroke(); g.fill(); g.strokeStyle = gs.you.home.wake === oath ? '#ffd58a' : '#e2b46b'; g.lineWidth = 1.8; g.stroke(); g.fillStyle = '#ff9d4a'; g.fillRect(-2, 2, 4, 6); g.restore();
+      hits.push({ kind: 'home', c: { ...c, wake: gs.you.home.wake === oath }, x, y, r: 10 });
     }
     // dungeons, towns, villages and watch houses: an outline until one has been there
     if (cam.s >= .15) for (const m of ui.dungeons?.marks() ?? []) {
@@ -408,6 +421,7 @@ export function createWorldMap(ui) {
       return;
     }
     if (hit.kind === 'event') { tip.innerHTML = `${esc(hit.m.title)}<small>${esc(hit.m.sub)}${hit.m.distance != null ? ` · ${Math.round(hit.m.distance)} m from you` : ''}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
+    if (hit.kind === 'home') { tip.innerHTML = `Your home<small>${hit.c.wake ? 'You wake here' : 'The fire is laid'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     if (hit.kind === 'place') { tip.innerHTML = `${esc(hit.m.name)}<small>${esc(hit.m.sub)}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
@@ -427,7 +441,7 @@ export function createWorldMap(ui) {
       return;
     }
     if (hit.kind === 'place') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
-    if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
+    if (hit.kind === 'camp' || hit.kind === 'home') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     if (hit.kind === 'event') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.5 / cam.s)); return; }
     const o = hit.s.oath;
     if (hit.kind === 'shrine' && hit.known) travel(o);

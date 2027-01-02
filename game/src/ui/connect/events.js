@@ -28,7 +28,7 @@ export function createEvents(ui) {
     cta.style.setProperty('--ev', m.color);
     title.textContent = m.title;
     const near = m.distance < 12;
-    line.textContent = `${m.sub} · ${near ? 'you are here' : `${Math.round(m.distance)} m ${compass(m.bearing)}`}${m.left != null ? ` · ${clock(m.left)} left` : ''}`;
+    line.textContent = `${(line.closest('.is-touch') && m.brief) || m.sub} · ${near ? 'you are here' : `${Math.round(m.distance)} m ${compass(m.bearing)}`}${m.left != null ? ` · ${m.phase === 'forecast' ? `starts in ${clock(m.left)}` : `${clock(m.left)} left`}` : ''}`;
     cta.setAttribute('aria-label', `${m.title}. ${line.textContent}. Show on the world map.`);
     let heading = 0; try { heading = gs.heading(); } catch { /* ignore */ }
     arrow.style.transform = `rotate(${(-(m.bearing - heading) * 180 / Math.PI - 90).toFixed(0)}deg)`;
