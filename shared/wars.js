@@ -13,7 +13,7 @@ export const STAKES = Object.freeze({
 });
 export const WARS = Object.freeze({
   registerMs: 45000, musterMs: 15000, rebuildMs: 30000, restMs: 15000,
-  waveMs: 12000, lateWave: 1.65, shieldMs: 5000, rallyR: 13, campR: 30, campers: 2,
+  waveMs: 12000, lateWave: 1.6, shieldMs: 5000, rallyR: 13, campR: 30, campers: 2,
   seatMs: 60000, emptyMs: 45000, farOut: 120,
   leaseMs: 48 * 3600e3, discount: .95, pledgeMax: 6, perPledge: 3, // three pledged pieces make one load
   level: 9, fullPay: 3, latePay: .3, minDeed: 12,

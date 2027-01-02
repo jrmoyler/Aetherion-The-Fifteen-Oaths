@@ -693,13 +693,14 @@ function orders(S, m, b) {
     if (i >= 3) { const e = part(i === 4 ? 'wall' : 'gate'), ry = e.ry; return { at: { x: e.x + Math.sin(ry) * 6, z: e.z + Math.cos(ry) * 6 }, guard: 18 }; }
     return { at: { x: m.g.x + (i ? -6 : 6), z: m.g.z + m.g.heart.z + 10 }, guard: 14 };
   }
+  // Every side has one adventurer who carries, heroes or none: a hero who would sooner fight does not cost their side the loads.
   if (b.warLoad) { const mine = m.nodes.filter((n) => n.side === side).sort((a, c) => dist(b, m.g.x + a.x, m.g.z + a.z) - dist(b, m.g.x + c.x, m.g.z + c.z))[0]; if (mine) return { e: part(mine.id), use: true, calm: true }; }
-  else if (m.depots && i === 0 && m.nodes.some((n) => n.side === side)) { const k = m.g.depotOf.indexOf(side); if (m.depots[k] > 0) return { e: part(`depot${k}`), use: true, calm: true }; }
+  else if (m.depots && b.id === m.bots.find((id) => S.players.get(id)?.match.side === side) && m.nodes.some((n) => n.side === side)) { const k = m.g.depotOf.indexOf(side); if (m.depots[k] > 0) return { e: part(`depot${k}`), use: true, calm: true }; }
   // The post most worth walking to: not ours, near, and not already crowded with our own.
   let best = null, bw = -Infinity;
   for (const [k, n] of m.nodes.entries()) {
     let friends = 0; for (const id of m.bots) { const q = S.players.get(id); if (q && q !== b && q.match.side === side && q.warGoal === n.id) friends++; }
-    const w = (n.side === side ? -1 : 2.2) + (n.own === side ? 1.2 : 0) - dist(b, m.g.x + n.x, m.g.z + n.z) / 26 - friends * 1.1 + ((i * 7 + k * 3) % 5) * .15;
+    const w = (n.side === side ? -1 : 2.2) + (n.own === side ? 1.2 : 0) - dist(b, m.g.x + n.x, m.g.z + n.z) / 26 - friends * 1.1 + ((i * 7 + (n.own == null ? k : 1 + (n.own - side + 3) % 3) * 3) % 5) * .15; // tastes differ by place in the line, and alike on every side
     if (w > bw) { bw = w; best = n; }
   }
   b.warGoal = best.id;

@@ -39,6 +39,18 @@ Nothing here claims a device, art or many-player check: matches were run with on
 | `contract-quest-branch` | PART | `shared/sim/saga.js` `decide`, `shared/saga/acts.js`, `server/test/saga.test.js`, `server/test/shared-story.test.js` | Choices are each hero's own, companions never decide for one another, and the last one can be taken back before it is settled. Other choices show a hint, not a full preview, and keep no receipt. |
 | `contract-event-replication` | IN | `shared/sim/index.js` snapshots and events | Positions and states go by distance; match events to those near or in it. |
 
+## How even the matches are
+
+Played headless to the end by adventurers, one of them in the hero's place, on the numbers in the code now. Each row is every match that was played for it, from every side.
+
+| ground | matches | won by | length in the middle |
+| --- | --- | --- | --- |
+| Hourglass Keep | 120 | Besiegers 64, Wardens 56 | 338 s |
+| The Reed Crossings | 60 | West road 33, East road 27; the side with the hero on it 31 | 168 s |
+| The Three Cairns | 135 | North fire 50, East fire 38, West fire 46, nobody 1 | 148 s |
+
+What was set for it: while the courtyard is fought over the wardens rise every 19.2 seconds and not every 12 (`WARS.lateWave`; at 18 they won 50 of 78, at 19.8 they lost 71 of 120). Every side at the crossings has one adventurer who carries loads, whether or not a hero is on it. Adventurers at the cairns choose alike from every corner. `server/test/wars.test.js` holds the numbers, the rising times, the carrier and the distances from each camp. How a hero at the keys fares against them has not been measured.
+
 ## Where the game differs, and what is not built
 
 | subject | state | reason |
@@ -46,5 +58,6 @@ Nothing here claims a device, art or many-player check: matches were run with on
 | Open war zones flag whoever walks in | BUILT NOW | `updatePvpZone` in `shared/sim/social.js`: walking in tells the traveller what the place is and offers a banner. Two heroes fight only if both raised one, or are in a duel, arena or match. It comes down after fifteen seconds out of combat. What the ground pays is unchanged. |
 | Team size | DIFFERS | Canon's fixture is 16 a side. A world holds one to eight people, so six, five and four. |
 | What a lease improves | BUILT NOW | The holder names one of three works that serve everybody: cheaper stalls in two towns, one more piece when gathering near by, or no ambush on the roads near by. Wood, road and resource services as separate buildings are not made. |
+| What is on screen in a match | BUILT NOW | `game/src/ui/wars.css` `has-war`, `game/src/ui/connect/events.js`: from sign-up until the match card goes, the task, story, rift, event and guide cards stand aside, and news of an event is not called out. They return with what they then have to say. |
 | A season, a record and looking on | BUILT NOW | `shared/sim/wars.js`: seasons of 28 days with who held what, the last results, a standing for each hero that gives nothing, and a lookout from which a match can be watched. There are no season rewards, on purpose. |
 | Matching by standing | MISSING | The standing is shown and never used to choose who fights whom: a world has too few people for it. |
