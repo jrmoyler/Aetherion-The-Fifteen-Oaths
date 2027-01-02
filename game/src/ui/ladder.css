@@ -41,7 +41,7 @@
 #ui .ld-card .ae-ow-btn { margin-top: 12px; pointer-events: auto; }
 #ui .ld-card small { display: block; margin-top: 8px; font: 500 13px/1.3 var(--sans); color: #d9cda9; text-shadow: 0 1px 4px #000; }
 /* Menu */
-.ae-sitting { margin: 0 0 10px; font: 400 14px/1.4 var(--sans); color: #d9cda9; }
+.ae-sitting { margin: 0 24px 10px; font: 400 14px/1.4 var(--sans); color: #d9cda9; }
 @media (max-height: 460px) {
   #ui .ld { height: calc(100dvh - 12px - var(--sat) - var(--sab)); }
   .ld-body { grid-template-columns: 200px 1fr; }
