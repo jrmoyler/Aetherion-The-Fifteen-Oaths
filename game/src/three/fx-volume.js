@@ -101,7 +101,7 @@ const FRAGMENT = /* glsl */`
     vec3 light = vec3(0.), sun = normalize(uSun / scale * vAt.w);
     float cosine = dot(rd, uSun), ahead = .8 + .9 * pow(max(0., cosine), 6.);   // brighter round the edge against the sun
     for (int i = 0; i < STEPS; i++) {
-      vec3 p = ro + dir * (t0 + (float(i) + jitter) * dt); float d = body(p); if (d <= .002) continue;
+      vec3 p = ro + dir * (t0 + (float(i) + jitter) * dt); float d = body(p) * (STEPS > 3 ? smoothstep(0., .3, p.y - ground) : smoothstep(-.1, .5, p.y - ground)); if (d <= .002) continue;   // it thins as it touches down
       #ifdef PART
       vec3 w = p * scale + vAt.xyz;   // it goes round people, not through them
       for (int k = 0; k < 3; k++) { vec4 o = uBody[k]; if (o.w <= 0.) continue; vec2 f = w.xz - o.xz; float y = clamp(w.y - o.y, 0., o.w); d *= smoothstep(.1, .85, length(vec3(f, w.y - o.y - y))); }
