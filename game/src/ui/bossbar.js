@@ -37,11 +37,11 @@ export function mount(ui) {
   const castDanger = el('bossbar__badge bossbar__warning', 'span');
   track.append(lag, fill); row.append(pips, hp, side); cast.append(castFill, castName, castDanger); poise.append(poiseFill); root.append(name, title, track, poise, row, cast); host.append(root);
   const now = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
-  const S = { id: null, kind: null, phase: 0, phases: 3, cast: null, enrageAt: 0, enraged: false, scanAt: 0, marks: '', title: '', seen: new Map() };
+  const S = { id: null, kind: null, phase: 0, phases: 3, cast: null, enrageAt: 0, enraged: false, scanAt: 0, marks: '', title: '', seen: new Map(), over: new Set() };
 
   function pick() {
     let found = null, bd = 70;
-    ctx.actors?.forEach?.((a) => { const k = bossKind(a); if (!k || a.alive === false || !(a.hp > 0)) return; const engaged = a.hp < a.mhp || S.seen.has(a.id); const d = a.dist ?? 0; if (d < (engaged ? 70 : 38) && d < bd) { bd = d; found = a; } });
+    ctx.actors?.forEach?.((a) => { const k = bossKind(a); if (!k || S.over.has(a.id) || a.alive === false || !(a.hp > 0)) return; const engaged = a.hp < a.mhp || S.seen.has(a.id); const d = a.dist ?? 0; if (d < (engaged ? 70 : 38) && d < bd) { bd = d; found = a; } });
     return found;
   }
   /** While the bar is up the screen belongs to the fight: notify.js, duel.js and openworld/ hold what is not about it. */
@@ -104,7 +104,8 @@ export function mount(ui) {
       if (e.op === 'enrage') meta.enraged = true;
       if (e.op === 'break') meta.staggered = now() + (e.sec ?? 3);
       if (e.op === 'shield') meta.warded = !!e.on;
-      if (e.op === 'reset') { S.seen.delete(id); if (id === S.id) { cast.classList.remove('is-on'); S.id = null; S.scanAt = 0; } return; }
+      if (e.op === 'reset') { S.seen.delete(id); if (e.over) S.over.add(id); // it has yielded and only stands there now
+        if (id === S.id) { cast.classList.remove('is-on'); S.id = null; S.scanAt = 0; } return; }
       if (e.op === 'break' && id === S.id) { S.cast = null; cast.classList.remove('is-on'); }
       const inSec = e.enrageIn ?? e.enrage; if (Number.isFinite(inSec) && inSec > 0) meta.enrageAt = now() + inSec;
       if (e.op === 'down') S.seen.delete(id); else S.seen.set(id, meta);

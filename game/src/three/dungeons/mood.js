@@ -6,7 +6,7 @@ export const KEY_OFFSET = new THREE.Vector3(26, 120, 44);
 export function indoors(D, { scene, sun, hemi, renderer }) {
   // Stone and wood keep their own colours: the light is near white, a little cool from above and warm from below, and the hue of a
   // hall is left to its lamps, its tile and its cloth.
-  hemi.color.set(D.hemi[0]).lerp(PLAIN, .8); hemi.groundColor.set('#6a6158'); hemi.intensity = 1.05;
+  hemi.color.set(D.hemi[0]).lerp(PLAIN, .8); hemi.groundColor.set('#6a6158'); hemi.intensity = 1.3;
   sun.color.set(D.key[0]).lerp(PLAIN, .8); sun.intensity = 1.6;
   scene.environmentIntensity = .32;
   _c.set(D.fog).lerp(DUSK, .5); scene.fog?.color.copy(_c); if (scene.fog) scene.fog.density = .011;

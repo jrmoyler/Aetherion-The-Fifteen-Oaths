@@ -229,7 +229,7 @@ function yieldUp(S, h) {
   m.inert = true; m.invuln = true; m.team = 0; m.state = 'idle'; m.anim = 'idle'; m.tgt = null; m.threat.clear(); m.hp = Math.max(1, m.hp); m.knock = null; m.dash = null; m.casting = null;
   for (const p of S.players.values()) if (p.tgt === m.id) p.tgt = null;
   h.yielded = true; h.calmAt = S.t + 14000; h.marks = []; h.pools = [];
-  S.ev({ type: 'boss', op: 'reset', id: m.id, name: m.name }, m.x, m.z);
+  S.ev({ type: 'boss', op: 'reset', id: m.id, name: m.name, over: true }, m.x, m.z);
   say(S, h, { op: 'yield', name: D.boss, text: D.yields });
   for (const p of members(S, h)) reward(S, h, p);
   advance(S, h);
