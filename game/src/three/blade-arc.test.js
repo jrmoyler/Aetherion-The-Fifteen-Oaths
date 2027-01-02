@@ -15,7 +15,7 @@ globalThis.self ??= globalThis; globalThis.createImageBitmap ??= async () => ({ 
 globalThis.Request = class extends BareRequest { constructor(u, o) { super(typeof u === 'string' && u.startsWith('/') ? 'http://local' + u : u, o); } };
 globalThis.fetch = async (r, o) => { const u = typeof r === 'string' ? r : r.url; return u.startsWith('http://local/') ? new Response(await readFile(new URL(u.slice(13), pub))) : bareFetch(r, o); };
 const { BodyFactory, loadModel } = await import('./models.js'), { installAnimGraph } = await import('./anim-graph.js'), { carryArsenal } = await import('./arsenal.js');
-const { CUT, bladeArc } = await import('./fx-weapon.js'), { contactTime, strikeLead } = await import('./combat-clips.js'), { ribbonRows } = await import('./fx-trail.js');
+const { CUT, bladeArc, fitCut } = await import('./fx-weapon.js'), { contactTime, strikeLead } = await import('./combat-clips.js'), { ribbonRows } = await import('./fx-trail.js');
 
 const STEEL = {
   swords: 'swords/saber', great: 'swords/greatsword', short_blades: 'short_blades/dagger', paired: 'short_blades/twin-shortblade', polearms: 'polearms/spear', heavy_impact: 'heavy_impact/war-axe',
@@ -61,4 +61,12 @@ test('every melee class leaves one smooth cut on every step of every chain', asy
     }
     t.diagnostic(`${identity} ${id}: ${line.join(', ')}`);
   }
+});
+
+test('a cut seen along its own plane rolls open about the blade, and a cut already open is left as it was swung', () => {
+  const tips = [], hilts = [], times = []; for (let i = 0; i < 9; i++) { const a = -1.2 + i * .15; tips.push(0, Math.sin(-a) * 1.3, Math.cos(a) * 1.3); hilts.push(0, Math.sin(-a) * .5, Math.cos(a) * .5); times.push((i - 8) * DT); }
+  const from = (view) => fitCut(tips, hilts, times, 9, { view }), plain = from(null);
+  assert.ok(Math.abs(plain.n.x) > .999, 'a cut straight down');
+  for (const eye of [new Vector3(0, 2, -4), new Vector3(.5, 3, -3)]) { const f = from(eye); assert.ok(Math.abs(eye.clone().normalize().dot(f.n)) > .55, 'it opens'); assert.ok(f.x.angleTo(plain.x) < CUT.lean + 1e-6, 'and stays by the blade'); assert.ok(f.y.dot(plain.y) > .3, 'and its way'); }
+  assert.ok(from(new Vector3(4, 1, 0)).n.distanceTo(plain.n) < 1e-6);
 });

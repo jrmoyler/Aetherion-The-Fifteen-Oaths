@@ -34,7 +34,7 @@ test('a hit swaps no material, builds no program and lights nobody else', () => 
 });
 
 test('the body keeps its shading under the flash: what was lit stays brighter than what was not', () => {
-  const { material } = dressed('mob'); assert.match(compiled(material).fragmentShader, /uHitFlash\.rgb \* \(\.4 \+ \.7 \* hitLit/); assert.ok(PEAK <= .85);
+  const { material } = dressed('mob'); assert.match(compiled(material).fragmentShader, /uHitFlash\.rgb \* \(\.1 \+ \.95 \* hitLit/); assert.ok(PEAK <= .85);
 });
 
 test('a bare clone is bound anew, and added light is left alone', () => {

@@ -126,9 +126,10 @@ export const slashEdge = (c) => SLASH_EDGE[c.key] ? hdr(SLASH_EDGE[c.key], 1.1) 
 /**
  * lead: seconds before contact in which the stroke is looked for. sweep: seconds the edge takes past contact. life: seconds
  * it burns away in. over: reach past the true tip. arc: a slash (rad). jab: the widest a dagger, a fist or a palm may draw,
- * which is otherwise what it truly swept. line: share of the tip's path that runs straight out, past which it is a thrust.
+ * which is otherwise what it truly swept. open: how squarely a slash must face the eye (1: full on), and roll: how far (rad) it
+ * may be turned about the blade to do so; lean: and how far off it, when the blade points straight away from the eye. line: share of the tip's path that runs straight out, past which it is a thrust.
  */
-export const CUT = Object.freeze({ lead: .18, sweep: .06, life: .2, over: 1.18, arc: 2.8, jab: 1.5, least: .7, line: .5 });
+export const CUT = Object.freeze({ lead: .18, sweep: .06, life: .2, over: 1.18, arc: 2.8, jab: 1.5, least: .7, line: .5, open: .6, roll: 1, lean: .42 });
 const KNIVES = new Set(['short_blades', 'martial', 'integrated']), STEEL = new Set(['swords', 'short_blades', 'heavy_impact', 'polearms', 'flexible', 'shields', 'martial', 'integrated', 'manifested']), SAMPLES = 32;
 const _hilt = new Vector3(), _point = new Vector3(), _n = new Vector3(), _x = new Vector3(), _y = new Vector3(), _v = new Vector3(), _w = new Vector3();
 /** Whether this blow is drawn as wide as it was swung and no wider. */
@@ -137,14 +138,14 @@ const narrow = (caster) => caster.lastMove === 'dash_strike' || caster.lastMove 
 /**
  * The one smooth cut that a handful of blade samples belong to. `tips` and `hilts` are xyz triples about the chest, `times`
  * seconds from contact (negative before it), `ry` the way the body faces, `low` how far down the ground is, `least` how far
- * arm and steel go at full stretch.
+ * arm and steel go at full stretch, `view` the way to the eye.
  *
  * Nothing here asks how fast a swing ought to be: clips differ tenfold and many spend their speed before the frame that
  * lands. The stroke is the fastest stretch nearest the blow, grown both ways while the tip keeps its heading, which leaves
  * out the wind-up and the recoil. Its swept area gives the plane, the tip at contact the heading and the radius; a curve drawn on those
  * can not hook. Returns null only when the blade never moved.
  */
-export function fitCut(tips, hilts, times, count, { ry = 0, low = 1.1, tight = false, least = 0 } = {}) {
+export function fitCut(tips, hilts, times, count, { ry = 0, low = 1.1, tight = false, least = 0, view = null } = {}) {
   const at = (a, i, out) => out.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]), step = (i, out) => at(tips, i, out).sub(at(tips, i - 1, _w));
   const same = (i) => { const a = step(i, _v).length(); _x.copy(_v); const b = step(i + 1, _v).length(); return _x.dot(_v) > .3 * a * b; };
   let best = 0, peak = 0;
@@ -161,7 +162,15 @@ export function fitCut(tips, hilts, times, count, { ry = 0, low = 1.1, tight = f
   // Some clips have drawn the steel in beside the body by the time the blow counts: a cut is never smaller than arm and blade at full stretch.
   // x runs to the tip at contact, y the way it is going, both in the plane; the plane stands off the chest by `off`.
   const off = thrust ? 0 : _point.dot(_n); _x.copy(_point).addScaledVector(_n, -off); const radius = Math.max(.35, thrust ? 0 : least, _x.length()); _x.normalize(); _y.crossVectors(_n, _x).normalize();
-  const centre = _n.clone().multiplyScalar(off), x = _x.clone(), y = _y.clone(), n = _n.clone();
+  const centre = _n.clone().multiplyScalar(off);
+  // Seen along its own plane an arc is a hook or a hair. Roll it about the line to the tip, which stays where the steel is, until it opens.
+  if (view && !thrust) {
+    _v.copy(view).normalize(); _v.addScaledVector(_x, -_v.dot(_x)); const most = _v.length();
+    if (most > .2) { const a = Math.atan2(_v.dot(_y), _v.dot(_n)), to = Math.abs(a) > Math.PI / 2 ? a - Math.sign(a) * Math.PI : a, turn = Math.sign(to) * Math.min(CUT.roll, Math.max(0, Math.abs(to) - Math.acos(Math.min(1, CUT.open / most)))); _n.applyAxisAngle(_x, -turn); _y.crossVectors(_n, _x); }
+    _v.copy(view).normalize(); const d = _v.dot(_n); _v.addScaledVector(_n, -d); const rest = Math.acos(Math.abs(d)) - Math.acos(CUT.open);
+    if (rest > 0 && _v.lengthSq() > 1e-4) { const k = Math.min(CUT.lean, rest); _n.multiplyScalar(Math.cos(k)).addScaledVector(_v.normalize(), Math.sin(k) * Math.sign(d || 1)).normalize(); _x.addScaledVector(_n, -_x.dot(_n)).normalize(); _y.crossVectors(_n, _x); }
+  }
+  const x = _x.clone(), y = _y.clone(), n = _n.clone();
   const wide = tight ? Math.min(CUT.jab, Math.max(CUT.least, swept)) : CUT.arc, fx = forward.dot(x), fy = forward.dot(y), front = Math.hypot(fx, fy), ahead = Math.max(-.9, Math.min(.9, Math.atan2(fy, fx)));
   // Centred on the blade as it lands, leaning to where the foe stands, and never with an end in the ground. The blade stays in it.
   let middle = 0, cost = Infinity;
@@ -169,7 +178,7 @@ export function fitCut(tips, hilts, times, count, { ry = 0, low = 1.1, tight = f
     const s = j * wide * .05; let under = 0; for (let k = -2; k <= 2; k++) { const a = s + k * wide / 4; under = Math.max(under, -low - centre.y - (Math.cos(a) * x.y + Math.sin(a) * y.y) * radius * CUT.over); }
     const c = s * s + front * (s - ahead) ** 2 + 6 * under; if (c < cost) { cost = c; middle = s; }
   }
-  return { centre, x, y, n, radius, reach: radius * CUT.over, width: Math.min(.3 * radius + .08, Math.max(.3, blade * .75)), from: middle - wide / 2, to: middle + wide / 2, angle: thrust ? 0 : wide, swept, thrust };
+  return { centre, x, y, n, radius, reach: radius * CUT.over, width: Math.min(.34 * radius + .08, Math.max(.36, blade * .8)), from: middle - wide / 2, to: middle + wide / 2, angle: thrust ? 0 : wide, swept, thrust };
 }
 
 /**
@@ -197,7 +206,7 @@ export function bladeArc(ctx, sys, tier, caster, c, contact) {
         if (arm >= contact - dt * .5 && count > 1) {
           let grip = Infinity; for (const side of ['R', 'L']) { const hand = handSocket(caster, side); if (hand) grip = Math.min(grip, hand.getWorldPosition(_n).distanceTo(_point)); }
           const stretch = chest * .46 + Math.max(_hilt.distanceTo(_point), grip < Infinity ? grip : 0); // from the hand: of a polearm only the head is an edge
-          fit = fitCut(tips, hilts, times, count, { ry: facingOf(caster), low: chest - .04, least: stretch, tight: narrow(caster) });
+          const eye = (ctx.camera ?? ctx.actors?.camera)?.position; fit = fitCut(tips, hilts, times, count, { ry: facingOf(caster), low: chest - .04, least: stretch, view: eye ? _w.set(eye.x - p.x, eye.y - (p.y ?? 0) - chest, eye.z - p.z).clone() : null, tight: narrow(caster) });
         }
       }
       if (!fit) { if (arm > contact + .12) this.stop(); return alive; }

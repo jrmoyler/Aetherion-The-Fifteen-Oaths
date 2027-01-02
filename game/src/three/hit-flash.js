@@ -39,7 +39,7 @@ function join(material, uniform) {
   material.onBeforeCompile = function (shader, renderer) {
     if (own) prior.call(this, shader, renderer);
     shader.uniforms.uHitFlash = uniform;
-    if (!shader.fragmentShader.includes('uniform vec4 uHitFlash;')) shader.fragmentShader = 'uniform vec4 uHitFlash;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float hitLit = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uHitFlash.rgb * (.4 + .7 * hitLit / (hitLit + .2)), uHitFlash.a); }');
+    if (!shader.fragmentShader.includes('uniform vec4 uHitFlash;')) shader.fragmentShader = 'uniform vec4 uHitFlash;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n{ float hitLit = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uHitFlash.rgb * (.1 + .95 * hitLit / (hitLit + .3)), uHitFlash.a); }');
   };
   material.onBeforeCompile.hitFlash = uniform;
   material.customProgramCacheKey = function () { const k = key.call(this); return k.endsWith('|hit') ? k : `${k}|hit`; }; material.needsUpdate = true;

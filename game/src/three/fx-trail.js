@@ -267,7 +267,7 @@ const RIBBON_FRAGMENT = /* glsl */`
     float bite = max(.07, fwidth(m)), a = smoothstep(gone, gone + bite, m);
     vec3 col = mix(uMid * .5 + uRim * .22, uMid, .3 + .7 * smoothstep(.08, .42, edge + (n - .5) * .7));
     col = mix(mix(col, uMid * .4, cut.z * .45), uCore, clamp(cut.y, 0.0, 1.0) * .25); col = mix(col, uRim, beyond);
-    float w = .03 + .11 * smoothstep(.02, .45, u), hot = smoothstep(.75 - w, .8 - w * .5, edge + (n - .5) * .06) * (1.0 - beyond) * smoothstep(gone, gone + .12, m);
+    float w = .02 + .08 * smoothstep(.02, .45, u), hot = smoothstep(.75 - w, .8 - w * .5, edge + (n - .5) * .06) * (1.0 - beyond) * smoothstep(gone, gone + .12, m);
     return vec4(mix(col, uCore * 1.1, hot), a);
   }
   void main() {
