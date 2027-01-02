@@ -9,7 +9,7 @@ import { WAR_FIELDS } from '../../shared/estates.js';
 import { OATHS, SANCTUARY } from '../../shared/oaths.js';
 import { propertyOf } from '../../shared/property.js';
 import { GIFTS, piecesOf } from '../../shared/gifts.js';
-import { choosePosts } from '../../shared/institutions.js';
+import { choosePosts } from '../../shared/post-ground.js';
 
 for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
   const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];

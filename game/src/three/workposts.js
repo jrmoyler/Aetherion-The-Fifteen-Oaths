@@ -3,7 +3,8 @@
 // Cosmetic and local, like every townsperson: the hour is the world's, so everybody sees the same shift. Owned by caravans.js.
 import * as THREE from 'three';
 import { SANCTUARY } from '../../../shared/oaths.js';
-import { INSTITUTION, choosePosts, hoursOf, round, shift, staffed, working } from '../../../shared/institutions.js';
+import { choosePosts, round } from '../../../shared/post-ground.js';
+import { INSTITUTION, hoursOf, shift, staffed, working } from '../../../shared/institutions.js';
 import { workModel } from './openworld/regional.js';
 
 export function initWorkposts(ctx) {

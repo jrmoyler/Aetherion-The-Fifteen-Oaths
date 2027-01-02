@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OATHS } from '../../../shared/oaths.js';
-import { INSTITUTIONS, choosePosts, hoursOf, round, opensIn, shift, staffed, working } from '../../../shared/institutions.js';
+import { choosePosts, round } from '../../../shared/post-ground.js';
+import { INSTITUTIONS, hoursOf, opensIn, shift, staffed, working } from '../../../shared/institutions.js';
 import { WORK_SUBS } from './openworld/regional.js';
 
 test('every town has its own institution and three posts, none of them named after a person', () => {
