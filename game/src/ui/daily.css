@@ -51,3 +51,5 @@
   #ui .dl-note h3 { font-size: 22px; } .dl-week { padding-top: 15px; } .dl-days { margin: 6px 0; } .dl-days i { width: 24px; height: 24px; } #ui .dl-under { min-height: 0; font-size: 13px; }
   #ui .dl-take { min-height: 44px; margin-top: 8px; } .dl-task { padding: 13px 12px 7px; } .dl-tasks { gap: 8px; }
 }
+/* upright, a tip's own button reaches that far: the tag waits until the tip is read */
+@media (orientation: portrait) { #ui.is-touch:has(.ae-notes > :not([hidden])) .dl-tag { display: none; } }
