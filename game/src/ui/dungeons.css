@@ -1,7 +1,7 @@
 /* The named dungeons (ui/dungeons.js): tracker and cards. Uses the HUD tokens from ui.css. */
 .dn-layer { position: fixed; inset: 0; pointer-events: none; z-index: 37; font-family: var(--sans); color: var(--text, #e9e3d4); }
 .dn-tracker { position: absolute; right: calc(var(--gut, 16px) + var(--sar, 0px)); top: calc(16px + var(--sat, 0px)); width: min(270px, 34vw); padding: 9px 12px 9px 12px;
-  background: linear-gradient(100deg, rgba(var(--slate, 15, 20, 30), .88), rgba(var(--slate-2, 22, 29, 42), .62)); border: 1px solid var(--rule-2, rgba(226, 212, 180, .4)); border-left: 3px solid var(--gold, #c9a866); border-radius: 4px; }
+  background: linear-gradient(100deg, rgba(var(--slate-rgb, 15, 20, 30), .88), rgba(var(--slate-2-rgb, 22, 29, 42), .62)); border: 1px solid var(--rule-2, rgba(226, 212, 180, .4)); border-left: 3px solid var(--gold, #c9a866); border-radius: 4px; }
 .dn-tracker[hidden], .dn-card[hidden], .dn-tracker > [hidden] { display: none; }
 .dn-title { font-family: var(--serif); font-variant: small-caps; letter-spacing: .04em; font-size: 17px; line-height: 1.15; color: var(--gold-2, #e6cd8e); }
 .dn-work { margin-top: 3px; font-size: 13.5px; line-height: 1.3; }
@@ -21,6 +21,8 @@
 .dn-item { margin-top: 5px; font-weight: 600; font-size: 14px; }
 @media (max-height: 480px) { .dn-tracker { top: calc(62px + var(--sat, 0px)); width: min(230px, 28vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .dn-card.is-in { animation: none; } }
+/* Held upright, a phone has the map and the satchel in that corner: indoors the notice stands on the left, under the tips. */
+@media (max-width: 600px) and (orientation: portrait) { .dn-tracker:not(.is-out) { right: auto; left: calc(8px + var(--sal, 0px)); top: calc(166px + var(--sat, 0px)); width: 214px; box-sizing: border-box; } }
 /* Out of doors the small map has the corner: what is being done there goes under it. */
 .dn-tracker.is-out { top: calc(212px + var(--sat, 0px)); } @media (max-height: 480px) { .dn-tracker.is-out { top: calc(134px + var(--sat, 0px)); right: calc(14px + var(--sar, 0px)); } }
 /* Under a roof there is nothing for the small map to show. */

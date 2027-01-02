@@ -1,15 +1,17 @@
 // The capitals' public rooms, the one thing of its own in every quarter, and the fifteen practice yards (words and lists: shared/town.js;
 // where the doors and things stand: shared/town-spots.js). Rooms are entered like halls (sim/dungeons.js) and shared by everyone.
-// State p.town = {seen: Set('n.q'), walked: Set(n), heard: {n: {k: side}}, day, mended: [n], parcel, drill: {n: best}, v}.
-//   {t:'town', op:'enter', n: room 16-60} | {op:'thing', n: realm, k: index} | {op:'use', k, v} in a room | {op:'yard', n}
+// State p.town = {seen: Set('n.q'), walked: Set(n), heard: {n: {k: side}}, day, mended: [n], parcel, drill: {n: best}, supper: Set(n), v}.
+//   {t:'town', op:'enter', n: room 16-75} | {op:'thing', n: realm, k: index} | {op:'use', k, v} in a room | {op:'yard', n}
 import { THINGS, TOOLS, JOBS_A_DAY, MENDS, WALKED, YARDS, YARD_R, DRILL, LATER, realmOf, kindOf, casesOf, jobOn, payFor } from '../town.js';
 import { TOWN_SPOTS } from '../town-spots.js';
+import { LENT, atTable } from '../houses.js';
 import { ROOM_LAST, DUNGEONS, fixtures, isRoom } from '../dungeons.js';
 import { OATHS, OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { dayOf, turn } from '../daily.js';
 import { makeConsumable } from './items.js';
 import { heal, clearStatuses } from './combat.js';
 import { enterRoom, exit } from './dungeons.js';
+import { cleanse, setBoon } from './wilds.js';
 import { ground, wayside } from './places.js';
 import { q2 } from './util.js';
 
@@ -39,9 +41,10 @@ export function init(S) {
 export const world = (S) => ({ yards: S.yards.map((y) => [y.n, y.x, y.y, y.z, y.ry]) });
 
 export function join(S, p, saved) {
-  const s = plain(saved?.town), t = p.town = { seen: new Set(), walked: new Set(), heard: {}, day: Number.isInteger(s.day) ? s.day : 0, mended: [], parcel: Number.isInteger(s.parcel) ? s.parcel : 0, drill: {}, v: 0 };
+  const s = plain(saved?.town), t = p.town = { seen: new Set(), walked: new Set(), heard: {}, day: Number.isInteger(s.day) ? s.day : 0, mended: [], parcel: Number.isInteger(s.parcel) ? s.parcel : 0, drill: {}, supper: new Set(), v: 0 };
   for (const k of Array.isArray(s.seen) ? s.seen : []) { const [n, i] = String(k).split('.').map(Number); if (realm(n) && Number.isInteger(i) && THINGS[n - 1][i]) t.seen.add(`${n}.${i}`); }
   for (const n of Array.isArray(s.walked) ? s.walked : []) if (realm(n)) t.walked.add(n);
+  for (const n of Array.isArray(s.supper) ? s.supper : []) if (realm(n)) t.supper.add(n);
   for (const n of Array.isArray(s.mended) ? s.mended : []) if (realm(n) && !t.mended.includes(n)) t.mended.push(n);
   for (let n = 1; n <= 15; n++) {
     const h = plain(plain(s.heard)[n]), d = plain(s.drill)[n]; if (Number.isInteger(d) && d > 0 && d <= DRILL.marks) t.drill[n] = d;
@@ -49,7 +52,7 @@ export function join(S, p, saved) {
   }
   p.tool = null; p.drill = null;
 }
-export const save = (p) => { const t = p.town; return { seen: [...t.seen], walked: [...t.walked], heard: JSON.parse(JSON.stringify(t.heard)), day: t.day, mended: [...t.mended], parcel: t.parcel, drill: { ...t.drill } }; };
+export const save = (p) => { const t = p.town; return { seen: [...t.seen], walked: [...t.walked], heard: JSON.parse(JSON.stringify(t.heard)), day: t.day, mended: [...t.mended], parcel: t.parcel, drill: { ...t.drill }, supper: [...t.supper] }; };
 export const sig = (p) => `${p.town.v}:${p.tool ?? ''}:${p.drill ? p.drill.i : ''}`;
 export const view = (p, S) => { const t = p.town, day = today(S, p); return { ...save(p), today: day, left: JOBS_A_DAY - t.mended.length, parcelLeft: t.parcel !== day, tool: p.tool, drilling: p.drill && { n: p.drill.n, i: p.drill.i, clean: p.drill.clean } }; };
 export function leave(S, p) { p.drill = null; }
@@ -77,6 +80,15 @@ function use(S, p, k, v) {
   const n = realmOf(h.n), t = p.town, say = (text, ok = true) => S.evTo(p, { type: 'town', op: 'said', n: h.n, k, text, ok });
   if (f.kind === 'street') { p.tool = null; return exit(S, p); }
   if (f.kind === 'rest') { heal(S, p, p, p.mhp); p.mp = p.mmp; clearStatuses(p); p.youDirty = true; return say('You lie down for a while. Nobody asks for the bed back.'); }
+  if (f.kind === 'table') { // whoever is in makes room; the first supper in each house is remembered
+    const first = !t.supper.has(n); heal(S, p, p, p.mhp * .5); p.mp = p.mmp; p.youDirty = true; if (first) { t.supper.add(n); S.giveXp(p, Math.round(Math.min(160, xpForLevel(p.lvl) * .008))); touch(p); S.persist(p); }
+    return say(`Somebody moves up, and there is a plate. ${atTable(n, today(S, p))}`);
+  }
+  if (f.kind === 'bed') {
+    if (p.casting) return; if (S.t < p.home.restAt) return say('You have only just risen.', false); p.home.restAt = S.t + 30000;
+    const until = Math.max(p.boons?.rested?.until ?? 0, S.t + LENT * 60000); cleanse(S, p); clearStatuses(p); setBoon(p, 'rested', { hp: .05, mp: .08, until }); heal(S, p, p, p.mhp); p.hp = p.mhp; p.mp = p.mmp; p.youDirty = true;
+    return say('You sleep, with other people moving about on the other side of a wall. The road will feel shorter for a while.');
+  }
   if (f.kind === 'lectern') {
     const c = casesOf(n).find((x) => x.k === k), side = ['0', '1', '2'].indexOf(v); if (!c || side < 0) return;
     const first = t.heard[n]?.[k] === undefined; (t.heard[n] ??= {})[k] = side; if (first) S.giveXp(p, Math.round(Math.min(200, xpForLevel(p.lvl) * .01))); touch(p); S.persist(p);

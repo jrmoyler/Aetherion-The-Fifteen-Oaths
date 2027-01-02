@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene, Vector3 } from 'three';
+import { Matrix4, Scene, Vector3 } from 'three';
 import { Bus } from '../core/bus.js';
 import { initOathlight } from './oathlight.js';
 
@@ -44,4 +44,11 @@ test('combat suppresses drift, only nearby kills return, reduced motion cancels 
   tick(.1);
   assert.equal(facets.visible, false);
   dispose();
+});
+
+test('no wind under a roof, and nothing drifts up against the lens', () => {
+  const { tick, facets, actors, bus, dispose } = fixture(); tick(3.1); tick(.1); assert.equal(facets.visible, true);
+  actors.player.position.set(3200, 300, 0); tick(.1); assert.equal(facets.visible, false); bus.emit('juice:kill', { x: 3202, y: 300, z: 0 }); tick(.1); assert.equal(facets.visible, true, 'a thread still comes home indoors'); dispose();
+  const scene = new Scene(), b = new Bus(), eye = new Vector3(0, 1.4, 4); let run; initOathlight({ scene, actors: { player: { position: new Vector3(), alive: true }, orbit: {} }, bus: b, camera: { position: eye }, ui: { state: {} }, character: { oath: 'oath-01' }, addUpdate(fn) { run = fn; return () => {}; } }); b.emit('game:start');
+  const at = new Vector3(), size = new Vector3(), m = new Matrix4(); run(3.1); for (let i = 0; i < 400; i++) { run(.05); for (let k = 0; k < 15; k++) { scene.children[0].getMatrixAt(k, m); at.setFromMatrixPosition(m); size.setFromMatrixScale(m); if (at.distanceTo(eye) < .9) assert.ok(size.y < 1e-6); } }
 });

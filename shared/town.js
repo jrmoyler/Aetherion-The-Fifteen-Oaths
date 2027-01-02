@@ -1,22 +1,23 @@
-// What a capital has besides its square: three rooms anyone may walk into, one thing of its own in every quarter, and a yard for
+// What a capital has besides its square: four rooms anyone may walk into, one thing of its own in every quarter, and a yard for
 // practice outside the gates. Names from AETHERION_CANON/21_WORLD_CONSTRUCTION_PHASE_II (WORLD_POI_REGISTRY, CAPITAL_LAYOUT_REGISTRY).
 // Where the doors and things stand was measured from the streets: shared/town-spots.js (tools/world/town-doors.mjs).
 // The simulation of it is shared/sim/town.js. Nothing here is ever closed to anyone, and nothing here has to be done.
 import { PLACE_BY_KEY } from './places.js';
 
-// ---------------------------------------------------------------- the three rooms
-/** record: hear a case and look up what you settled; repair: one job at the bench; refuge: a bed, a parcel, two ways out. */
-export const KIND = Object.freeze(['record', 'repair', 'refuge']);
-const TITLE = ['Public Record Room', 'Repair Hall', 'Watch and Refuge'];
-/** The quarter each realm's three rooms belong to. */
+// ---------------------------------------------------------------- the four rooms
+/** record: hear a case and look up what you settled; repair: one job at the bench; refuge: a bed, a parcel, two ways out;
+ *  homes: the civic apartments, with a shared kitchen and a lent room (shared/houses.js). */
+export const KIND = Object.freeze(['record', 'repair', 'refuge', 'homes']);
+const TITLE = ['Public Record Room', 'Repair Hall', 'Watch and Refuge', 'Civic Apartments'];
+/** The quarter each realm's four rooms belong to. */
 export const ROOM_OF = Object.freeze([
-  ['Cistern Forum', 'Kiln Aprons', 'Cinder Gate'], ['Warm Index', 'Binding Row', 'Melt Exchange'], ['Relay Commons', 'Cable Court', 'Pass Anchor'],
-  ['Confluence Forum', 'Ropewater Quays', 'Landward Gate'], ['Weight Court', 'Braceworks', 'Talus Gate'], ['Quiet Commons', 'Reedworks', 'Notch Gate'],
-  ['Root Commons', 'Pruning Courts', 'Margin Gate'], ['Open Air Court', 'Still Rows', 'Clean Gate'], ['Great Plaza', 'Makers Arcade', 'Basin Gate'],
-  ['Parallax Court', 'Instrument Terraces', 'Ballast Gate'], ['Public Footprint', 'Veil Workshops', 'Ford Gate'], ['Pact Court', 'Care Kitchens', 'Red Ford Gate'],
-  ['Anchor Square', 'Scene Workshops', 'Plain Gate'], ['Public Timehall', 'Repair Mile', 'Rest Gate'], ['Stopwork Forum', 'Kinetic Yards', 'Freight Gate'],
+  ['Cistern Forum', 'Kiln Aprons', 'Cinder Gate', 'Cool Courts'], ['Warm Index', 'Binding Row', 'Melt Exchange', 'Hearth Shelves'], ['Relay Commons', 'Cable Court', 'Pass Anchor', 'Lee Houses'],
+  ['Confluence Forum', 'Ropewater Quays', 'Landward Gate', 'Dry Hearths'], ['Weight Court', 'Braceworks', 'Talus Gate', 'Jointed Steps'], ['Quiet Commons', 'Reedworks', 'Notch Gate', 'Lee Hearths'],
+  ['Root Commons', 'Pruning Courts', 'Margin Gate', 'Dapple Houses'], ['Open Air Court', 'Still Rows', 'Clean Gate', 'Dry Fen Homes'], ['Great Plaza', 'Makers Arcade', 'Basin Gate', 'Lantern Homes'],
+  ['Parallax Court', 'Instrument Terraces', 'Ballast Gate', 'Steady Hearths'], ['Public Footprint', 'Veil Workshops', 'Ford Gate', 'Known Hearths'], ['Pact Court', 'Care Kitchens', 'Red Ford Gate', 'Open Hearths'],
+  ['Anchor Square', 'Scene Workshops', 'Plain Gate', 'Backstage Homes'], ['Public Timehall', 'Repair Mile', 'Rest Gate', 'Pause Gardens'], ['Stopwork Forum', 'Kinetic Yards', 'Freight Gate', 'Quiet Blocks'],
 ]);
-/** Rooms are numbered after the fifteen halls: 16 to 60. */
+/** Rooms are numbered after the fifteen halls: 16 to 75. */
 export const roomNo = (n, kind) => n + 15 * (kind + 1);
 export const realmOf = (N) => (N - 1) % 15 + 1;
 export const kindOf = (N) => Math.floor((N - 1) / 15) - 1;

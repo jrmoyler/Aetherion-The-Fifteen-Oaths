@@ -1,5 +1,5 @@
 import { AdditiveBlending, Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, OctahedronGeometry, Vector3 } from 'three';
-import { OATH_BY_ID } from '../../../shared/oaths.js';
+import { HALL_X, OATH_BY_ID } from '../../../shared/oaths.js';
 
 // A single set of fifteen facets is reused for arrival, wind and the return of a defeated foe's thread.
 export function initOathlight(ctx) {
@@ -50,7 +50,7 @@ export function initOathlight(ctx) {
     }
     if (mode === 'return' && (age >= 1.18 || source.distanceTo(p) > 24)) mode = 'wind';
     if (mode === 'arrival' && age >= 3) mode = 'wind';
-    if (mode === 'wind' && ctx.ui.state.inCombat) {
+    if (mode === 'wind' && (ctx.ui.state.inCombat || p.x > HALL_X)) { // not in a fight, and there is no wind under a roof
       cycles.fill(-1);
       return;
     }
@@ -86,6 +86,8 @@ export function initOathlight(ctx) {
         const a = angle + .15 * Math.sin(time*.6 + i);
         node.position.set(4*Math.cos(a) + (u-.5)*2 + gust*.35, .18 + u*2.6, 4*Math.sin(a)).add(anchor).sub(p);
         size = .015 * Math.sin(u*Math.PI);
+        // They ride as far out as the camera stands: one that comes up to the lens would look as big as a leaf.
+        const eye = ctx.camera?.position; if (eye) size *= Math.min(1, Math.max(0, Math.hypot(eye.x - p.x - node.position.x, eye.y - p.y - node.position.y, eye.z - p.z - node.position.z) - .9) / 1.6);
       }
       node.scale.set(size, size * (mode === 'arrival' ? 6.5 : 1.55), size);
       node.rotation.set(0, angle + time, .24 * Math.sin(angle + time));

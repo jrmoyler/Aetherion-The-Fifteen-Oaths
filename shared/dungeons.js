@@ -6,7 +6,7 @@ import { HALL_X, HALL_ROW, OATHS } from './oaths.js';
 import { hallFloor } from './terrain.js';
 
 export { HALL_X };
-export const HALL_Y = 300, HALL_COL = 320, HALL_COLS = 22;
+export const HALL_Y = 300, HALL_COL = 320, HALL_COLS = 21;
 export const DOOR_W = 4.6, WALL = 1.4;            // how wide a doorway is, and how deep the wall it goes through
 export const ROOM_COUNT = 5;
 
@@ -47,15 +47,16 @@ function lay(plan) {
   });
   return { rooms, doors };
 }
-// The public rooms of the capitals (shared/town.js) are small halls of one plan for each kind. They are numbered 16 to 60, stand in
-// the last three columns, and everyone who goes in meets there.
+// The public rooms of the capitals (shared/town.js) are small halls of one plan for each kind. They are numbered 16 to 75, stand in
+// the last four columns, and everyone who goes in meets there.
 const ROOMS = [
   [R(17, 14, 'n', 'record', 'the hearing room'), R(9, 8, 'n', 'rest', 'the quiet niche')],
   [R(18, 15, 'n', 'repair', 'the benches')],
   [R(16, 13, 'e', 'refuge', 'the watch room'), R(13, 10, 'e', 'rest way', 'the bunk room')],
+  (i) => [R(15 + i % 3, 12 + i % 2, 'new'[i % 3], 'kitchen', 'the shared kitchen'), R(10, 9 + i % 2, 'new'[i % 3], 'lent', 'the lent room')], // no two capitals build a house alike
 ];
-export const ROOM_LAST = 60, isRoom = (n) => n > 15;
-export const HALLS = [...PLAN, ...ROOMS.flatMap((plan) => PLAN.map(() => plan))].map(lay);
+export const ROOM_LAST = 75, isRoom = (n) => n > 15;
+export const HALLS = [...PLAN, ...ROOMS.flatMap((plan) => PLAN.map((_, i) => (typeof plan === 'function' ? plan(i) : plan)))].map(lay);
 export const hallOf = (n) => HALLS[n - 1];
 export const does = (room, job) => room.jobs.includes(job);
 
@@ -71,7 +72,7 @@ export const originOf = (n, slot) => (n > 15 ? originOf((n - 1) % 15 + 1, HALL_C
 export function hallAt(x, z) {
   if (!(x > HALL_X)) return null;
   const slot = Math.max(0, Math.round((x - HALL_X - 200) / HALL_COL)), n = Math.min(15, Math.max(1, Math.round((z - 0) / HALL_ROW) + 8)), o = originOf(n, slot);
-  return slot < HALL_COLS ? { n, slot, x: x - o.x, z: z - o.z } : { n: n + 15 * (Math.min(slot, HALL_COLS + 2) - HALL_COLS + 1), slot: 0, x: x - o.x, z: z - o.z };
+  return slot < HALL_COLS ? { n, slot, x: x - o.x, z: z - o.z } : { n: n + 15 * (Math.min(slot, HALL_COLS + 3) - HALL_COLS + 1), slot: 0, x: x - o.x, z: z - o.z };
 }
 /** The room a point of the hall is in, or -1 (a doorway belongs to no room). */
 export function roomAt(n, x, z, inset = 0) {
@@ -119,6 +120,8 @@ export function fixtures(n) {
       if (does(r, 'repair')) { put('bench', 'bench', r.i, .3, -.28); put('rack', 'rack', r.i, .1, .97, 1); }
       if (does(r, 'refuge')) { put('stores', 'stores', r.i, .97, -.35, 1.1); put('book', 'desk', r.i, .2, .5); }
       if (does(r, 'rest')) put(`rest${r.i}`, 'rest', r.i, .1, .95, 1.6);
+      if (does(r, 'kitchen')) { put('table', 'table', r.i, .3, -.42); put('rule', 'rule', r.i, -.3, .97, 1); }
+      if (does(r, 'lent')) put('bed', 'bed', r.i, .5, -.7, 1.7);
       if (!r.i) put('out0', 'street', 0, -.98, 0, .7); else if (does(r, 'way')) put(`out${r.i}`, 'street', r.i, .98, 0, .7);
     }
     return out;

@@ -1,4 +1,4 @@
-// Chooses where the doors of each capital's three public rooms stand, flat against a house, and the one thing of its own that every
+// Chooses where the doors of each capital's four public rooms stand, flat against a house, and the one thing of its own that every
 // quarter has (shared/town.js says what), clear of roads, people, street property and gifts. Writes shared/town-spots.js.
 // node tools/world/town-doors.mjs   (after changing a city plan, town property or the lists in shared/town.js)
 import { writeFileSync, existsSync } from 'node:fs';
@@ -51,7 +51,7 @@ for (const m of computeMetas()) {
       for (let t = -half + 1.9; t <= half - 1.8; t += 1.3) { const x = c.cx + X * off - Z * t, z = c.cz + Z * off + X * t; fronts.push({ x, z, nx: X, nz: Z, c, mid: Math.abs(t) }); }
     }
   }
-  for (const kind of [0, 1, 2]) {
+  const hang = (kind) => {
     const want = ROOM_OF[n - 1][kind]; let best = null;
     for (const f of fronts) {
       const r = Math.hypot(f.x - m.oath.center[0], f.z - m.oath.center[1]); if (r > 128 || r < 26) continue;
@@ -62,9 +62,10 @@ for (const m of computeMetas()) {
       if (![-1.3, 1.3].every((t) => { const x = f.x - f.nz * t, z = f.z + f.nx * t; return near(f.c, x, z) < .1 && all.every((c) => c === f.c || c.yMax < a.g + .4 || c.yMin > a.g + 3.2 || near(c, x + f.nx * .8, z + f.nz * .8) > .25); })) continue;
       best = { w, x: f.x, z: f.z, y: a.g, ry: Math.atan2(f.nx, f.nz), here };
     }
-    if (!best) { console.log(m.id, 'NO DOOR', want); continue; }
+    if (!best) return console.log(m.id, 'NO DOOR', want);
     doors.push(best); taken.push([best.x + Math.sin(best.ry) * 1.6, best.z + Math.cos(best.ry) * 1.6, 2.6]);
-  }
+  };
+  for (const kind of [0, 1, 2]) hang(kind);
   for (const [i, t] of THINGS[n - 1].entries()) {
     let best = null; const r = 1.05;
     for (let d = 36; d <= 120; d += 1.6) for (let a = 0; a < 360; a += 95 / d) {
@@ -75,6 +76,7 @@ for (const m of computeMetas()) {
     if (!best) { console.log(m.id, 'NO ROOM', t.quarter, t.name); things.push(null); continue; }
     things.push(best); taken.push([best.x, best.z, 2.2]);
   }
+  hang(3); // the apartments came last, and moved nothing that stood already
   const row = (o) => (o ? [q(o.x), q(o.y), q(o.z), q(Math.atan2(Math.sin(o.ry), Math.cos(o.ry)))] : [0, 0, 0, 0]);
   found[n] = { doors: doors.flatMap(row), things: things.flatMap(row) };
   console.log(n, 'fronts', fronts.length, 'doors', doors.map((d, i) => `${ROOM_OF[n - 1][i]}:${d.here}`).join(' | '), 'things', things.filter(Boolean).length, '/', things.length);

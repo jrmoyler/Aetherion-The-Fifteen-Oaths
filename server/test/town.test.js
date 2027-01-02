@@ -7,6 +7,7 @@ import { validate } from '../lib/validate.js';
 import { OATHS } from '../../shared/oaths.js';
 import { computeStats } from '../../shared/sim/items.js';
 import { THINGS, ROOM_OF, TOOLS, JOBS, JOBS_A_DAY, DRILL, YARDS, DIVERT, DIVERTING, casesOf, jobOn, realmOf, roomName } from '../../shared/town.js';
+import { HOUSES, LENT, atTable } from '../../shared/houses.js';
 import { TOWN_SPOTS } from '../../shared/town-spots.js';
 import { DUNGEONS, ROOM_LAST, fixtures, hallAt, hallOf, lie, floorAt, originOf, posts, standable, does, WALK } from '../../shared/dungeons.js';
 import { quarterAt, gateOf } from '../../shared/places.js';
@@ -19,10 +20,10 @@ const send = (w, p, m) => { const v = validate(m); assert.ok(v, JSON.stringify(m
 const go = (w, p, N) => { const d = w.S.roomDoors[N - 16]; put(w.S, p, d.x + Math.sin(d.ry) * 2, d.z + Math.cos(d.ry) * 2); send(w, p, { t: 'town', op: 'enter', n: N }); assert.equal(p.hall?.n, N); };
 const use = (w, p, k, v) => { const f = fixtures(p.hall.n).find((x) => x.k === k), o = p.hall.o; put(w.S, p, o.x + f.x, o.z + f.z); send(w, p, { t: 'town', op: 'use', k, ...(v != null && { v }) }); };
 
-test('forty-five rooms and ninety things stand in their own streets, apart from one another', () => {
+test('sixty rooms and ninety things stand in their own streets, apart from one another', () => {
   let strayed = 0; assert.equal(THINGS.flat().length, 90);
   for (let n = 1; n <= 15; n++) {
-    const T = TOWN_SPOTS[n], c = OATHS[n - 1].center, g = gateOf(n), spots = []; assert.equal(T.doors.length, 12); assert.equal(T.things.length, THINGS[n - 1].length * 4);
+    const T = TOWN_SPOTS[n], c = OATHS[n - 1].center, g = gateOf(n), spots = []; assert.equal(T.doors.length, 16); assert.equal(T.things.length, THINGS[n - 1].length * 4);
     for (const [list, name] of [[T.doors, (i) => ROOM_OF[n - 1][i]], [T.things, (i) => THINGS[n - 1][i].quarter]]) for (let i = 0; i < list.length; i += 4) { const x = list[i], z = list[i + 2]; if (quarterAt(n, x - c[0], z - c[1], g) !== name(i / 4)) { strayed++; assert.equal(list, T.doors, name(i / 4)); } spots.push([x, z]); }
     for (const a of spots) for (const b of spots) if (a !== b) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.5);
   }
@@ -32,7 +33,7 @@ test('forty-five rooms and ninety things stand in their own streets, apart from 
 test('a room is a place of its own: its parts can be reached, its rows do not run into the halls', () => {
   const seen = new Set();
   for (let N = 16; N <= ROOM_LAST; N++) { const o = originOf(N, 0), at = hallAt(o.x + 1, o.z + 1); assert.equal(at.n, N); assert.ok(o.x < 11000); seen.add(`${o.x}:${o.z}`); for (const f of fixtures(N)) assert.ok(standable(N, f.x, f.z, 9) || f.kind === 'street', `${N} ${f.k}`); assert.ok(roomName(N)); }
-  assert.equal(seen.size, 45);
+  assert.equal(seen.size, 60);
 });
 test('a case is heard and may be heard again; the record of a hall may be altered; the way out is the way in', () => {
   const w = world(), p = hero(w), N = 17, door = w.S.roomDoors[1]; go(w, p, N); use(w, p, 'c0', '2'); assert.equal(p.town.heard[2].c0, 2); const xp = p.xp; use(w, p, 'c0', '1'); assert.equal(p.town.heard[2].c0, 1); assert.equal(p.xp, xp, 'paid for once');
@@ -76,4 +77,14 @@ test('pillars, large things and steps keep clear of whatever a hand or foot is w
     for (const a of [...L.pillars, ...L.things]) { for (const f of here) assert.ok(Math.hypot(a.x - f.x, a.z - f.z) > 1.5, `${n}.${r.i}`); for (const d of hallOf(n).doors) assert.ok(Math.hypot(a.x - d.x, a.z - d.z) > 3, `${n}.${r.i} door`); }
     for (const f of here) { const h = floorAt(n, f.x, f.z); assert.ok(h >= 0 && h <= WALK); }
   }
+});
+
+test('an apartment house feeds anyone, lends a bed, says its rule, and is remembered once', () => {
+  const w = world(), p = hero(w, { oath: 'oath-05' }); assert.equal(HOUSES.length, 15); assert.equal(new Set(HOUSES.flatMap((h) => [h.rule, ...h.table])).size, 45);
+  for (let n = 1; n <= 15; n++) assert.match(roomName(60 + n), / Civic Apartments$/);
+  go(w, p, 64); p.hp = 5; const xp = p.xp; use(w, p, 'table'); assert.ok(p.hp > p.mhp * .4); assert.ok(p.xp > xp); const was = p.xp; use(w, p, 'table'); assert.equal(p.xp, was, 'paid for once'); assert.ok(w.of('said').at(-1).text.includes(atTable(4, p.town.day)));
+  use(w, p, 'bed'); assert.equal(p.hp, p.mhp); const left = p.boons.rested.until - w.S.t; assert.ok(left > (LENT - 1) * 60000 && left <= LENT * 60000);
+  p.boons.rested.until = w.S.t + 45 * 60000; w.run(31); use(w, p, 'bed'); assert.ok(p.boons.rested.until - w.S.t > 43 * 60000, 'a lent bed never shortens a better rest');
+  const save = JSON.parse(JSON.stringify(w.sim.serialize(p.id))); use(w, p, 'out0'); assert.equal(p.hall, null); const q = hero(world(), { saved: save, oath: 'oath-05' }); assert.deepEqual([...q.town.supper], [4]);
+  for (const bad of ['x', { a: 1 }, [0, 16, '4', null]]) assert.equal(hero(world(), { saved: { town: { supper: bad } } }).town.supper.size, 0);
 });

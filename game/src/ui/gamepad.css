@@ -44,7 +44,7 @@
 .ae-padbar {
   position: absolute; left: 50%; bottom: calc(14px + var(--sab)); transform: translateX(-50%); z-index: 88; pointer-events: none;
   display: flex; gap: 18px; align-items: center; padding: 7px 16px;
-  background: linear-gradient(180deg, rgba(var(--slate-2), .9), rgba(var(--slate), .92)); border: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(var(--slate-2-rgb), .9), rgba(var(--slate-rgb), .92)); border: 1px solid var(--rule);
   box-shadow: 0 10px 30px rgba(0,0,0,.45); white-space: nowrap;
   font-variant: small-caps; letter-spacing: .12em; font-size: 15px; color: var(--text);
   max-width: calc(100% - 16px); width: max-content; justify-content: center; flex-wrap: wrap; row-gap: 4px;

@@ -273,4 +273,7 @@ What is built, partly built and missing: `docs/canon/README.md` and its seven le
 - **Chunks:** small tables of the lived-in world join `LIVED_IN` in `vite.config.js`.
 - **Size limits** moved a little in January 2027. The owner's rule: the game must load and play on every device. The title's own limit stayed.
 - **First use** of a spell or mount is rehearsed by `first-use.js`, so it does not stop the game. Not yet proven on a phone.
-- **Offline commands for checks:** `/home`, `/hall`, `/place`, `/meet`, `/rite`, `/divert`, `/level`, `/war skip`, `/war breach`.
+- **The Weave fragment** (LOG-013): the player is the last Unbound, and the fragment is in fifteen pieces. `shared/saga/fragments.js` works out which are held from the settlements already saved; nothing new is stored and the pieces give no power.
+- **Capital rooms** are four kinds, halls 16 to 75 (`shared/town.js`): records, repair, refuge, civic apartments (`shared/houses.js`). A new kind needs the next column in `dungeons.js`, doors from `tools/world/town-doors.mjs`, and the limit in `server/lib/validate.js`.
+- **Panel colour** in CSS is `rgba(var(--slate-rgb), a)`. `--slate` is a picture (`objects.css`); inside `rgba()` it silently removes the whole background.
+- **Offline commands for checks:** `/home`, `/hall`, `/room`, `/door`, `/place`, `/meet`, `/rite`, `/divert`, `/level`, `/war skip`, `/war breach`.
