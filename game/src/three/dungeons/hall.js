@@ -157,7 +157,7 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     // The room's own fire, where it has one, and the light of the way in.
     for (const f of here) if (f.kind === 'rest' || f.kind === 'case' || f.kind === 'exit') lamps.push({ x: f.x, y: 1.6, z: f.z, r: 3, c: new THREE.Color(f.kind === 'exit' ? '#dcecff' : '#ffc88a'), k: f.kind === 'exit' ? 2.2 : 1.3 });
     // Where hands and feet are wanted there is light: over each part of the puzzle, and over the way on.
-    for (const f of here) if (f.kind === 'part' || f.kind === 'board') lamps.push({ x: f.x, y: 3, z: f.z, r: 2.4, c: lampC, k: 1.5, hang: f.kind === 'part' && h > 6 && !PARTS[realm].high });
+    for (const f of here) if (f.kind === 'part' || f.kind === 'board') lamps.push({ x: f.x, y: 3, z: f.z, r: 3.1, c: lampC, k: 1.9, hang: f.kind === 'part' && h > 6 && !PARTS[realm].high });
     if (n > 15) for (const f of here) if (WORKED.has(f.kind)) lamps.push({ x: f.x, y: 2.7, z: f.z, r: 2.6, c: lampC, k: 1.7, hang: f.kind === 'bench' || f.kind === 'lectern' });
     for (const d of hall.doors.slice(Math.max(0, r.i - 1), r.i + 1)) { const t = d === hall.doors[r.i] ? -1 : 1, x = d.x + d.sx * t * 2.1, z = d.z + d.sz * t * 2.1; lamps.push({ x, y: 3.6, z, r: 2.6, c: lampC, k: t < 0 ? 2.4 : 1.1 }); }
     for (const p of L.pillars) lamps.push({ x: p.x - L.s.x * p.g * .9, y: 3.3, z: p.z - L.s.z * p.g * .9, r: 2.8, c: lampC, k: 1.7, post: p });
