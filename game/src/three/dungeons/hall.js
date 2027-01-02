@@ -83,12 +83,23 @@ const FIX = {
   board(k) { for (const s of [-1, 1]) k.pole([s * .85, 0, 0], [s * .85, 2.2, 0], .06); k.block('wood', [1.9, 1.25, .07], { at: [0, .85, 0], color: '#9a7748' }); k.block('wood', [2.1, .1, .3], { at: [0, 2.15, 0], color: '#6b5138' }); many(5, (i) => k.block('cloth', [.3, .4, .006], { at: [-.68 + i * .34, .98 + (i % 2) * .25, .042], rot: [0, 0, (k.rnd() - .5) * .12], color: i % 2 ? '#efe6cf' : '#e0d3b4' })); },
   rest(k) { k.block('wood', [1.9, .07, .5], { at: [0, .42, 0], color: WOOD }); for (const s of [-1, 1]) k.block('timber', [.09, .42, .44], { at: [s * .8, 0, 0], color: '#6b5138' }); k.sheet((u, v) => [-.55 + u * .7, .5 + .02 * Math.sin(u * 14), -.26 + v * .62 - Math.max(0, v - .85) * .2], .7, .8, { key: 'cloth', color: '#a3503c' }); k.turned('metal', [[.1, .49], [.12, .55], [.1, .66], [.05, .7]], { at: [.45, 0, 0], color: '#6b7a78' }); k.turned('glow', [[.03, 0], [.09, .07], [.08, .19], [.02, .25]], { at: [.78, .5, 0], color: '#ffd59a' }); k.turned('metal', [[.1, .26], [.05, .31], [0, .33]], { at: [.78, .5, 0], color: BRASS }); },
   out(k) { for (const s of [-1, 1]) k.pole([s * .3, 0, .25], [s * .3, 4.6, -.35], .045, { color: '#a5825a' }); many(11, (i, f) => k.strut('wood', [-.3, .35 + i * .4, .25 - (.35 + i * .4) * .13], [.3, .35 + i * .4, .25 - (.35 + i * .4) * .13], .028)); k.turned('glow', [[.03, 0], [.08, .06], [.07, .17], [.02, .22]], { at: [.55, 2, -.1], color: '#bfe8b0' }); k.strut('metal', [.3, 2.3, -.05], [.58, 2.3, -.1], .015, { color: IRON }); },
-  exit(k) { for (const s of [-1, 1]) k.block('trim', [.4, 2.9, .5], { at: [s * 1.1, 0, 0], color: '#a59a88' }); k.block('trim', [2.8, .4, .6], { at: [0, 2.9, 0], color: '#a59a88' }); k.block('glow', [1.8, 2.9, .02], { at: [0, 0, -.2], color: '#dfeefa' }); many(5, (i) => k.block('trim', [1.8, .18 * (i + 1), .3], { at: [0, 0, .1 - i * .06], color: '#b3a893' })); },
+  exit(k) { for (const s of [-1, 1]) k.block('trim', [.4, 2.9, .5], { at: [s * 1.1, 0, 0], color: '#a59a88' }); k.block('trim', [2.8, .4, .6], { at: [0, 2.9, 0], color: '#a59a88' }); outside(k); many(5, (i) => k.block('trim', [1.8, .18 * (i + 1), .3], { at: [0, 0, .1 - i * .06], color: '#b3a893' })); },
   case(k) { table(k, 1.5, .7, .85); papers(k, 5, 1.1, .87, .4); k.turned('metal', [[.06, 0], [.07, .03], [.03, .07], [.05, .12], [0, .14]], { at: [-.55, .86, .4], color: '#8d2f26' }); for (const x of [-.72, .72]) for (const z of [.08, .76]) k.strut('metal', [x, .85, z], [x, 1.35, z], .014, { color: BRASS }); for (const z of [.08, .76]) k.strut('metal', [-.72, 1.35, z], [.72, 1.35, z], .014, { color: BRASS }); k.turned('glow', [[.02, 0], [.06, .05], [.05, .13], [0, .17]], { at: [.55, .88, .35], color: '#ffe2b0' }); },
   // A panel that does not sit quite true: its edge is worn where hands have been, and that is all there is to see.
   secret(k) { k.block('trim', [1.15, 1.9, .12], { at: [0, .1, -.72], rot: [0, .09, 0], color: '#9a9088' }); k.block('soil', [.03, 1.9, .03], { at: [.6, .1, -.66], color: '#15110e' }); k.hoop('metal', .08, .016, { at: [.36, 1.05, -.6], color: '#8a7a55' }); },
 };
 
+const SKY = ['#5f6b4a', '#7d8a62', '#e9e4cf', '#c3d6e2', '#86aecb'].map((c) => new THREE.Color(c));
+/** What is seen through the way out: near ground, far hills, a pale horizon and the sky above it. */
+function outside(k) {
+  k.face('glow', (u, v) => [.9 - u * 1.8, v * 2.9, -.2], 1.8, 2.9, { cell: .09, color: '#ffffff' });
+  const list = k.parts.get('glow'), g = list[list.length - 1], pos = g.attributes.position, col = g.attributes.color, c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), a = pos.getX(i) + pos.getZ(i), far = 1.75 + Math.sin(a * 2.1) * .13 + Math.sin(a * 5.3) * .05, near = 1.35 + Math.sin(a * 1.3 + 2) * .1;
+    if (y < near) c.copy(SKY[0]).multiplyScalar(.8 + y * .15); else if (y < far) c.copy(SKY[1]).lerp(SKY[2], .25); else { const t = Math.min(1, (y - far) / 1.1); c.copy(SKY[2]).lerp(SKY[3], Math.min(1, t * 2.4)).lerp(SKY[4], Math.max(0, t - .3)); }
+    col.setXYZ(i, c.r, c.g, c.b);
+  }
+}
 /** Where the big thing of the hall stands: on a wall of the guardian's room with no door in it. */
 function heroWall(hall, r, walls, fixed) {
   let best = null, far = -1;
