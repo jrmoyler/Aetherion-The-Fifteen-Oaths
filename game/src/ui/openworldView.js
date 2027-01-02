@@ -329,7 +329,7 @@ export function objectAction(e, you, now = 0) {
   if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
   if (e.obj === 'matter') return { label: `Study the ${e.name}`, open: 'elements', about: e.sub };
   if (e.obj === 'rite') {
-    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return null;
+    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return { label: `Strike the ${e.name}`, send: { t: 'interact', id: e.id } };
     return label ? { label, send: { t: 'interact', id: e.id } } : now?.oath === e.oath || e.sub !== 'store' ? null : { label: 'Look over the proving ground', send: { t: 'interact', id: e.id } };
   }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);

@@ -104,6 +104,9 @@ export function createOpenWorldUI(ui) {
   // ---------- elements that meet, the first time each pair does; and the welcome of an Oath, however it was come by
   ctx.bus.on('net:ev', (payload) => {
     const e = payload?.e ?? payload; if (!gs.inGame) return;
+    // What just happened, said where it happened. The open sky is the player's: a far-off answer keeps its words to itself.
+    const cry = e?.type === 'meet' ? (e.op === 'stop' ? 'Stopped' : words?.CRY[e.kind]) : e?.type === 'rite' && gs.isSelf(e.id) ? { raise: 'Break this', break: 'Broken' }[e.op] : null, me = gs.pos();
+    if (cry && Math.hypot(e.x - me.x, e.z - me.z) < 24) ctx.bus.emit('combat:floater', { x: e.x, y: ((e.type === 'meet' ? ctx.net?.entities?.get?.(e.id)?.y : null) ?? me.y ?? 0) + 2.2, z: e.z, text: cry, kind: 'status', own: gs.isSelf(e.by ?? e.id) });
     if (e?.type === 'meet' && e.first && gs.isSelf(e.by) && words) { const m = MATTER_BY_SUB[e.sub]; ui.toast(`${words.title(e.el)} meets the ${m.name}. ${words.wordsOf(e.el, m.i).line} ${words.DOES[e.kind]}`, 'good', 8000); }
     if (e?.type === 'rite' && e.op === 'received' && gs.isSelf(e.id)) ui.notify?.celebrate?.({ kind: 'chapter', kicker: e.way === 'work' ? 'By work' : 'By trial', title: `Received into ${e.name}`, sub: e.mine ? 'Your own people have seen what you can do.' : 'You have your first footing here. Your own Oath is still your own.', oath: OATH_BY_ID[e.oath] });
   });
@@ -113,8 +116,9 @@ export function createOpenWorldUI(ui) {
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
-    if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
-    const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
+    const fight = ui.bossFight || gs.inCombat, held = ctx.openworld?.nearest?.(p, (o) => o.sub === 'anchor' && o.obj === 'rite'); // what a keeper leans on is struck in the fight
+    if (fight && !held) return null; // carcasses and herbs wait for the end of it
+    const e = held ?? ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
     return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) { if (a.about) screens[a.open]?.show?.(a.about); ui.openWindow(a.open); } else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
   }

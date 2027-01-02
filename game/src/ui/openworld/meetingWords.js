@@ -9,6 +9,11 @@ export const DOES = Object.freeze({
   P: 'Foes within 4 m are pushed away from it.', U: 'Foes within 4 m are pulled in to it.', K: 'Foes within 4 m strike 15% weaker for a while.', M: 'You and your friends mend while you stand by it.',
   Q: 'You and your friends move 20% faster.', G: 'You and your friends recover 15% of your power.', C: 'It clears what slows, burns or weakens you.', W: 'You and your friends take a ward worth 12% of your health.', D: 'Your techniques come back 1.5 seconds sooner.',
 });
+/** The same, said over the thing itself in the middle of a fight. */
+export const CRY = Object.freeze({
+  S: 'A screen stands', L: 'Foes slowed', H: 'Foes held', T: 'Foes stopped', P: 'Pushed away', U: 'Pulled in', K: 'Foes weakened',
+  M: 'Mending here', Q: 'You are quick', G: 'Power returns', C: 'Cleansed', W: 'Warded', D: 'Ready sooner',
+});
 const LINES = `
 01-01|More heat keeps the coal bed burning, and no hotter than it was built for.||It burns out by itself.|Keeping a furnace steady
 01-02|The ice runs to slush and nobody keeps their feet in it.|The coals go out with a hiss, and everything on you goes out with them.|Step off the wet ground.|Slow thawing, and chilled moulds

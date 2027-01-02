@@ -5,4 +5,4 @@ export { createCampScreen } from './campScreen.js';
 export { createPathScreen } from './pathScreen.js';
 export { createBeastScreen } from './beastScreen.js';
 export { createElementsScreen } from './elementsScreen.js';
-export { DOES, title, wordsOf } from './meetingWords.js';
+export { CRY, DOES, title, wordsOf } from './meetingWords.js';

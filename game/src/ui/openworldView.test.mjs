@@ -122,6 +122,7 @@ test('pacts: matter opens its page, a yard says only what this hero can do there
   const part = { k: 'o', obj: 'rite', sub: 'part', oath: 'oath-03', n: 2, id: 'rite-03-2' }, now = { oath: 'oath-03', way: 'order', title: 'T', line: 'L', at: { x: 1, z: 2 }, labels: ['Begin again', 'Ground the line', null] };
   assert.equal(objectAction(part, {}), null); assert.equal(objectAction(part, { rites: { now } }), null);
   assert.deepEqual(objectAction({ ...part, n: 1, id: 'rite-03-1' }, { rites: { now } }), { label: 'Ground the line', send: { t: 'interact', id: 'rite-03-1' } });
+  assert.equal(objectAction({ ...part, sub: 'anchor', n: 9, name: 'rime pillar' }, {}).label, 'Strike the rime pillar');
   assert.equal(objectAction({ ...part, sub: 'store', n: 0 }, {}).label, 'Look over the proving ground');
   assert.equal(riteObjective(null), null); assert.equal(riteObjective({ title: 'x' }), null); assert.equal(riteObjective(now).waypoint.x, 1);
 });

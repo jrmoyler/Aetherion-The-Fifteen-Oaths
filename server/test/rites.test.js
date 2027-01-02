@@ -92,3 +92,9 @@ test('what was done is kept; garbage and saves from before load clean', () => {
   assert.equal(enter('oath-02', 'oath-01', saved).p.rites.done['oath-02'], 'work');
   for (const raw of [undefined, null, 4, [], { done: 5 }, { done: { 'oath-02': 'x', 'oath-16': 'work', __proto__: 1 }, again: { 'oath-02': 'z' } }]) assert.deepEqual(enter('oath-02', 'oath-01', { ...saved, rites: raw }).p.rites.done, {});
 });
+test('what the keeper leans on can be struck by hand, by the hero and by company, but not by strangers or all at once', () => {
+  const s = enter('oath-05'), { S, p, sim } = s; s.ask('rite-trial'); p.invuln = true; s.use(0); const m = p.rite.mob; m.hp = Math.round(m.mhp * .6); sim.tick(DT); const a = p.rite.anchor; assert.ok(a);
+  sim.addPlayer('p2', { t: 'hello', name: 'Other', oath: 'oath-02', cls: 'ninja', token: 'ef'.repeat(16) }); const q = S.players.get('p2'); S.place(q, a.x + 1, a.z, 'test'); S.handle('p2', { t: 'interact', id: a.id }); assert.equal(a.wear, 0);
+  const strike = () => S.handle('p1', { t: 'interact', id: a.id }); S.place(p, a.x + 1.5, a.z, 'test');
+  strike(); strike(); assert.equal(a.wear, 1, 'one hand, one blow'); S.t += 700; strike(); S.t += 700; assert.ok(p.rite.anchor); strike(); assert.equal(p.rite.anchor, null);
+});
