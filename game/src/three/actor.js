@@ -28,7 +28,7 @@ export class Actor {
     this.role = c?.role ?? null;
     this.title = this.kind === 'npc' ? (st.role ?? st.title ?? '') : '';
     this.creature = c;
-    this.own = st.own ?? null; this.prop = this.kind === 'mob' ? st.prop ?? null : null; this.sc = st.sc; // creature-client: a companion's owner, a boss's object, a size multiplier
+    this.own = st.own ?? null; this.prop = this.kind === 'mob' ? st.prop ?? null : null; this.sc = st.sc; this.familiar = !!st.familiar; // creature-client: a companion's owner, a boss's object, a size multiplier
     this.root = new Group();
     scene.add(this.root); this.root.scaling = this.root.scale;
     this.root.position.set(st.x ?? 0, st.y ?? 0, st.z ?? 0);

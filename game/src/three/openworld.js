@@ -50,7 +50,7 @@ export function initOpenWorld(ctx) {
   const from = (e, [x, z]) => { const s = Math.sin(e.ry), c = Math.cos(e.ry); return [e.x + x * c + z * s, e.z - x * s + z * c]; };
   const tints = new Map(), tintOf = (oath) => { if (!tints.has(oath)) tints.set(oath, realmTint(oath)); return tints.get(oath); };
 
-  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join()].join('|');
+  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks].join('|');
   function forget(id) {
     const was = seen.get(id); if (!was) return;
     for (const k of was.placed) pool.remove(k);
@@ -69,8 +69,9 @@ export function initOpenWorld(ctx) {
       const parts = e.parts ?? [];
       for (const part of campShapes(parts)) {
         const [lx, lz, turn] = CAMP_LAYOUT[part], [x, z] = from(e, [lx, lz]), big = part === 'shelter' || part === 'line';
-        put(part, `camp:${part}:${e.oath}`, () => campModel(part, e.oath, detail), seat(x, z, e.ry + turn, { tilt: big ? .16 : .4, span: big ? 1.4 : .7, lift: part === 'bed' ? .02 : 0 }), tint);
-        shade(`${e.id}:${part}`, x, z, { shelter: 5, line: 3.6, fire: 2, rack: 2.8, bench: 2.8, bed: 2.3, pack: 1.3 }[part]); placed.push(`${e.id}:${part}:shade`);
+        const marks = part === 'trophy' ? e.marks ?? 0 : 0;
+        put(part, `camp:${part}:${e.oath}${marks ? `:${marks}` : ''}`, () => campModel(part, e.oath, detail, marks), seat(x, z, e.ry + turn, { tilt: big ? .16 : .4, span: big ? 1.4 : .7, lift: part === 'bed' ? .02 : 0 }), tint);
+        shade(`${e.id}:${part}`, x, z, { shelter: 5, line: 3.6, fire: 2, rack: 2.8, bench: 2.8, bed: 2.3, pack: 1.3, banner: 1.5, lanterns: 1.2, garden: 2.8, trophy: 1.5 }[part]); placed.push(`${e.id}:${part}:shade`);
       }
       const lit = parts.includes('fire');
       if (lit && !fires.has(e.id)) { const y = heightAt(e.x, e.z); fires.set(e.id, createHearth(root, { at: [e.x, y + .1, e.z], reduced: reduced(), seed: 3 + hashId(e.id) % 9, low })); if (!first) fires.get(e.id).stoke(); }

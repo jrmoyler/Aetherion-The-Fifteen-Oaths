@@ -28,6 +28,13 @@ test('a camp grows with its parts, and the shelter takes the place of the first 
   assert.deepEqual(campShapes(['fire', 'shelter', 'rack', 'bench', 'foundry']), ['bed', 'pack', 'shelter', 'fire', 'rack', 'bench']);
   for (const part of CAMP_PARTS) { const m = measure(campModel(part, 'oath-02')); assert.ok(CAMP_LAYOUT[part]); assert.ok(m.tris > 100 && m.tris < 30000, `${part} ${m.tris}`); }
 });
+test('what the ladder opens stands apart from the rest, and a trophy post fills as it is earned', () => {
+  const parts = ['fire', 'shelter', 'rack', 'bench', 'banner', 'lanterns', 'garden', 'trophy'], shapes = campShapes(parts);
+  for (const p of parts) assert.ok(shapes.includes(p), p);
+  for (const p of parts.slice(4)) for (const q of ['bed', 'fire', 'rack', 'bench', 'pack']) assert.ok(Math.hypot(CAMP_LAYOUT[p][0] - CAMP_LAYOUT[q][0], CAMP_LAYOUT[p][1] - CAMP_LAYOUT[q][1]) > 1.2, `${p} on ${q}`);
+  const tris = [0, 1, 8, 20].map((n) => measure(campModel('trophy', 'oath-04', 1, n)).tris);
+  assert.ok(tris[0] < tris[1] && tris[1] < tris[2] && tris[2] === tris[3]);
+});
 test('fifteen foundries, each with its own crest', () => {
   const marks = new Set();
   for (const o of OATHS) { const m = measure(foundryModel(o.element, o.id)); assert.ok(m.high > 3.2 && m.high < 4.6, `${o.element} ${m.high}`); marks.add(`${m.tris}:${m.high.toFixed(3)}`); }

@@ -176,7 +176,7 @@ export function createMinimap(ui) {
     const tgt = gs.target;
     const self = gs.self();
     gs.forEachEntity((e, id) => {
-      if (!e || e === self || gs.isSelf(id)) return;
+      if (!e || e === self || e.familiar || gs.isSelf(id)) return;
       const ep = e.position; if (!ep) return;
       const x = (ep.x - p.x) * s, y = -(ep.z - p.z) * s;
       if (Math.abs(x) > cw / 2 + 4 || Math.abs(y) > chh / 2 + 4) { if (!rotate) return; if (Math.hypot(x, y) > half / mpp) return; }

@@ -55,7 +55,7 @@ const V = {
   dialog: (m) => str(m.npc, 64) && str(m.option, 32) && { t: 'dialog', npc: m.npc, option: m.option },
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
   // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
-  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
+  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m), ladder: (m) => openWorld(m),
   // connect: records and difficulty (shared/sim/records.js)
   records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },

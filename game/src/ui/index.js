@@ -475,6 +475,7 @@ function build(ctx) {
   // creature-client
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));
   ui.companion = import('./companion-voice.js').then((m) => m.mount(ui)).catch((err) => failed('companion', err)); // the road companion's remarks
+  ui.ladder = import('./ladder.js').then((m) => m.mount(ui)).catch((err) => failed('ladder', err)); // what each level opens, what comes next, and what this sitting came to
   ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 
   const api = {

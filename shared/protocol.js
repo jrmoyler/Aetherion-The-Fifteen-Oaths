@@ -164,17 +164,18 @@
 //   { t:'wilds', op:'gather', id } | { op:'craft', kind, n } | { op:'eat', kind }      shared/sim/wilds.js
 //   { t:'camp', op:'place', kind, x, z, ry } | { op:'upgrade'|'dismantle'|'rest', id, kind? } | { op:'store'|'take', kind, n }   shared/sim/camp.js
 //   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
+//   { t:'ladder', op:'seen' | 'watch', id? } | { op:'familiar', option:'home'|'walk'|'shape', oath? }   shared/sim/ladder.js
 //   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
 //   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
 //   { t:'rescue', op:'accept'|'decline', key } | { op:'help', on }   shared/sim/rescue.js: answer the one offer that stands open; turn help on or off
 //   { t:'finisher', target }   execute a creature whose stance is broken, at blade's reach (shared/sim/prowess.js)
-//   covenant, wilds, camp and saga share one shape: { op, id?, kind?, oath?, option?, x?, z?, ry?, n? }.
-//   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records, rescue - are answered while the
+//   covenant, wilds, camp, saga and ladder share one shape: { op, id?, kind?, oath?, option?, x?, z?, ry?, n? }.
+//   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records, rescue, ladder - are answered while the
 //   offline world is paused, without advancing time (game/src/net/menuMessages.js). Everything else waits for the world.
 //
 // SERVER -> CLIENT
 //   PlayerState additions, one key per plug-in system (shared/sim/systems.js), sent when changed:
-//     covenant, wilds, camp, saga, records. An old save has none of them and loads with each system's empty state.
+//     covenant, wilds, camp, saga, records, ladder. An old save has none of them and loads with each system's empty state.
 //   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit,rank?}},
 //                         streaks:{life,seal,hunt:{cur,best}}, ach:{[id]:serverMs}, prog:{dodges,reactions[],classes[],shrines} }
 //     boss key = creature id, 'herald:<oath>' for a world-event Herald, or 'warden:<creature id>' for a rift's last foe. ms = best time; noHit = done once untouched.

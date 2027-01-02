@@ -118,7 +118,7 @@ export class Nameplates {
       p.lastFrac = frac;
       p.d = a.position.distanceTo(camera.position);
       // The player's own name is on the unit frame already.
-      p.wanted = a.visible && a !== player && !a.local && !!a.name && p.d < PLATE_RANGE && !this.ctx.cinematicActive;
+      p.wanted = a.visible && a !== player && !a.local && !a.familiar && !!a.name && p.d < PLATE_RANGE && !this.ctx.cinematicActive;
       if (p.wanted && (p.sightIn -= dt) <= 0) { p.sightIn = SIGHT_EVERY; p.sight = this.sees(p, camera, a.position.y + a.headY - .1); }
     }
     this.place(camera);

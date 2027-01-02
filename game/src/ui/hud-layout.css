@@ -132,3 +132,14 @@ body:has(> .ae-combat-danger:not([hidden])) #ui :is(.cn-coach, .ae-ow-hint), #ui
 #ui .ae-death__box { box-sizing: border-box; width: min(780px, 100vw); padding: 20px 24px; background: radial-gradient(closest-side, rgba(6, 4, 6, .82), transparent); }
 #ui .ae-death p { font-size: 17px; line-height: 1.4; color: #dccfc0; text-wrap: balance; }
 #ui .ae-death h2 { font-size: clamp(30px, 8vmin, 64px); letter-spacing: .08em; padding-left: .08em; }
+
+/* The quiet line by the experience bar: what the next level opens (hud.js, ladder.js). The bar gives it the right half of its row. */
+#ui .ae-xpnext { padding: 0; border: 0; background: none; box-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 clamp(12px, .95vw, 15px)/1.2 var(--sans); color: #f0dfba; text-shadow: 0 1px 3px #000, 0 0 6px #000; cursor: pointer; }
+#ui .ae-xpnext[hidden] { display: none; }
+#ui .ae-xpnext:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+#ui:not(.is-touch) .ae-xpnext { position: absolute; right: 2%; top: 0; bottom: 0; max-width: 46%; text-align: right; }
+#ui:not(.is-touch) .ae-actionbar .ae-xpbar:has(.ae-xpnext:not([hidden])) .ae-bar { width: 20%; margin: 1px 0 1px 13%; }
+#ui:not(.is-touch) .ae-xpbar:has(.ae-xpnext:not([hidden])) .ae-xpbar__lbl { right: 50%; }
+#ui.is-touch .ae-xpnext { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); padding: 5px 10px; font-size: 12px; background: #120b08b8; overflow: visible; pointer-events: auto; } /* over the belt */
+#ui.is-touch .ae-xpnext::after { content: ''; position: absolute; inset: -12px 0 -4px; }
+#ui.is-touch:is(.in-combat, :has(.ae-interact:not([hidden]))) .ae-xpnext { visibility: hidden; }

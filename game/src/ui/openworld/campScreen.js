@@ -11,23 +11,23 @@ export function createCampScreen(ui) {
   const send = (m) => ctx.net?.send?.({ t: 'camp', ...m });
 
   function part(c, p) {
-    return h('li', { class: `ae-ow-part${p.built ? ' is-built' : ''}` }, tile('station', p.id, 56, p.name),
+    return h('li', { class: `ae-ow-part${p.built ? ' is-built' : ''}` }, p.id === 'garden' ? tile('material', 'herb', 56, p.name) : tile('station', p.id, 56, p.name),
       h('div', { class: 'tx' }, h('strong', null, p.name), h('small', null, p.text),
-        p.built ? null : h('ul', { class: 'ae-ow-needs', 'aria-label': 'Needs' }, ...p.cost.map((i) => h('li', { class: i.ok ? 'ok' : 'short' }, tile('material', i.id, 20, i.name), h('span', null, i.name), h('b', null, `${i.have}/${i.need}`)))),
+        p.built || p.locked ? null : h('ul', { class: 'ae-ow-needs', 'aria-label': 'Needs' }, ...p.cost.map((i) => h('li', { class: i.ok ? 'ok' : 'short' }, tile('material', i.id, 20, i.name), h('span', null, i.name), h('b', null, `${i.have}/${i.need}`)))),
         p.why ? h('p', { class: 'why' }, p.why) : null),
       p.built ? h('span', { class: 'done' }, 'Standing') : act(ui, `raise-${p.id}`, 'Raise', () => send({ op: 'upgrade', id: c.id, kind: p.id }), { primary: p.ready, disabled: !p.ready }));
   }
 
   function draw(force = false) {
-    const v = campView(gs.you?.camp, gs.you?.wilds, gs.pos());
-    const sig = JSON.stringify([v, striking, chosen]); if (!force && sig === signature) return; signature = sig;
+    const v = campView(gs.you?.camp, gs.you?.wilds, gs.pos(), gs.level);
+    const sig = JSON.stringify([v, striking, chosen, gs.you?.ladder?.standing]); if (!force && sig === signature) return; signature = sig;
     if (!v) { frame.draw(pane('empty', '', h('p', { class: 'ae-ow-empty' }, 'No ground is yours yet.'))); return; }
     const c = v.camps.find((k) => k.id === chosen) ?? v.camps[0] ?? null;
     const pitch = act(ui, 'pitch', 'Find a place to pitch', () => { ui.closeWindow('camp'); ui.openworld.pitch(); }, { primary: v.canPlace && !c?.near, disabled: !v.canPlace });
     const side = pane('camps', 'is-side',
       section(`Your camps · ${v.count} of ${v.max}`, v.camps.length ? h('ul', { class: 'ae-ow-lines' }, ...v.camps.map((k) => {
         const b = h('button', { type: 'button', class: 'ae-ow-camp', 'data-key': `camp-${k.id}`, 'aria-pressed': String(k === c), style: `--rc:${OATH_BY_ID[k.oath]?.accent ?? 'var(--gold)'}` }, tile('station', 'camp', 40, k.realm),
-          h('span', { class: 'tx' }, h('strong', null, k.mine ? k.realm : `A friend's camp in ${k.realm}`), h('small', null, [k.near ? 'You are here' : `${k.distance} m away`, k.wake ? 'you wake here' : ''].filter(Boolean).join(' · '))));
+          h('span', { class: 'tx' }, h('strong', null, k.mine ? k.realm : k.title), h('small', null, [k.near ? 'You are here' : `${k.distance} m away`, k.wake ? 'you wake here' : ''].filter(Boolean).join(' · '))));
         b.onclick = () => { ui.sfx('click'); chosen = k.id; striking = null; draw(true); };
         return h('li', null, b);
       })) : h('p', { class: 'ae-ow-empty' }, 'None yet. A camp gives you a fire to cook on, a bed, a place to wake and a store that is yours alone.'),
@@ -36,9 +36,10 @@ export function createCampScreen(ui) {
         h('ul', { class: 'ae-ow-lines' }, ...v.storage.rows.filter((r) => v.storage.open || r.stored).map((r) => h('li', { class: 'ae-ow-line ae-ow-store' }, tile('material', r.id, 32, r.name), h('span', { class: 'tx' }, h('strong', null, r.name), h('small', null, `${r.held} carried · ${r.stored} stored`)),
           v.storage.open ? h('span', { class: 'ae-ow-pair' }, act(ui, `put-${r.id}`, 'Store', () => send({ op: 'store', kind: r.id, n: r.held }), { disabled: !r.held || v.storage.used >= v.storage.max }), act(ui, `take-${r.id}`, 'Take', () => send({ op: 'take', kind: r.id, n: r.stored }), { disabled: !r.stored })) : null)))) : null);
     const main = c ? pane('parts', 'is-main',
-      h('div', { class: 'ae-ow-head' }, h('h3', null, c.mine ? `Camp in ${c.realm}` : `A friend's camp in ${c.realm}`), h('p', null, c.rest)),
+      h('div', { class: 'ae-ow-head' }, h('h3', null, c.title), h('p', null, c.rest)),
       h('div', { class: 'ae-ow-acts' }, act(ui, 'rest', 'Rest here', () => { ui.closeWindow('camp'); send({ op: 'rest', id: c.id }); }, { primary: c.near, disabled: !c.near, title: c.near ? null : 'Stand at the camp to rest.' }),
         c.parts.some((p) => p.built) && c.near ? act(ui, 'craft', 'Craft here', () => ui.openWindow('wilds')) : null,
+        c.canWatch ? act(ui, 'watch', gs.you?.ladder?.standing ? 'The watch is on' : 'Keep the watch', () => { ui.closeWindow('camp'); ctx.net?.send?.({ t: 'ladder', op: 'watch', id: c.id }); }, { disabled: !!gs.you?.ladder?.standing, title: 'Three waves come for the fire' }) : null,
         c.near ? null : h('span', { class: 'ae-ow-note' }, `It stands ${c.distance} m away. The map shows the way.`)),
       h('ul', { class: 'ae-ow-parts' }, ...c.parts.map((p) => part(c, p))),
       c.mine && c.near ? h('div', { class: 'ae-ow-strike' }, striking === c.id

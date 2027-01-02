@@ -58,7 +58,7 @@ export function createNotify(ui) {
         h('span', { class: 'ae-item-ic', style: `--rc:${r.color}`, html: itemIcon(it) }),
         h('span', { class: 'ae-lootcard__txt' },
           h('span', { class: 'ae-lootcard__name', style: { color: r.color } }, it.name || 'Item'),
-          h('small', null, r.label)),
+          h('small', null, ui.useOf?.(it.id) || r.label)), // what it is for, once ladder.js is here
         qty > 1 ? h('span', { class: 'ae-lootcard__q ae-num' }, `×${qty}`) : null,
       ], tier, 4600 + i * 220 + (tier === 'legendary' ? 1600 : tier === 'epic' ? 800 : 0));
       card.style.setProperty('--rc', r.color);
@@ -162,7 +162,10 @@ export function createNotify(ui) {
     celebrate({ kind: 'shrine', kicker: 'Shrine attuned', title: oath?.name || name, sub: 'Fast travel unlocked on the world map', oath, sound: null });
   }
 
-  const api = { els: [toasts, loot, stage], toast, showLoot, showGold, levelUp, celebrate, recall, esc };
+  /** Any card of the centre stage, built when its turn comes. opts as for enqueue. */
+  const card = (build, opts) => enqueue(() => { const el = build(); setAccent(el, accentOf(playerOath())); return el; }, opts);
+
+  const api = { els: [toasts, loot, stage], toast, showLoot, showGold, levelUp, celebrate, card, recall, esc };
   ui.notify ||= api;
   return api;
 }
