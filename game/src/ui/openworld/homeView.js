@@ -1,7 +1,7 @@
 // What the Home and Trades screens say, worked out from the realm's word (shared/sim/home.js view). Pure, no DOM.
 import { OATHS, OATH_BY_ID } from '../../../../shared/oaths.js';
 import { MATERIALS } from '../../../../shared/crafting.js';
-import { FINE_STANDING, HOMES, HOME_LEVEL, LAMP_MAX, PIECES, PIECE_MAX, realmName } from '../../../../shared/homes.js';
+import { FINE_STANDING, FITTINGS, HOMES, HOME_LEVEL, LAMP_MAX, PIECES, PIECE_MAX, realmName } from '../../../../shared/homes.js';
 import { CALLS, TRADES, TRADE_RANKS, WORK, batchOf, rankOf, tradeId } from '../../../../shared/trades.js';
 import { HOME_PLOTS } from '../../../../shared/home-ground.js';
 
@@ -17,7 +17,7 @@ export function homeView(you, { chosen = null, pos = null, level = 1, party = []
   const pick = mine.find((m) => m.oath === chosen) ?? (ground.some((g) => g.oath === chosen) ? null : mine.find((m) => m.here) ?? mine[0]) ?? null, look = pick ? null : ground.find((g) => g.oath === chosen) ?? ground[0] ?? null;
   const site = here.site ?? null, guest = site && !site.mine ? { who: site.who, realm: realmName(site.oath), edit: site.edit, enter: site.enter, work: here.post?.by === 'guest' } : null;
   return {
-    mine, ground, guest, price: num(h.price), first: !mine.length, level, open: level >= HOME_LEVEL, pick: pick && { ...pick, answer: HOMES[pick.oath].answer, shopName: HOMES[pick.oath].shop, station: WORK[pick.oath].station, abroad: !!site && site.abroad && pick.here, tend: cost({ timber: 2, [batchOf(pick.oath).raw]: 1 }, you.wilds?.materials) },
+    mine, ground, guest, price: num(h.price), first: !mine.length, level, open: level >= HOME_LEVEL, pick: pick && { ...pick, answer: HOMES[pick.oath].answer, fittings: FITTINGS[pick.oath], shopName: HOMES[pick.oath].shop, station: WORK[pick.oath].station, abroad: !!site && site.abroad && pick.here, tend: cost({ timber: 2, [batchOf(pick.oath).raw]: 1 }, you.wilds?.materials) },
     look: look && { ...look, why: level < HOME_LEVEL ? `The stewards give ground from level ${HOME_LEVEL}.` : !look.at ? `Ask at the steward's board in ${look.realm}, ${look.distance} m from here.` : gold < num(h.price) ? `It asks ${h.price} gold, once. You carry ${gold}.` : '' },
     editors: h.editors ?? [], friends: party.filter((m) => m.id !== self && !(h.editors ?? []).includes(m.name)).map((m) => ({ id: m.id, name: m.name })), canPlace: !!site?.edit, site,
   };

@@ -39,6 +39,14 @@ export function raiseYard(S, n) {
   emblemStanding(S, B, m.inlay, 0, 3.32, 1.86, .3, 0, .06); tub(S, 3.6, -3, .42); tub(S, 3.7, 3.2, .38); for (const [x, y, z, r] of [[3, 0, -1.25, .1], [3.45, 0, -.5, .5], [3.1, .56, -1.05, .35]]) at(S, x, y, z, r, () => { B.box(w, 0, .03, 0, .58, .5, .58); for (const q of [-.26, .26]) { for (const t of [-.3, .3]) { B.box(m.trim, q, 0, t, .09, .56, .05); B.box(m.trim, t, 0, q, .05, .56, .09); } for (const k of [.02, .45]) { B.box(w, 0, k, q * 1.18, .5, .08, .04); B.box(w, q * 1.18, k, 0, .04, .08, .5); } } });
 }
 
+/** An angler's stand: a plank stage out over the edge, a rail to lean on, rod rests, a creel, and a line that goes all the way down. */
+export function raiseBank(S, e) {
+  const B = S.b, m = S.M, w = woodOf(S), down = e.run ?? 2; for (let i = 0; i < 9; i++) B.box(w, 0, .1 + (i % 3) * .006, -1.3 + i * .42, 2.3, .07, .38); for (const s of [-1, 1]) { B.beam(w, [s * .95, .03, -1.5], [s * .95, .03, 2.3], .14, .12); for (const z of [-1, .6, 2.1]) { B.cyl(w, s * 1.02, -Math.min(down + 1, z > 1 ? 4 : 1.6), z, .08, .07, Math.min(down + 1, z > 1 ? 4 : 1.6) + (z < 0 ? .2 : 1.05), 7); if (z > 0) S.col.circle(s * 1.02, z, .1, -2, 1.1); } B.beam(w, [s * 1.02, 1, .6], [s * 1.02, 1, 2.1], .07); }
+  B.beam(w, [-1.02, 1, 2.1], [1.02, 1, 2.1], .08); S.col.box(0, 2.1, 1.05, .08, 0, -2, 1.1); S.col.box(0, .4, 1.15, 1.9, 0, -2, .16, true);
+  const tip = [.55, 2.15, 4.1]; B.beam(w, [.42, .7, .9], tip, .035); B.cyl(m.metal, .43, .72, 1.25, .07, .07, .05, 12, { rx: H }); for (const s of [-.08, .08]) B.beam(m.metal, [.47 + s, 1, 2.1], [.47 + s * 1.6, 1.28, 2.1], .02); B.beam(M('cloth.banner', { tint: '#e6dac2' }), tip, [.55, -down, 4.3], .009); B.sphere(m.red ?? m.inlay, .55, -down + .04, 4.3, .06, 8);
+  B.lathe(M('wood.weathered', { tint: '#b08d57' }), -.72, .17, -.4, [[.2, 0], [.27, .1], [.25, .3], [.15, .36], [0, .34]], 14); B.cyl(w, -.72, .17, .5, .19, .17, .3, 10); emblemStanding(S, B, m.inlay, 0, 1.3, 2.16, .2, 0, .05); B.box(w, 0, 1, 2.1, .1, .4, .06);
+}
+
 // ------------------------------------------------------------------------------------------------ furnishing
 const TINTS = ['#7a2f2a', '#2f4a66', '#4d5a35', '#8a6a34', '#4a3350', '#6e4a30'];
 const frame4 = (B, m, w, d, h, t = .06) => { for (const s of [-1, 1]) for (const e of [-1, 1]) B.box(m, s * (w / 2 - t / 2 - .02), 0, e * (d / 2 - t / 2 - .02), t, h, t); };

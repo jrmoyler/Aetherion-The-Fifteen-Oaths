@@ -253,6 +253,7 @@ export function createAudio(ctx, opts = {}) {
     if (Math.hypot(p.x - o.center[0], p.z - o.center[1]) < SANCTUARY.cityRadius) return 'stone';
     return SURFACE[o.biome] || 'earth';
   }
+  bus.on('home:room', (p) => amb.setRoom(p?.oath ?? null));
   bus.on('world:weather', (w) => amb.setWeather(w?.kind, w?.intensity));
   bus.on('player:splash', ({ impactSpeed = 0 }) => {
     if (!E.ready) return;

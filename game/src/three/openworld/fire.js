@@ -59,8 +59,8 @@ export function createFireLights(scene, count) {
       time += dt;
       lights.forEach((l, i) => {
         const f = near[i]; if (!f || f.d > 90) { l.intensity = 0; return; }
-        l.position.copy(f.at); if (!calm) { const s = f.at.x; l.position.x += .09 * Math.sin(time * 6.1 + s); l.position.z += .09 * Math.sin(time * 7.7 + s * 2); l.position.y += .06 * Math.sin(time * 11 + s); }
-        l.color.copy(f.color); l.distance = 15 + 9 * night; l.intensity = f.power * (1 + .7 * night);
+        l.position.copy(f.at); if (!calm && !f.still) { const s = f.at.x; l.position.x += .09 * Math.sin(time * 6.1 + s); l.position.z += .09 * Math.sin(time * 7.7 + s * 2); l.position.y += .06 * Math.sin(time * 11 + s); }
+        l.color.copy(f.color); l.distance = 15 + 9 * night; l.intensity = f.power * (f.still ? 1 : 1 + .7 * night);
       });
       let key = ''; for (const f of near) key += f.id; if (key !== known) { known = key; far.set(near.map((f) => ({ x: f.at.x, y: f.at.y, z: f.at.z, color: f.color }))); }
       far.update(dt, night, calm);

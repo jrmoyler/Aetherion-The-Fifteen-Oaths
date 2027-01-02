@@ -3,7 +3,7 @@
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
 
-export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ','], ['elements', 'Elements', null], ['home', 'Home', ''], ['trades', 'Trades', '']];
+export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y'], ['beasts', 'Beasts', ','], ['elements', 'Elements', null], ['home', 'Home', null], ['trades', 'Trades', null]];
 
 export function createFrame(ui, id, title) {
   const close = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close', html: ICONS.close });
@@ -13,6 +13,10 @@ export function createFrame(ui, id, title) {
     b.onclick = () => { if (page !== id) { ui.sfx('click'); ui.openWindow(page); } };
     return b;
   }));
+  // With large letters the row can still be wider than the window: then it slides, and the tab you are on is brought into it. Seen here
+  // both when the window opens and when a phone is turned.
+  const here = tabs.querySelector('[aria-current]');
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (here && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = here.offsetLeft - (tabs.clientWidth - here.offsetWidth) / 2; }).observe(tabs);
   const said = h('p', { class: 'ae-ow__said', role: 'status', 'aria-live': 'polite' });
   const body = h('div', { class: 'ae-ow__body' });
   const win = h('div', { class: `ae-window ae-panel ae-ow ae-ow--${id}`, hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },

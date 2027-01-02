@@ -26,6 +26,7 @@ export const BIOME_BEDS = {
 export function createAmbience(E) {
   let bed = null;
   let weather = null; // {layer, kind}
+  let room = null; // the bed of a home while the hero is under its roof
 
   function envGain(start = 0) { const g = E.ac.createGain(); g.gain.value = start; return g; }
 
@@ -205,10 +206,15 @@ export function createAmbience(E) {
   }
 
   return {
-    dispose() { bed?.stop(); weather?.stop(); bed = null; weather = null; },
+    dispose() { bed?.stop(); weather?.stop(); room?.stop(); bed = weather = room = null; },
     setBiome(name) {
       if (!E.ready || bed?.name === name) return;
-      bed?.stop(); bed = startBed(name);
+      bed?.stop(); bed = startBed(name); if (room) bed.setLevel(OUTSIDE);
+    },
+    /** Under a roof the country falls back to a murmur, and the house has a voice of its own. null: out of doors again. */
+    setRoom(oath) {
+      if (!E.ready) return; const name = oath && ROOM_BEDS[+oath.slice(5) - 1] ? `__room${+oath.slice(5)}` : null; if ((room?.name ?? null) === name) return;
+      room?.stop(); room = name ? startBed(name) : null; bed?.setLevel(room ? OUTSIDE : 1); weather?.setLevel(room ? OUTSIDE : 1);
     },
     setWeather(kind, intensity = 1) {
       if (!E.ready) return;
@@ -224,3 +230,6 @@ export function createAmbience(E) {
 }
 BIOME_BEDS.__rain = { rain: 1 };
 BIOME_BEDS.__storm = { rain: 1.2, thunder: 1, wind: 0.6 };
+// What is heard inside each realm's home: its fire, and one quiet thing that is the realm's own.
+const OUTSIDE = .22, ROOM_BEDS = [{ rumble: .12 }, { chimes: .2 }, { hum: .16 }, { surf: .14 }, { chimes: .16 }, { whistle: .2 }, { insects: .12 }, { rain: .07 }, { chimes: .14 }, { hum: .1 }, { rumble: .08 }, { chimes: .18 }, { chimes: .22 }, { tick: .5 }, { hum: .18 }];
+ROOM_BEDS.forEach((own, i) => { BIOME_BEDS[`__room${i + 1}`] = { crackle: .35, ...own }; });
