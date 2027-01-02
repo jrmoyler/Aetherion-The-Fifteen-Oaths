@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Stage, hallMaterials } from '../dungeons/stage.js';
 import { DRESS, LAMP } from '../dungeons/dress.js';
 import { plate } from '../dungeons/hall.js';
+import { LOOK } from '../dungeons/look.js';
 import { PLACES, historyOf } from '@shared/places.js';
 
 const T = Math.PI * 2, many = (n, f) => { for (let i = 0; i < n; i++) f(i, n > 1 ? i / (n - 1) : .5); };
@@ -48,8 +49,8 @@ function tower(k, S, D) {
   k.strut('bark', [0, 10.5, 0], [0, 13.6, 0], .05, { color: '#7a6244' }); k.sheet((u, v) => [.05 + u * 1.9, 13.4 - v * 1 - u * .18, Math.sin(u * 5) * .16 * u], 1.9, 1, { color: S[3], nu: 9, nv: 4 }); k.sheet((u, v) => [.05 + (1 - u) * 1.9, 13.4 - v * 1 - (1 - u) * .18, Math.sin((1 - u) * 5) * .16 * (1 - u)], 1.9, 1, { color: S[3], nu: 9, nv: 4 });
 }
 /** The place `key`; ground(x, z) gives the ground's height there above the middle, in its own frame. */
-export function buildPlace(key, { low = false, ground = () => 0, materials = null } = {}) {
-  const t = PLACES.find((p) => p.key === key), D = DRESS[t.n - 1], S = STYLE[t.n - 1], own = !materials, M = materials ?? hallMaterials(D, low), k = new Stage(t.n * 97 + key.length * 13, low ? .5 : 1, null), solids = [], drums = [], g = ground, signs = [];
+export function buildPlace(key, { low = false, ground = () => 0, materials = null, way = null } = {}) {
+  const t = PLACES.find((p) => p.key === key), D = { ...DRESS[t.n - 1], ...LOOK[t.n - 1] }, S = STYLE[t.n - 1], own = !materials, M = materials ?? hallMaterials(D, low), k = new Stage(t.n * 97 + key.length * 13, low ? .5 : 1, null), solids = [], drums = [], g = ground, signs = [];
   const lamp = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffc98a'), .45), low3 = (x, z, w, d) => Math.min(g(x, z), g(x + w / 2, z + d / 2), g(x - w / 2, z + d / 2), g(x + w / 2, z - d / 2), g(x - w / 2, z - d / 2)) * .5 + g(x, z) * .5;
   const home = (x, z, w, d, story) => { const ry = Math.atan2(-x, 4 - z), y = low3(x, z, w, d) + .1; house(k, S, x, z, ry, w, d, y, lamp, story); if (S[0] === 'round') drums.push([x, z, w * .58, y - 2, y + 7]); else solids.push([x, z, w / 2 + .1, d / 2 + .1, y - 2, y + S[4] * (story > 1 ? 1.7 : 1) + 1.5, ry]); };
   const thing = (x, z, ry, f, r, h = 2) => { const y = g(x, z); k.at(x, y, z, ry); f(k); k.at(); if (r) drums.push([x, z, r, y - 1, y + h]); };
@@ -65,7 +66,15 @@ export function buildPlace(key, { low = false, ground = () => 0, materials = nul
   } else {
     const y = g(-5.2, -4.6); k.at(-5.2, y, -4.6, .5); tower(k, S, D); k.at(); drums.push([-5.2, -4.6, 2.1, y - 2, y + 6.25]); home(4.8, -6, 5, 4.2, 1); thing(0, -1.8, 0, (q) => hearth(q, lamp), .95, 1); thing(2.5, -1.6, -1.4, bench, .7, .6); prop(-.6, -7.4, 0, 2); thing(6.8, 3.6, 0, (q) => post(q, D), .2, 3);
   }
-  const q = plate(2.3, .46, low, true), sx = t.kind === 'watch' ? -3.4 : 2.9, sz = 10.4, sy = g(sx, sz); q.write([t.name]); q.position.set(sx, sy + 1.72, sz + .08); signs.push(q); k.at(sx, sy, sz); for (const s of [-1, 1]) k.block('timber', [.14, 3, .14], { at: [s * 1.28, -1, 0], color: '#5f4a35' }); k.block('wood', [2.5, .62, .08], { at: [0, 1.41, 0], color: '#77603f' }); k.at(); drums.push([sx, sz, .5, sy - 1, sy + 2]);
+  // The name over the way in, in letters that can be read from the road, on both sides of the board.
+  const sz = 12.4, sy = Math.max(g(-2.7, sz), g(2.7, sz), g(0, sz)); for (const s of [-1, 1]) { const y = g(s * 2.7, sz); k.at(s * 2.7, y, sz); k.block('timber', [.24, sy - y + 4.9, .24], { at: [0, -1, 0], color: '#5f4a35' }); k.block('trim', [.5, 1.3, .5], { at: [0, -1, 0], color: S[2] }); k.at(); drums.push([s * 2.7, sz, .34, y - 1, y + 4]); }
+  k.at(0, sy, sz); k.block('timber', [6, .2, .28], { at: [0, 3.82, 0], color: '#5f4a35' }); k.block('wood', [4.9, 1.02, .1], { at: [0, 2.74, 0], color: '#77603f' }); for (const s of [-1, 1]) k.strut('metal', [s * 2.1, 3.7, 0], [s * 2.1, 3.9, 0], .03, { color: '#4a4844' }); k.at();
+  for (const s of [1, -1]) { const q = plate(4.7, .86, low, true, true); q.write([t.name]); q.position.set(0, sy + 3.25, sz + s * .07); if (s < 0) q.rotation.y = Math.PI; signs.push(q); }
+  if (way) { // stepping stones to the road, and a finger there that says what lies this way
+    const [wx, wz] = way, l = Math.hypot(wx, wz - sz), ux = wx / l, uz = (wz - sz) / l, n = Math.floor((l - 3) / 1.5); for (let i = 0; i < n; i++) { const d = 1 + i * 1.5, w = Math.sin(i * .7) * .5, x = ux * d + uz * w, z = sz + uz * d - ux * w, r = .42 + k.rnd() * .2; k.at(x, g(x, z), z, k.rnd() * 3); k.turned('trim', [[0, .09], [r * .9, .08], [r, .03], [r, -.3]].reverse(), { color: i % 3 ? '#a39b8d' : '#8f887c', seg: 7, scale: [1, 1, .8] }); }
+    const d = Math.max(3, l - 5), x = ux * d + uz * 1.7, z = sz + uz * d - ux * 1.7, y = g(x, z), ry = Math.atan2(ux, uz); k.at(x, y, z, ry); k.block('timber', [.18, 3.9, .18], { at: [0, -1, 0], color: '#5f4a35' }); k.cut('wood', [[-1.5, 0], [1.25, 0], [1.6, .32], [1.25, .64], [-1.5, .64]], .09, { at: [0, 2.05, .14], color: '#77603f' }); k.at(); drums.push([x, z, .3, y - 1, y + 2.6]);
+    const q = plate(2.6, .54, low, true, true); q.write([t.name]); q.position.set(x + Math.sin(ry) * .2, y + 2.37, z + Math.cos(ry) * .2); q.rotation.y = ry; q.translateX(-.14); signs.push(q);
+  }
   const group = k.meshes(M, { name: t.name, shadows: !low }); for (const o of group.children) if (/:(wall|ceil)$/.test(o.name)) o.castShadow = true; group.add(...signs);
   return { key, group, solids, drums, dispose() { group.removeFromParent(); group.traverse((o) => { if (o.isMesh && !signs.includes(o)) o.geometry.dispose(); }); for (const s of signs) s.drop(); if (own) M.dispose(); } };
 }

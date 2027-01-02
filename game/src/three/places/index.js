@@ -2,17 +2,18 @@
 import { buildPlace } from './hamlet.js';
 import { hallMaterials } from '../dungeons/stage.js';
 import { DRESS } from '../dungeons/dress.js';
+import { LOOK } from '../dungeons/look.js';
 import { PLACE_BY_KEY, GROUND_BY_KEY, quarterAt, roadName } from '@shared/places.js';
 import { hallAt, hallOf, roomAt } from '@shared/dungeons.js';
 import { roadInfo } from '@shared/terrain.js';
 import { OATHS, regionAt } from '@shared/oaths.js';
 
 export function initPlaces(ctx) {
-  const low = ctx.quality?.name === 'low', reach = low ? 150 : 270, all = (ctx.net?.welcome?.world?.places ?? []).map(([key, x, y, z, ry]) => ({ key, x, y, z, ry, n: parseInt(key, 10) })), up = new Map(), kits = new Map();
+  const low = ctx.quality?.name === 'low', reach = low ? 150 : 270, all = (ctx.net?.welcome?.world?.places ?? []).map(([key, x, y, z, ry, wx, wz]) => ({ key, x, y, z, ry, wx, wz, n: parseInt(key, 10) })), up = new Map(), kits = new Map();
   let clock = 9;
   function raise(t) {
-    const c = Math.cos(t.ry), s = Math.sin(t.ry), out = (x, z) => [t.x + x * c + z * s, t.z - x * s + z * c], M = kits.get(t.n) ?? hallMaterials(DRESS[t.n - 1], low); kits.set(t.n, M);
-    const made = buildPlace(t.key, { low, materials: M, ground: (x, z) => { const [a, b] = out(x, z); return ctx.world.heightAt(a, b) - t.y; } }); made.group.position.set(t.x, t.y, t.z); made.group.rotation.y = t.ry; made.group.updateMatrixWorld(true);
+    const c = Math.cos(t.ry), s = Math.sin(t.ry), out = (x, z) => [t.x + x * c + z * s, t.z - x * s + z * c], M = kits.get(t.n) ?? hallMaterials({ ...DRESS[t.n - 1], ...LOOK[t.n - 1] }, low); kits.set(t.n, M);
+    const made = buildPlace(t.key, { low, way: Number.isFinite(t.wx) ? [(t.wx - t.x) * c - (t.wz - t.z) * s, (t.wx - t.x) * s + (t.wz - t.z) * c] : null, materials: M, ground: (x, z) => { const [a, b] = out(x, z); return ctx.world.heightAt(a, b) - t.y; } }); made.group.position.set(t.x, t.y, t.z); made.group.rotation.y = t.ry; made.group.updateMatrixWorld(true);
     made.shapes = []; for (const [x, z, hw, hd, y0, y1, ry] of made.solids) { const [a, b] = out(x, z); made.shapes.push(ctx.collision?.addBox(a, b, hw, hd, t.ry + ry, t.y + y0, t.y + y1, { tag: 'place' })); }
     for (const [x, z, r, y0, y1] of made.drums) { const [a, b] = out(x, z); made.shapes.push(ctx.collision?.addCircle(a, b, r, t.y + y0, t.y + y1, { tag: 'place' })); }
     made.group.traverse((o) => { o.matrixAutoUpdate = false; }); ctx.scene.add(made.group); up.set(t.key, made); made.group.visible = false;

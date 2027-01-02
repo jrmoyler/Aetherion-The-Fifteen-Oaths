@@ -31,6 +31,11 @@ function ground(S, n, x0, z0, clear) {
   }
   return null;
 }
+/** The nearest point of a road to (x, z), or null: places are found by people who walk the roads. */
+function wayside(x, z, oath, S) {
+  for (let r = 0; r <= 420; r += 6) { const n = Math.max(1, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (roadInfo(px, pz).d < 4 && S.regionOf(px, pz) === oath && landOk(px, pz) != null) return { x: px, z: pz }; } }
+  return null;
+}
 export function init(S) {
   const clear = [...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })).concat((S.dungeonDoors ?? []).map((d) => ({ x: d.x, z: d.z, r: 34 })), (S.storyEncounters ?? []).map((c) => ({ x: c.x, z: c.z, r: 50 })), S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 15 })), S.wilds.herds.map((c) => ({ x: c.x, z: c.z, r: 32 })));
   S.places = [];
@@ -39,10 +44,10 @@ export function init(S) {
     // The town beside the place the story already calls by its name; the village and the watch house on the way up to the capital.
     const base = town ?? site ?? { x: c[0], z: c[1] + 260 }, dx = base.x - c[0], dz = base.z - c[1], side = p.n % 2 ? 1 : -1;
     const want = p.kind === 'town' ? base : p.kind === 'village' ? { x: c[0] + dx * .72 + dz * .42 * side, z: c[1] + dz * .72 - dx * .42 * side } : { x: c[0] + dx * .86 - dz * .55 * side, z: c[1] + dz * .86 + dx * .55 * side };
-    const at = ground(S, p.n, want.x, want.z, clear); if (!at) throw new Error(`No ground for ${p.name}`);
+    const beside = wayside(want.x, want.z, oathOf(p.n), S) ?? want, at = ground(S, p.n, beside.x, beside.z, clear); if (!at) throw new Error(`No ground for ${p.name}`);
     clear.push({ ...at, r: 78 });
-    const ry = Math.atan2(c[0] - at.x, c[1] - at.z), host = { x: at.x + Math.sin(ry) * 5.2, z: at.z + Math.cos(ry) * 5.2 };
-    S.places.push({ ...p, x: q2(at.x), z: q2(at.z), y: q2(at.y), ry: Math.round(ry * 1000) / 1000 });
+    const way = wayside(at.x, at.z, oathOf(p.n), S) ?? { x: c[0], z: c[1] }, ry = Math.atan2(way.x - at.x, way.z - at.z), host = { x: at.x + Math.sin(ry) * 5.2, z: at.z + Math.cos(ry) * 5.2 };
+    S.places.push({ ...p, x: q2(at.x), z: q2(at.z), y: q2(at.y), ry: Math.round(ry * 1000) / 1000, wx: q2(way.x), wz: q2(way.z) });
     S.addEnt({ id: `pl-${p.key}`, k: 'n', team: 0, name: genName(makeRng(S.seed + 7001 + p.n * 31 + p.kind.length * 977)), oath: oathOf(p.n), cls: null, model: 'npc-resident', role: p.who, place: p.key,
       lvl: 30, x: q2(host.x), y: q2(S.groundY(host.x, host.z)), z: q2(host.z), ry: q2(ry), anim: 'idle', hp: 1000, mhp: 1000, alive: true, st: [], fxVer: 0, tgt: null, radius: 0.5 });
   }
@@ -61,7 +66,7 @@ function nameGrounds(S) {
 }
 // The key of the story's own site in each exchange town (shared/saga).
 const TOWN_SITES = ['ash', 'melt', 'reach', 'sluice', 'steps', 'vale', 'margin', 'fen', 'ward', 'haven', 'ford', 'hearth', 'market', 'rest', 'shift'];
-export const world = (S) => ({ grounds: S.grounds.map((g) => [g.key, g.x, g.z]), places: S.places.map((p) => [p.key, p.x, p.y, p.z, p.ry]) });
+export const world = (S) => ({ grounds: S.grounds.map((g) => [g.key, g.x, g.z]), places: S.places.map((p) => [p.key, p.x, p.y, p.z, p.ry, p.wx, p.wz]) });
 
 const known = (list, ok) => new Set((Array.isArray(list) ? list : []).filter((k) => typeof k === 'string' && ok(k)));
 export function join(S, p, saved) {
@@ -121,5 +126,5 @@ export function choose(S, p, n, option) {
 /** Offline, with a chosen starting place only: /place 3-town stands the hero at its edge. */
 export function command(S, p, cmd, rest) {
   const t = cmd === 'place' && S.places.find((q) => q.key === rest); if (!t) return false;
-  S.place(p, t.x + Math.sin(t.ry) * 16, t.z + Math.cos(t.ry) * 16, 'travel'); return true;
+  p.ry = Math.atan2(t.x - t.wx, t.z - t.wz); S.place(p, t.wx, t.wz, 'hall'); return true;
 }
