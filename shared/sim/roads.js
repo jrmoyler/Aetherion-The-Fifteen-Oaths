@@ -77,7 +77,7 @@ function pickKind(S, p, holding) {
 }
 const crowded = (S, at) => S.lairs.some((l) => near2(l, at) < 90 * 90) || S.camps.some((c) => near2(c, at) < 34 * 34)
   || S.storyEncounters.some((s) => !s.resolved && near2(s, at) < 60 * 60) || S.rifts.list.some((r) => near2(r, at) < 60 * 60);
-const busy = (S, p) => p.match || p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
+const busy = (S, p) => p.match || p.warWatch || p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
 /** On a walking leg of the opening: after the breach, while the story sends the hero to a person or a shrine. */
 const opening = (S, p) => S.roads.on && p.campaignStep >= 4 && !campaignFinished(p) && (p.road.met ?? 0) < OPENING.most
   && [...p.quests.values()].some((q) => q.chapter && !q.done && ['talk', 'discover', 'interact'].includes(q.kind));
@@ -115,6 +115,7 @@ export function tick(S) {
     if (sc || S.t < (w.spared ?? 0) || !(early || ready(S, p))) continue;
     w.need ||= (quiet[0] + S.roads.rng() * (quiet[1] - quiet[0])) * (!early && p.company?.warned > S.t ? FOREWARNED.quiet : 1); // they have read the record of this road
     if (S.t - w.since < w.need || w.walked < walked || step < 1.5) continue;
+    if (!early && S.warWork?.('watch', p.x, p.z)) continue; // this road is watched (wars.js)
     const d = ROAD.ahead[0] + S.roads.rng() * (ROAD.ahead[1] - ROAD.ahead[0]);
     const at = { x: p.x + dx / step * d, z: p.z + dz / step * d };
     if (landOk(at.x, at.z) == null || lavaAt(at.x, at.z) > 0.1 || S.inSafe(at.x, at.z) || crowded(S, at)) continue; // try again a few paces on

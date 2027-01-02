@@ -100,10 +100,13 @@
 .ae-duel-strip .edge { font: 600 12px var(--sans); color: var(--text-2); letter-spacing: .04em; }
 .ae-duel-strip .edge.is-warn { color: var(--bad); }
 .ae-duel-strip .ae-btn { min-height: 30px; padding: 2px 12px; font-size: 13px; }
-#ui .ae-war-strip { display: block; position: static; transform: none; flex: none; border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 6px 12px; pointer-events: none; font: 600 12px/1.3 var(--sans); letter-spacing: 0; white-space: normal; background: rgba(10, 16, 24, .9); }
+#ui .ae-war-strip { display: block; position: static; transform: none; flex: none; border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 8px 12px 10px; pointer-events: none; font: 400 13px/1.35 var(--sans); font-variant: normal; letter-spacing: 0; white-space: normal; background: rgba(10, 16, 24, .9); }
 #ui .ae-war-strip[hidden] { display: none; }
-.ae-war-strip i:last-child { display: none; }
-.ae-war-strip i { display: inline-block; margin-right: 9px; width: 8px; height: 8px; background: var(--rel-hostile); transform: rotate(45deg); box-shadow: 0 0 8px var(--rel-hostile); }
+#ui.is-touch .ae-war-strip { order: -1; } /* a phone's column is short: what the place is comes first */
+#ui:has(.ae-war-strip:not([hidden])) .ae-onboarding { display: none; }
+.ae-war-strip strong { font: 500 15px/1.2 var(--serif); color: #fff3d8; } .ae-war-strip p { margin: 4px 0 8px; text-wrap: pretty; }
+#ui .ae-war-strip .ae-btn { pointer-events: auto; width: 100%; min-height: 36px; font: 500 13px/1.2 var(--sans); letter-spacing: 0; font-variant: normal; text-transform: none; white-space: normal; } #ui.is-touch .ae-war-strip .ae-btn { min-height: 44px; }
+.ae-war-strip i { display: inline-block; margin-right: 9px; width: 8px; height: 8px; background: #b9b2a2; transform: rotate(45deg); } .ae-war-strip.is-up i { background: var(--rel-hostile); }
 .ae-banner.ae-banner--war .ae-banner__name { color: #ffd2c4; }
 .ae-banner.ae-banner--war .ae-banner__rule { color: var(--rel-hostile); }
 .ae-banner.ae-banner--duel .ae-banner__rule { color: var(--rel-duel); }
