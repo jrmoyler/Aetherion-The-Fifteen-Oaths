@@ -369,6 +369,8 @@
 .ae-el-marks { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 24px; }
 .ae-home-choices + .ae-ow-acts { margin-top: 12px; }
 /* Upright, the corners are taken by the map, the tips and the potions: the bar stands below them, over the day's errands. */
-@media (orientation: portrait) and (max-width: 560px) { #ui.is-touch .ae-home-bar { top: calc(302px + var(--sat)); width: calc(100vw - 20px); z-index: 6; padding: 10px; } }
-/* Upright, the bar and the cards want the same strip: while a home is arranged the cards step aside, and come back with Done. */
-@media (orientation: portrait) and (max-width: 600px) { #ui.is-arranging :is(.ae-story-objective, .ae-quests, .ae-guide, .ae-notes, .ae-onboarding, .rf-tracker, .cn-cta, .dl-tag) { display: none; } }
+@media (orientation: portrait) and (max-width: 560px) { #ui.is-touch .ae-home-bar { top: calc(166px + var(--sat)); width: calc(100vw - 20px); z-index: 6; padding: 10px; } }
+/* Upright, the bar, the cards and the potions want the same strip: while a home is arranged the others step aside, and come back with Done. */
+@media (orientation: portrait) and (max-width: 600px) { #ui.is-arranging :is(.ae-story-objective, .ae-quests, .ae-guide, .ae-notes, .ae-onboarding, .rf-tracker, .cn-cta, .dl-tag, .ae-hotrow, .ae-belt, .ae-interact) { display: none; }
+  /* The task list and the prologue name the same person and the same road: one of them is enough. */
+  #ui.is-touch .ae-help-dock:has(> .ae-guide:not([hidden])) > .ae-quests { display: none; } }
