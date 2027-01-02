@@ -10,5 +10,6 @@ export function indoors(D, { scene, sun, hemi, renderer }) {
   scene.environmentIntensity = .32;
   _c.set(D.fog); scene.fog?.color.copy(_c); if (scene.fog) scene.fog.density = .011;
   if (scene.background?.isColor) scene.background.copy(_c);
-  if (renderer) renderer.toneMappingExposure = 1.04;
+  // Eyes get used to dark stone: the darker a hall's walls, the more is made of its light.
+  if (renderer) { _c.set(D.c.wall); renderer.toneMappingExposure = 1.25 + Math.min(.55, Math.max(0, .32 - (_c.r * .3 + _c.g * .6 + _c.b * .1)) * 2.4); }
 }
