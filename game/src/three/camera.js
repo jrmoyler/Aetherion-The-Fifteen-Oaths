@@ -27,6 +27,11 @@ export const LONGEST_SHAKE = .5;
 export const PUSH_TIME = .22;
 export const pushCurve = (t) => t <= 0 || t >= PUSH_TIME ? 0 : Math.min(1, t / .025) * (1 - t / PUSH_TIME) ** 2;
 /** Camera–pivot distance below which the local player's body fades out (it would cut the near plane). */
+/** Metres from a point to the walls and ceiling of a room along a direction, short of them by a hand. */
+function roomFor(room, x, y, z, bx, by, bz) {
+  let far = by > 0 ? Math.max(0, (room.top - .35 - y) / by) : Infinity; for (const w of room.sides) { const v = bx * w.nx + bz * w.nz; if (v < 0) far = Math.min(far, Math.max(0, ((x - w.x) * w.nx + (z - w.z) * w.nz - .3) / -v)); }
+  return far;
+}
 export const BODY_FADE_DIST = 1.35;
 
 // Shares of the half screen: a boss's head stays below the bar with its name if there is room for it.
@@ -54,7 +59,7 @@ export class OrbitCamera {
     cam.fov = CAM.fov * 180 / Math.PI;
     cam.inertia = 0;
     this.cam = cam;
-    this.yaw = 0; this.pitch = CAM.pitch; this.dist = CAM.defaultDist; this.curDist = CAM.defaultDist;
+    this.yaw = 0; this.pitch = CAM.pitch; this.dist = CAM.defaultDist; this.curDist = CAM.defaultDist; this.swing = 0; this.swingTo = 0; this.swingT = 0;
     this.pivot = new Vector3(0, 0, 0); this.pivotInit = false;
     this.target = null; // actor
     this.shake = 0; this.shakeDur = 0; this.shakeT = 0;
@@ -174,6 +179,11 @@ export class OrbitCamera {
 
   /** 0..1: how much a boss crowds the point `p`. One that has not been hurt yet counts too, from a little nearer: the
    *  fight opens with its entrance, not with the first wound. Remembers which one (this.boss). */
+  /** How far a boom could reach in a room before its walls, its ceiling or something standing in it. */
+  boomIn(room, yaw, pitch, dist, clearance) {
+    const c = Math.cos(pitch), bx = -Math.sin(yaw) * c, by = Math.sin(pitch), bz = -Math.cos(yaw) * c, y = this.pivot.y, x = this.pivot.x - Math.cos(yaw) * .2, z = this.pivot.z + Math.sin(yaw) * .2; // from the shoulder, as the boom itself
+    return Math.min(dist * (this.ctx.collision?.segmentHit?.(x, y, z, x + bx * dist, y + by * dist, z + bz * dist, clearance) ?? 1), roomFor(room, x, y, z, bx, by, bz));
+  }
   bossPresence(p) {
     let most = 0; this.boss = null;
     this.ctx?.actors?.forEach?.((a) => {
@@ -350,8 +360,20 @@ export class OrbitCamera {
       pitch = I.p0 + (this.pitch - I.p0) * e;
       if (u >= 1) this.intro = null;
     }
+    // With a wall close behind, the camera goes round the hero rather than into the back of their head: the smallest turn that
+    // leaves room to see them whole, and straight again when they step away from the wall.
+    const home = ctx.openworld?.homes?.roomAt?.(ap) ?? null;
+    if (home) {
+      if ((this.swingT -= dt) <= 0) {
+        this.swingT = .1; const sees = (o) => this.boomIn(home, yaw + o, pitch, dist, clearance); let to = 0, most = sees(0);
+        if (most < (this.swingTo ? 2.5 : 2.1)) { const side = this.swingTo < 0 ? -1 : 1; for (let i = 1; i <= 12 && most < 2.3; i++) { const o = Math.ceil(i / 2) * .42 * (i % 2 ? side : -side), l = sees(o); if (l > most + .15) { most = l; to = o; } } }
+        this.swingTo = to;
+      }
+      this.swing += (this.swingTo - this.swing) * (1 - Math.exp(-5 * dt));
+    } else if (this.swing) { this.swingT = this.swingTo = 0; this.swing *= Math.exp(-5 * dt); if (Math.abs(this.swing) < .002) this.swing = 0; }
+    yaw += this.swing;
     // shoulder offset (right), smaller when zoomed out
-    const shoulder = CAM.shoulder * Math.min(1, 4.5 / Math.max(dist, 2.5)) * Math.min(1, .3 + .7 * cam.aspect) + 0.08; // a portrait frame has no side to give away
+    const shoulder = (home ? .2 : 1) * CAM.shoulder * Math.min(1, 4.5 / Math.max(dist, 2.5)) * Math.min(1, .3 + .7 * cam.aspect) + 0.08; // a portrait frame has no side to give away, nor has a small room
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
@@ -401,9 +423,9 @@ export class OrbitCamera {
     }
     // In a home the camera is in the room with the hero, never left behind in the porch or up in the rafters. The boom is free to
     // follow through the doorway for a moment, and then the walls hold it.
-    const room = ctx.openworld?.homes?.roomAt?.(ap) ?? null;
+    const room = home;
     if (room) {
-      let far = this.curDist; for (const w of room.sides) { const v = bx * w.nx + bz * w.nz; if (v < 0) far = Math.min(far, Math.max(0, ((px - w.x) * w.nx + (pz - w.z) * w.nz - .3) / -v)); } if (by > 0) far = Math.min(far, Math.max(0, (room.top - .35 - py) / by));
+      const far = Math.min(this.curDist, roomFor(room, px, py, pz, bx, by, bz));
       this.roomK = this.reducedMotion || this.roomWas !== room ? (this.roomWas || this.reducedMotion ? 1 : 0) : Math.min(1, this.roomK + dt * 4); this.curDist += (far - this.curDist) * this.roomK;
     }
     this.roomWas = room;
