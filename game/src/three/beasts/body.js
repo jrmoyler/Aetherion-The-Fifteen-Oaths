@@ -10,7 +10,7 @@ const near01 = (v) => Math.max(0, Math.min(1, v));
 /** How far into the run an animal is at `speed`, and how fast each gait must play. Pure. */
 export function gait(speed, walk, run) {
   const go = near01(speed / Math.max(.15, walk * .45)), k = near01((speed - walk * 1.15) / Math.max(.3, run * .72 - walk * 1.15));
-  return { go, run: k, walkRate: Math.max(.35, Math.min(2.1, speed / walk)), runRate: Math.max(.5, Math.min(1.7, speed / run)) };
+  return { go, run: k, walkRate: Math.max(.35, Math.min(2.1, speed / walk)), runRate: Math.max(.5, Math.min(2.4, speed / run)) };
 }
 
 export function createBeastBody(gltf, parent, { low = false, shadows = true } = {}) {

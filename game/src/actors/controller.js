@@ -467,9 +467,9 @@ export class PlayerController {
       const lift = !this.grounded && lava > 0 && terr >= wl
         ? thermalAt(nx, nz, lava) * Math.max(0, 1 - Math.max(0, pos.y - terr) / 18) : 0;
       // Some rides come down slowly, for as long as they can hold it.
-      const held2 = riding?.ride.fall && !this.grounded && initialVy < 0 && riding.fallT < riding.ride.fall;
-      if (held2) riding.fallT += dt; else if (riding && this.grounded) riding.fallT = 0;
-      this.vel.y = Math.max(held2 ? -3.2 : -T.terminal, initialVy - (T.gravity - lift) * (held2 ? .4 : 1) * dt);
+      const floating = riding?.ride.fall && !this.grounded && initialVy < 0 && riding.fallT < riding.ride.fall;
+      if (floating) riding.fallT += dt; else if (riding && this.grounded) riding.fallT = 0;
+      this.vel.y = Math.max(floating ? -3.2 : -T.terminal, initialVy - (T.gravity - lift) * (floating ? .4 : 1) * dt);
       ny = pos.y + (initialVy + this.vel.y) * 0.5 * dt;
       ny = this.clipRise(nx, nz, pos.y, ny, h * .95);
       if (this.vel.y <= 0 && (ny <= g || (this.grounded && pos.y - g <= T.stepDown))) {
