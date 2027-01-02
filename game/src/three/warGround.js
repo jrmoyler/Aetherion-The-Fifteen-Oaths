@@ -26,7 +26,7 @@ function gear(k, r, at, rot = [0, 0, 0], teeth = 14, thick = .16) {
 function courses(k, len, h, d, y0, o = {}) {
   const rows = k.detail > .7 ? Math.round(h / .62) : Math.round(h / 1.2), rh = h / rows;
   for (let r = 0; r < rows; r++) {
-    const n = Math.max(1, Math.round(len / (1.25 + .25 * (r % 3)))), w = len / n, off = r % 2 ? w / 2 : 0;
+    const n = Math.max(1, Math.round(len / ((k.detail > .7 ? 1.25 : 2) + .25 * (r % 3)))), w = len / n, off = r % 2 ? w / 2 : 0;
     for (let i = r % 2 ? -1 : 0; i < n; i++) {
       const x0 = Math.max(-len / 2, -len / 2 + i * w + off), x1 = Math.min(len / 2, -len / 2 + (i + 1) * w + off); if (x1 - x0 < .08) continue;
       const tone = .84 + k.rnd() * .26, out = (k.rnd() - .4) * .07;
@@ -41,8 +41,8 @@ function wallModel(len, full, detail) {
   k.block('ashlar', [len, .24, 1.62], { at: [0, WALL_H - .1, .05], color: STONE, shade: () => 1.08 });
   const n = Math.round(len / 1.7), step = len / n; for (let i = 0; i < n; i++) k.block('ashlar', [step * .58, .86, .42], { at: [-len / 2 + (i + .5) * step, WALL_H + .14, .56], color: STONE, knock: .05, shade: old(.9) });
   // Inside: a fighting step on oak posts.
-  for (let i = 0; i <= Math.round(len / 3.2); i++) { const x = -len / 2 + .4 + i * (len - .8) / Math.round(len / 3.2); k.strut('timber', [x, -.3, -1.75], [x, 3.1, -1.75], .11, { color: WOOD }); k.strut('timber', [x, 2, -1.7], [x, 3.05, -.7], .07, { color: WOOD }); }
-  for (let i = 0; i < 4; i++) k.plank({ len, w: .28, h: .06, color: WOOD, at: [0, 3.1, -.82 - i * .3] });
+  const posts = Math.round(len / (detail > .7 ? 3.2 : 6)); for (let i = 0; i <= posts; i++) { const x = -len / 2 + .4 + i * (len - .8) / posts; k.strut('timber', [x, -.3, -1.75], [x, 3.1, -1.75], .11, { color: WOOD }); if (detail > .7) k.strut('timber', [x, 2, -1.7], [x, 3.05, -.7], .07, { color: WOOD }); }
+  const boards = detail > .7 ? 4 : 2; for (let i = 0; i < boards; i++) k.plank({ len, w: 1.12 / boards, h: .06, color: WOOD, at: [0, 3.1, -.68 - (i + .5) * 1.2 / boards] });
   const piers = full ? [-len / 2 + 2.2, 0, len / 2 - 2.2] : [0];
   for (const x of piers) { k.block('ashlar', [.9, 3.5, .5], { at: [x, -.4, .82], color: STONE, knock: .03, shade: old(3.5) }); k.block('ashlar', [1.1, .22, .7], { at: [x, 3.05, .82], color: STONE }); k.block('soil', [.13, .95, .06], { at: [x + 1.35, 2.1, .69], color: '#14120f' }); }
   if (full) gear(k, .78, [0, 2.15, 1.16], [0, 0, 0], detail > .7 ? 16 : 10, .15);
