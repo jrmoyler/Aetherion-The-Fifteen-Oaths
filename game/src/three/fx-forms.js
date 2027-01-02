@@ -171,7 +171,7 @@ const FRAGMENT = /* glsl */`
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;
     // On snow or sand at noon a light shape has nothing to stand against: there its colour goes deep and only the core stays lit.
-    c = mix(c, c * c * .42, uPale); e *= 1. - .8 * uPale; a = mix(a, min(1., a * 1.5), uPale);
+    c = mix(c, c * c * c * .25, uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, 2.6), uPale);
     gl_FragColor = vec4(min(c * a + vMid * e, vec3(2.0)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
