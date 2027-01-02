@@ -10,10 +10,12 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../models.js';
 import { dressDenizen } from '../denizens.js';
+import { enrol } from '@shared/own-bodies.js';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { installAnimGraph } from '../anim-graph.js';
 import { addContactShadow } from '../contactShadow.js';
+enrol(CREATURE_BY_ID);
 
 let W = 512, H = 512, floor;
 let renderer, scene, camera, assets, factory, kit, runtime, hero, previous;

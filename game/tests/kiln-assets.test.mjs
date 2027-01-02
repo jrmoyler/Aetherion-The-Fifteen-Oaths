@@ -67,7 +67,7 @@ test('combat events and equipment use the corresponding Kiln identities', () => 
     moves.add(script.basic.id);
     for (const move of Object.values(script.moves)) moves.add(move.id);
   }
-  assert.equal(moves.size, 161);
+  assert.equal(moves.size, 162);
   for (const move of moves) assert.ok(kilnIcon('enemy/' + move), move);
   for (const status of Object.keys(STATUSES)) assert.ok(kilnIcon('status/' + status), status);
   for (const u of ULTIMATES) assert.equal(abilityIcon(u), kilnIcon(u.id, u.name), u.id);

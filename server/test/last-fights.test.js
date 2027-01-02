@@ -96,7 +96,7 @@ test('each errand between two realms is played from offer to reward, in both of 
   for (const b of BETWEEN) {
     const q = b.quests[0], realms = new Set([q.realm, ...q.steps.map((s) => s.realm)]);
     assert.ok(realms.size >= 2, q.id);
-    const bot = player({ name: 'E', oath: 'oath-09', cls: 'ninja' }, { saved: save('oath-09', { active: { [q.id]: { step: 0 } }, done: [].concat(q.after) }, Math.min(30, q.lvl + 2), { oath: 'oath-09' }) });
+    const bot = player({ name: 'E', oath: 'oath-09', cls: 'ninja' }, { saved: save('oath-09', { active: { [q.id]: { step: 0 } }, done: [].concat(q.after) }, Math.min(30, q.lvl + 2), { oath: 'oath-09', discovered: [...realms] }) }); // the errand is what is tested, not 4 km on foot past the lairs
     bot.p.invuln = true; bot.p.invulnUntil = 1e15;
     for (let i = 0; i < q.steps.length && !bot.p.saga.done.has(q.id); i++) bot.followStep(q.id);
     assert.ok(bot.p.saga.done.has(q.id), `${q.id} stands at step ${bot.p.saga.active.get(q.id)?.step}`);

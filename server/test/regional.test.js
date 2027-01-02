@@ -220,8 +220,8 @@ test('an event touches the country: won it mends the realm\'s habitat, lost it w
     assert.equal(r.h.wear, ok ? 0 : WEAR_MAX); assert.equal(r.care.pub.stage, ok ? 'well' : 'worn'); assert.equal(r.h.forage, ok ? 70 : 50);
     assert.ok(bandSize(3, r.h) >= 1 && bandSize(3, { ...r.h, forage: 0 }) >= 1, 'never to nothing');
   }
-  const kept = JSON.parse(JSON.stringify(sim.regional())), T = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, regional: kept })._S;
+  const kept = JSON.parse(JSON.stringify(sim.lands())), T = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, lands: { of: kept, away: 0 } })._S; // the country is saved with the animals
   for (const o of ['oath-02', 'oath-07']) assert.deepEqual(T.beasts.realms[o].h, S.beasts.realms[o].h);
-  const U = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, regional: { ...kept, land: { 'oath-02': [1, 'x'], 'oath-07': [500, 0, 0, 0, 0], __proto__: [1] } } })._S;
+  const U = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, lands: { of: { ...kept, 'oath-02': [1, 'x'], 'oath-07': [500, 0, 0, 0, 0] }, away: 'long' } })._S;
   assert.ok(Object.values(U.beasts.realms).every((r) => r.h.forage <= 100 && Number.isInteger(r.h.wear)));
 });

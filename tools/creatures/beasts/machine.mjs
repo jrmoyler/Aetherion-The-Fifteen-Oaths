@@ -8,7 +8,7 @@ export function machine(o) {
   const part = (bone, c, fin, shape, more = {}) => parts.push({ bone, col: typeof c === 'string' ? tone(c) : c, fin, shape, ...more });
   const api = { part, parts, bones, legs, order, H: o.H, R: o.H, L: o.L, spin: [] };
   /** A leg: points from hip to foot [side, up, ahead], drawn by `draw(api, names, points, side)`. */
-  api.leg = (rank, z, pts, draw, on = z > o.L * .15 ? 'chest' : z < -o.L * .15 ? 'hips' : 'spine1') => { for (const [s, side] of [[1, 'L'], [-1, 'R']]) { const id = `leg${rank}${side}`, J = pts.map(([x, y, q]) => [s * x, y, z + q]), names = ['a', 'b', 'c'].map((c) => id + c); bones[names[0]] = [on, ...J[0]]; bones[names[1]] = [names[0], ...J[1]]; bones[names[2]] = [names[1], ...J[2]]; legs[id] = { bones: names, foot: J[3], rank, side, tall: pts[0][1] }; order.push(id); draw(names, J, s); } };
+  api.leg = (rank, z, pts, draw, on = z > o.L * .15 ? 'chest' : z < -o.L * .15 ? 'hips' : 'spine1', sides = [[1, 'L'], [-1, 'R']]) => { for (const [s, side] of sides) { const id = `leg${rank}${side}`, J = pts.map(([x, y, q]) => [s * x, y, z + q]), names = ['a', 'b', 'c'].map((c) => id + c); bones[names[0]] = [on, ...J[0]]; bones[names[1]] = [names[0], ...J[1]]; bones[names[2]] = [names[1], ...J[2]]; legs[id] = { bones: names, foot: J[3], rank, side, tall: pts[0][1] }; order.push(id); draw(names, J, s); } };
   /** A wheel on its own bone, turned by how far the frame has gone. */
   api.wheel = (name, at, r, w, { spokes = 6, rim = '#4a4038', hub = '#b88a42', tyre = '#2a2624', rate = 1, on = 'root' } = {}) => {
     bones[name] = [on, ...at]; api.spin.push({ name, r, rate });

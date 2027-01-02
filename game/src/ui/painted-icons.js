@@ -51,10 +51,11 @@ export function contactIcons(hit) {
   }
   return parts.join('');
 }
-// The patron and the marshal came after the artwork: each of their moves borrows the picture of the move it is most like.
+// These moves came after the artwork (the patron, the marshal, two of the older bosses): each borrows the picture of the move it is most like.
 const LIKE = new Map(Object.entries({
   cane: 'writ', 'prompt-cards': 'paper-cuts', 'painted-flats': 'fold-plus', limelight: 'lens-sweep', footlights: 'halo', 'stage-left': 'phase-step', likenesses: 'refraction', curtain: 'folding-sweep', bow: 'recess',
   staff: 'piston', 'near-gate': 'tick', 'far-gate': 'tock', 'staff-stop': 'gavel', 'quick-march': 'shoulder-check', 'convoy-through': 'force-lane', 'two-convoys': 'deploy-sentries', 'minute-marks': 'quarter-hour',
+  'ground-survey': 'aftershock', 'set-barriers': 'rime-wall',
 }).map(([move, like]) => ['enemy/' + move, like]));
 export function kilnIcon(id, label) {
   if (typeof id === 'string' && /^eteru\/[1-9]\d{0,3}$/.test(id)) {

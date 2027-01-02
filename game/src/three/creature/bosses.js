@@ -47,9 +47,12 @@ const own = x?.spin || (x?.sway ? [flat ? -sx : 0, flat ? 0 : 1, flat ? cx : 0, 
  * added here is only what a sculpt cannot do: grow, burn, turn, float, and fall off when the fight turns.
  */
 export const BOSSES = Object.freeze({
-  // A furnace that flies. Slag has set over its back; the fire is under it.
-  'furnace-wyrm-vahl': { family: 'quad', title: 'Heart of the Kiln', recipe({ put, both, ring, low }) {
+  // A furnace on four legs. Six chimney plates stand over its back, and the regulator that locked is on its chest.
+  'furnace-wyrm-vahl': { family: 'quad', title: 'Keeper of the Banked Fire', recipe({ put, both, ring, low }) {
     const slag = '#181210', hot = '#ff7a1e', fire = { color: hot, mat: 'veil', kind: VEIL.flame };
+    for (let i = 0; i < 3; i++) both('chimney', i < 2 ? 'chest' : 'spine2', [.17 - .015 * i, [.34, .36, .3][i], [-.02, -.3, -.52][i]], [.34, 1, -.3], [.085, .5 - .05 * i, .085], { color: '#3a2c26', tip: '#c8622a', mat: 'metal', kind: 'iron' });
+    put('dial', 'chest', [0, -.06, .36], [0, .1, 1], [.15, .3, .15], { color: '#8a5a30', tip: '#ffb060', mat: 'metal', kind: 'brass' });
+    both('blade', 'fore', [.07, -.02, .06], [.35, -.5, 1], [.1, .78, .05], { color: '#4a4440', tip: hot, mat: 'metal' }); // the slag rakes
     // The crust it slept under, thrown off with the first form.
     for (let i = 0; i < 4; i++) put('cluster', i < 2 ? 'chest' : 'spine2', [0, [.36, .4, .42, .3][i], [-.12, -.4, -.36, -.56][i]], [0, 1, -.55], [.17 - .015 * i, .5 - .05 * i, .2], { color: slag, tip: '#6a2a12', kind: 'stone', group: 1 });
     both('cluster', 'upper', [.1, .16, -.04], [.75, 1, -.3], [.12, .34, .12], { color: slag, tip: '#6a2a12', kind: 'stone', group: 1 });
@@ -64,9 +67,13 @@ export const BOSSES = Object.freeze({
     // It sheds sparks once it opens, and a storm of them at the end.
     for (const [r, tall, color, group] of [[1.15, 2, '#ff7a1e', 2], [1.6, 2.6, '#ffae4a', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
-  // The keeper of a drowned archive. The catalogue still comes when it calls.
-  'glacier-librarian': { family: 'biped', title: 'Keeper of the Rime Archive', recipe({ put, both, ring, low }, P) {
+  // An archivist who has kept one ward shut too long: a staff, a quilted coat, and the frame of the ward behind it.
+  'glacier-librarian': { family: 'biped', title: 'Keeper of the Cold Wards', recipe({ put, both, ring, low }, P) {
     const ice = '#cfeaff', deep = '#2f6ea8';
+    put('rod', 'hand_R', [.02, -.78, .1], [.04, 1, .04], [.026, 2.1, .026], { color: '#4a3a2c', tip: '#b8c8d4', kind: 'bark' });
+    put('lantern', 'hand_R', [.1, 1.24, .18], [0, 1, 0], [.1, .24, .1], { color: '#8a7448', tip: ice, mat: 'metal' });
+    put('frame', 'chest', [0, -.62, -.5], [0, 1, 0], [.72, 1.85, .3], { color: '#2c4258', tip: ice, mat: 'metal', kind: 'iron' });
+    both('plate', 'upperarm', [.07, .1, .02], [.4, -1, .1], [.15, .36, .12], { color: '#7c8a90', tip: '#dfe9ee', kind: 'cloth' });
     ring('chest', [0, .1, 0], 1.45, low ? 2 : 4, 'openbook', [.2, .27, .22], { dir: 'up', rate: .28, wave: .3, face: true, phase: .5, color: '#1c3a5c', tip: '#dcecf6', kind: 'leather' });
     // Rime on the shoulders and up the back; it breaks away.
     both('cluster', 'upperarm', [.02, .14, -.06], [.5, 1, -.35], [.14, .42, .14], { color: deep, tip: ice, kind: 'ice', group: 1 });
@@ -78,9 +85,11 @@ export const BOSSES = Object.freeze({
     for (const k of [-1, 1]) for (let i = 0; i < 7; i++) { const a = 1.2 - i * .27; put('shard2', 'chest', [k * .14, .1, -.34], [k * Math.cos(a), Math.sin(a), -.35], [.075, 1.75 - .14 * i, .05], { color: deep, tip: ice, kind: 'ice', group: 3, sway: .05, spin: [0, 0, 1, 1.2] }); }
     put('disc', 'chest', [0, .5, -.55], [0, .15, 1], [1.05, 1.05, 1.05], { color: P.glow, mat: 'veil', kind: VEIL.script, group: 3, spin: [0, .15, 1, .2] });
   } },
-  // A standing storm in weathered copper.
-  'thunderhead-colossus': { family: 'biped', title: 'The Standing Storm', recipe({ put, both, ring, low }, P) {
+  // A relay hung between four cables. It is still calling a station that does not answer.
+  'thunderhead-colossus': { family: 'biped', title: 'The Ridge Still Calling', recipe({ put, both, ring, low }, P) {
     const cu = '#a8602f', dark = '#1c222e', arc = '#d8ccff';
+    for (const z of [.5, -.75]) both('chain', 'chest', [.5, .34, z * .5], [1, .62, z], [.045, 1.7], { color: '#4a5260', tip: cu, mat: 'metal' });
+    for (let i = 0; i < 3; i++) both('fin', 'chest', [.34 + .03 * i, .2 - .26 * i, -.16], [1, .25 - .3 * i, -.35], [.16, .95 - .1 * i, .1], { color: '#39455a', tip: arc, kind: 'membrane', sway: .05, spin: [0, 0, 1, 1.1 + .2 * i] });
     // Two coils behind the shoulder pods.
     both('coil', 'chest', [.42, .5, -.42], [.28, 1, -.35], [.15, .85, .15], { color: cu, tip: '#e0a060', mat: 'metal', kind: 'brass' });
     both('orb', 'chest', [.64, 1.16, -.7], [0, 1, 0], [.09, .18, .09], { color: arc, mat: 'glow' });
@@ -93,9 +102,10 @@ export const BOSSES = Object.freeze({
     ring('head', [0, .5, -.15], .5, low ? 6 : 10, 'bolt', (i) => [.06, .75 + .55 * rand(i), .06], { lift: 1.5, rate: .7, color: arc, mat: 'glow', group: 3 });
     put('disc', 'chest', [0, 1.5, -.2], [0, 1, .1], [1.5, 1.5, 1.5], { color: P.glow, mat: 'veil', kind: VEIL.disc, group: 3, spin: [0, 1, .1, .7] });
   } },
-  // What the trench keeps. It lights itself to be followed.
-  'abyssal-maw': { family: 'serpent', title: 'The Mouth Below the Tide', recipe({ put, both, ring, low }, P) {
+  // What keeps the nursery. Reef has grown on it, and three pairs of paddles push the wake.
+  'abyssal-maw': { family: 'serpent', title: 'Guardian of the Nursery Reef', recipe({ put, both, ring, low }, P) {
     const lit = P.glow, fin = '#123a5c';
+    for (let i = 0; i < 3; i++) both('fin', 'spine' + (8 - 2 * i), [.12, -.02, .02], [1, -.18, -.35], [.2, .85 - .1 * i, .12], { color: '#1d4a5e', tip: '#8fd0c4', kind: 'membrane', sway: .16, spin: [0, 0, 1, 1.3 + .1 * i] });
     // Lures on long stalks before the face.
     both('whip', 'head', [.1, .28, .12], [.5, 1, .9], [1, .75], { color: fin, tip: lit, kind: 'membrane', sway: .16, spin: [1, 0, 0, 1.6] });
     // A collar of old coral; shed.
@@ -107,9 +117,12 @@ export const BOSSES = Object.freeze({
     for (const [y, r, rate] of [[-.75, 1.05, 1.1], [.05, .8, -1.5]]) put('disc', 'spine6', [0, y, 0], [.08, 1, .05], [r, r, r], { color: lit, mat: 'veil', kind: VEIL.disc, group: 3, spin: [.08, 1, .05, rate] });
     ring('spine7', [0, .1, 0], .95, low ? 6 : 12, 'orb', (i) => [.04 + .03 * rand(i), .1, .05], { rate: -.9, wave: .5, color: lit, mat: 'glow', group: 3 });
   } },
-  // A mountain that swallowed a cathedral window.
-  'geode-titan': { family: 'biped', title: 'The Split Heart', recipe({ put, both, ring, low }) {
+  // Blind, and listening. It strikes the ground with the fork of its jaw and feels what answers.
+  'geode-titan': { family: 'biped', title: 'Surveyor of the Ground', recipe({ put, both, ring, low }) {
     const deep = '#3a1470', gem = '#c89cff', rock = '#3a322e', am = { color: deep, tip: gem, kind: 'ice' };
+    both('shield', 'upperarm', [.2, .2, .06], [.25, 1, .05], [.36, .78, .2], { color: '#4c4038', tip: '#a08c78', kind: 'stone', roll: OUT });
+    both('rod', 'head', [.09, -.04, .2], [.06, -.12, 1], [.036, .7, .036], { color: '#6c6470', tip: gem, mat: 'metal' }); // the tuning fork
+    put('band', 'head', [0, -.02, .2], [0, 0, 1], [.13, .1, .1], { color: '#6c6470', tip: gem, mat: 'metal' });
     both('cluster', 'upperarm', [.12, .24, -.08], [.45, 1, -.15], [.2, .62, .2], am);
     for (let i = 0; i < 4; i++) put('cluster', 'chest', [[-.3, .26, 0, -.08][i], [.6, .5, .3, .02][i], [-.38, -.4, -.5, -.52][i]], [[-.3, .3, 0, -.1][i], 1, -.8], [.19 - .02 * i, .72 - .1 * i, .19], am);
     both('cluster', 'forearm', [.24, -.12, -.06], [1, .55, -.2], [.12, .36, .12], am);
@@ -140,9 +153,11 @@ export const BOSSES = Object.freeze({
     ring('chest', [0, .7, -.5], 1.05, low ? 8 : 13, 'mask', (i) => [i % 2 ? .13 : .17, i % 2 ? .34 : .44, .17], { plane: 'z', dir: 'up', each: () => ({ sway: .07 }), ...mask, group: 3 });
     put('disc', 'chest', [0, .7, -.56], [0, 0, 1], [1.3, 1.3, 1.3], { color: P.glow, mat: 'veil', kind: VEIL.disc, group: 3, spin: [0, 0, 1, .15] });
   } },
-  // The first tree that was cut and would not have it.
-  'elder-graft-behemoth': { family: 'biped', title: 'The Many-Grafted', recipe({ put, both, ring, low }, P) {
+  // Many trunks and one harvest. The seed chambers hang where the fruit should, and the tendrils lift the paving.
+  'elder-graft-behemoth': { family: 'biped', title: 'What the Harvest Grew From', recipe({ put, both, ring, low }, P) {
     const bark = '#2a1e16', leaf = '#3c5220', gold = '#d8a838';
+    for (const [x, y, z, h] of [[.34, .16, .26, .42], [.2, -.16, .36, .34], [.44, .42, -.08, .36]]) both('flask', 'chest', [x, y, z], [.1, -1, .15], [.12, h, .12], { color: '#6a3c20', tip: gold, kind: 'liquid', sway: .06, spin: [1, 0, 0, 1.2] });
+    for (const z of [.14, -.3]) both('whip', 'hips', [.2, -.1, z], [.8, -.5, z], [1, 1.15], { color: bark, tip: leaf, kind: 'bark', sway: .1, spin: [0, 1, 0, .9 + z] });
     both('bough', 'chest', [.3, .3, -.28], [.55, 1, -.5], [1, 1.25], { color: bark, tip: '#5a4430', kind: 'bark' });
     both('foliage', 'chest', [.86, 1.32, -.8], [.3, 1, -.2], [.46, .5, .46], { color: leaf, tip: '#8a9a3a' });
     if (!low) both('foliage', 'chest', [.6, .98, -.64], [.3, 1, -.2], [.32, .36, .32], { color: '#2c4018', tip: leaf });
@@ -157,9 +172,12 @@ export const BOSSES = Object.freeze({
     ring('chest', [0, .3, 0], 1.5, low ? 7 : 14, 'orb', (i) => [.04 + .03 * rand(i), .11, .05], { rate: .5, wave: .9, color: P.glow, mat: 'glow', group: 3 });
     for (let i = 0; i < 5; i++) { const a = (i - 2) * .42; put('bough', 'chest', [Math.sin(a) * .2, .4, -.4], [Math.sin(a), 1, -.35], [1, 2 - .2 * Math.abs(i - 2)], { color: bark, tip: P.glow, kind: 'bark', roll: i, group: 3 }); }
   } },
-  // She distils. Everyone who came to ask what is still here.
+  // A still that learned to walk. Condenser ribs over the boiler, a siphon for a tail; its patient never came back for the draught.
   'mother-of-vials': { family: 'spider', title: 'The Brewing Dark', recipe({ put, both, ring, low }, P) {
     const brass = '#9a7a40', acid = P.glow, vial = { color: '#2c3a10', tip: brass, kind: 'liquid' };
+    for (let i = 0; i < 4; i++) both('rib', 'abdomen', [.1, .42, -.14 - .24 * i], [.3, .55, -.1], [1, .68 - .05 * Math.abs(i - 1)], { color: brass, tip: '#e0c078', mat: 'metal', kind: 'brass' });
+    put('pipe', 'abdomen', [0, .12, -.98], [0, .55, -1], [.09, .8, .09], { color: brass, tip: acid, mat: 'metal', kind: 'brass' });
+    put('whip', 'abdomen', [0, .5, -1.6], [0, .5, -1], [1, .9], { color: brass, tip: acid, mat: 'metal', roll: OUT, sway: .08, spin: [1, 0, 0, 1.1] });
     // Racked across the abdomen, still working.
     for (const [x, y, z, s] of [[.2, .62, -.34, 1], [.38, .5, -.62, .85], [.16, .66, -.78, 1.1], [.4, .42, -.28, .7]]) both('vial', 'abdomen', [x, y, z], [x * 1.5, 1, z * .25], [.095 * s, .34 * s, .095 * s], vial);
     put('flask', 'abdomen', [0, .7, -.56], [0, 1, -.1], [.15, .46, .15], vial);
@@ -172,9 +190,12 @@ export const BOSSES = Object.freeze({
     ring('abdomen', [0, .5, -.3], 1.25, low ? 5 : 9, 'vial', (i) => [.1, .32, .1], { dir: 'up', rate: .6, wave: .4, ...vial, group: 3 });
     put('disc', 'hips', [0, -.66, -.2], [0, 1, 0], [1.7, 1.7, 1.7], { color: acid, mat: 'veil', kind: VEIL.disc, group: 3, spin: [0, 1, 0, .4] });
   } },
-  // It was told to wait until the last lamp went out.
-  'seraph-last-light': { family: 'wraith', title: 'The Last Light', recipe({ put, both, ring, low }, P) {
+  // A lens that was set to watch. Six petals close round one gold iris.
+  'seraph-last-light': { family: 'wraith', title: 'The Lens That Judges', recipe({ put, both, ring, low }, P) {
     const gold = '#d8a850', pale = '#fff2cc', au = { color: gold, tip: pale, mat: 'metal', kind: 'gilt' };
+    ring('head', [0, .1, .02], .17, 6, 'petal', [.13, .5, .1], { plane: 'z', ...au, lift: .12, sway: .05 });
+    put('eye', 'head', [0, -.03, .2], [0, 1, 0], [.15, .26, .15], { color: '#fff6dc', tip: gold, kind: 'porcelain' });
+    both('shield', 'chest', [.42, -.52, .2], [.12, 1, .1], [.17, .62, .12], { color: '#b88a3c', tip: pale, mat: 'metal', kind: 'gilt', sway: .03, spin: [0, 1, 0, .8] });
     // The halo: two hoops and the rays between them.
     put('hoop', 'head', [0, .16, -.24], [0, 0, 1], [.42, 1, .42], au); put('ring', 'head', [0, .16, -.26], [0, 0, 1], [.54, .54, .54], { ...au, spin: [0, 0, 1, .15] });
     ring('head', [0, .16, -.25], .56, low ? 8 : 16, 'blade', (i) => [.028, i % 2 ? .16 : .32, .02], { plane: 'z', rate: .15, ...au });
@@ -187,9 +208,11 @@ export const BOSSES = Object.freeze({
     for (const [r, axis, rate] of [[1.3, [1, .5, 0], .5], [1.46, [-.5, 1, .3], -.4]]) put('hoop', 'chest', [0, .1, 0], axis, [r, 1, r], { ...au, group: 3, spin: [.2, 1, .1, rate] });
     ring('chest', [0, .1, 0], 1.38, low ? 5 : 9, 'eye', [.1, .13, .1], { rate: -.4, wave: .3, face: true, dir: 'up', color: pale, tip: gold, kind: 'porcelain', group: 3 });
   } },
-  // The last star of a dead court, still pulling.
-  'gravemass': { family: 'biped', title: 'The Weight of Graves', recipe({ put, both, ring, low }, P) {
+  // Three sacs, a skirt of filaments and the stones it carries for weight. It is a colony, and it is only passing.
+  'gravemass': { family: 'biped', title: 'A Colony Passing Over', recipe({ put, both, ring, low }, P) {
     const stone = '#1a1822', lit = '#a078ff', orbit = { color: stone, tip: lit, kind: 'stone' };
+    for (const [x, y, z, r] of [[0, .78, -.2, .52], [.5, .5, -.3, .4], [-.5, .54, -.3, .38]]) put('orb', 'chest', [x, y, z], [x * .3, 1, 0], [r, r * 2.3, r], { color: '#3a2c5e', tip: '#b8a0ec', kind: 'membrane', sway: .04, spin: [0, 0, 1, .7 + r] });
+    for (let i = 0; i < (low ? 5 : 9); i++) { const a = i / (low ? 5 : 9) * TAU; put('whip', 'hips', [Math.cos(a) * .36, .05, Math.sin(a) * .3], [Math.cos(a) * .35, -1, Math.sin(a) * .35], [1, 1.2 + .4 * rand(i)], { color: '#2a2044', tip: lit, kind: 'membrane', roll: a, sway: .1, spin: [1, 0, .4, .8 + .2 * rand(i + 3)] }); }
     ring('chest', [0, -.1, -.1], 1.6, low ? 5 : 9, (i) => ['rock', 'rock2', 'rock3'][i % 3], (i) => [.1 + .1 * rand(i), .2 + .16 * rand(i + 4), .13], { rate: .35, tilt: .22, wave: .15, ...orbit });
     both('rock3', 'upperarm', [.12, .12, -.06], [.6, 1, -.2], [.2, .28, .22], { ...orbit, group: 1 });
     put('rock2', 'chest', [0, .1, -.4], [0, .7, -1], [.3, .3, .3], { ...orbit, group: 1 });
@@ -203,9 +226,12 @@ export const BOSSES = Object.freeze({
     // It sheds sparks once it opens, and a storm of them at the end.
     for (const [r, tall, color, group] of [[1.15, 2, lit, 2], [1.6, 2.6, '#ff9ad8', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
-  // The bench is empty. The sentence is not.
+  // A courthouse door that walks. There is nobody in it, and the bar still comes down.
   'absent-magistrate': { family: 'wraith', title: 'Judgment in Absentia', recipe({ put, both, ring, low }, P) {
     const dark = '#18121c', lit = P.glow, gilt = { color: '#8a6430', tip: '#e8c070', mat: 'metal', kind: 'gilt' };
+    put('frame', 'chest', [0, -1.35, -.3], [0, 1, 0], [1, 2.75, .42], { color: '#2c2226', tip: '#9a7444', kind: 'stone' });
+    both('chain', 'chest', [.3, .62, .34], [0, -1, 0], [.03, .55], gilt);
+    put('rod', 'chest', [-.52, .02, .36], [1, 0, 0], [.055, 1.04, .055], { ...gilt, sway: .05, spin: [1, 0, 0, 1.1] }); // the seal bar
     // Scales, one to a side, on nothing.
     both('chain', 'chest', [.98, -.28, -.1], [0, 1, 0], [.03, .62], gilt);
     both('band', 'chest', [.98, -.32, -.1], [0, 1, 0], [.2, .16, .2], { ...gilt, sway: .05, spin: [1, 0, 0, 1.2] });
@@ -218,9 +244,12 @@ export const BOSSES = Object.freeze({
     ring('chest', [0, .55, -.45], .7, low ? 7 : 11, 'blade', (i) => [.075, 1.15 - .2 * (i % 2), .03], { plane: 'z', arc: Math.PI * 1.15, from: -.075 * Math.PI, color: dark, tip: lit, mat: 'metal', group: 3 });
     put('gap', 'chest', [0, -1.6, -.75], [0, 1, 0], [.8, 3, .3], { color: lit, mat: 'veil', kind: VEIL.door, group: 3 });
   } },
-  // It is owed a wedding, or a funeral.
-  'crimson-rite': { family: 'quad', title: 'The Vow Kept in Blood', recipe({ put, both, ring, low }, P) {
+  // The first champion to lend against blood. Cords run to everyone who signed, and what was paid is carried in a harness.
+  'crimson-rite': { family: 'quad', title: 'Bearer of the First Debt', recipe({ put, both, ring, low }, P) {
     const gold = { color: '#a87830', tip: '#ffe0a0', mat: 'metal', kind: 'gilt' }, blood = '#ff3a48';
+    for (let i = 0; i < 3; i++) both('vial', 'chest', [.13 + .07 * i, .14 - .13 * i, .3 - .05 * i], [.25, 1, .2], [.055, .2, .055], { color: '#5a0a14', tip: '#d8b060', kind: 'liquid' });
+    for (const [x, y] of [[.9, .5], [1, -.12]]) both('chain', 'chest', [.14, .04, .2], [x, y, .35], [.03, 1.15], { color: '#7a1420', tip: blood, kind: 'cloth' });
+    both('plate', 'chest', [.16, .22, .2], [.25, -1, .2], [.17, .42, .12], { color: '#4a0c14', tip: '#a85040', mat: 'metal' });
     // The regalia of the rite: a crown between the horns, bands on the arms.
     ring('head', [0, .2, -.1], .13, low ? 5 : 8, 'blade', (i) => [.026, i % 2 ? .2 : .32, .016], { lift: 1.8, ...gold });
     both('band', 'fore', [-.02, -.12, .04], [0, 1, -.2], [.12, .14, .12], gold);
@@ -267,9 +296,13 @@ export const BOSSES = Object.freeze({
     for (const [r, axis, rate] of [[1.5, [1, .4, 0], 1], [1.68, [-.4, 1, .3], -.8], [1.86, [.1, .3, 1], .6]].slice(low ? 1 : 0)) put('hoop', 'chest', [0, 0, 0], axis, [r, 1, r], { ...cog, kind: 'gilt', group: 3, spin: [.2, 1, .3, rate] });
     put('disc', 'chest', [0, .34, -.8], [0, 0, 1], [1.5, 1.5, 1.5], { color: P.glow, mat: 'veil', kind: VEIL.script, group: 3, spin: [0, 0, 1, -.2] });
   } },
-  // The gate of a city that is not there any more. It is still shut.
+  // A siege chassis that finished its orders and looked for more. The bed is loaded; the service arms still fetch.
   'bulwark-prime': { family: 'biped', title: 'The Wall That Walks', recipe({ put, both, ring, low }, P) {
     const steel = '#3c4248', dark = '#14161a', amber = P.glow, gun = { color: dark, tip: '#6a7078', mat: 'metal' };
+    put('bracket', 'chest', [0, .3, -.62], [0, 1, -.15], [.52, .34, .36], { color: steel, tip: '#8a929a', mat: 'metal' });
+    for (const x of [-.24, .24]) put('box', 'chest', [x, .64, -.66], [0, 1, -.15], [.2, .3, .2], { color: '#5a4630', tip: '#b88a4a' });
+    both('rod', 'chest', [.34, .34, -.34], [1, .5, .5], [.05, .8, .05], { color: dark, tip: '#8a929a', mat: 'metal', sway: .08, spin: [0, 1, 0, .9] });
+    both('hammer', 'chest', [1.0, .66, .02], [.25, -.2, 1], [.16, .6, .16], { color: steel, tip: '#d8701c', mat: 'metal', sway: .08, spin: [0, 1, 0, .9] });
     both('barrel', 'chest', [.5, .72, -.3], [0, .06, 1], [.13, .95, .13], gun);
     // The field: panes of light you can see it through, and what holds them up.
     for (let i = -1; i <= 1; i++) put('pane', 'hips', [i * 1.12, -1.45, 1.7 - .45 * Math.abs(i)], [0, 1, 0], [.6, 1.65, .4], { color: amber, mat: 'veil', kind: VEIL.hex, group: 1, roll: i * .72 });

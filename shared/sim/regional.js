@@ -13,7 +13,7 @@ import { MATERIALS } from '../crafting.js';
 import { CANON_EVENTS } from './data.js';
 import { REGIONAL, REGIONAL_BY_OATH, REGIONAL_EVENTS, PHASE_MS, UNITS, goalLines } from '../regional.js';
 import { skyOver } from '../weather.js';
-import { aftermath, packLand, unpackLand } from './beasts.js';
+import { aftermath } from './beasts.js';
 import { makeRng, clamp } from './util.js';
 import { SAFE_RADIUS, WAR_ZONES, WAR_ZONE_RADIUS } from './world.js';
 import { allow, give, lacking, makeObject, openGround, removeObject, spend } from './wilds.js';
@@ -408,7 +408,6 @@ export function pack(S) {
       helpers: [...ev.helpers].map(([key, h]) => [key, { units: h.units, job: h.job, post: h.post, raider: h.raider }]),
       ...(ev.postObj && { order: ev.order ?? {}, post: q(ev.post), jobs: ev.jobs.map((j) => ({ ...q(j.home ?? j.e), s: j.state === 'held' ? 'open' : j.state })), read: ev.read.map((r) => ({ ...q(r.e), done: r.done })) }),
     })),
-    land: packLand(S),
     trade: T && { closed: T.closed, stock: [...T.stock].map(([, v]) => Math.round(v * 1000) / 1000), fed: Object.fromEntries(T.fed) },
   };
 }
@@ -420,7 +419,6 @@ export function unpack(S, raw) {
   const R = S.regional, now = S.serverTime(), known = (o) => typeof o === 'string' && Object.hasOwn(REGIONAL_BY_OATH, o), simT = (w) => w - S.wall0;
   if (Number.isInteger(raw.turn) && raw.turn > 0) S.world.turn = raw.turn;
   if (num(raw.next, 0, 6e5)) S.world.nextAt = S.t + raw.next;
-  unpackLand(S, raw.land, now - raw.at);
   const T = S.trade, tr = isObj(raw.trade) ? raw.trade : {};
   if (T) {
     const keys = new Set(ROUTES.map((r) => `${r[0]}:${r[1]}`));
