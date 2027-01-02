@@ -21,16 +21,18 @@ const RING = Array.from({ length: 12 }, (_, k) => [Math.sin(k * Math.PI / 6), Ma
 
 /** Level, dry, quiet ground near (x, z): the first that will do, loosening what counts as level before giving up. */
 export function ground(S, n, x0, z0, clear, fit = null) {
-  let spare = null; const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
-  for (const slope of [2.2, 3.4, 5]) for (let i = 0; i < 620; i++) {
+  let spare = null, last = null; const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
+  // Some worlds have no room near the road: then further off. `fit` (2 good, 1 will do, 0 poor) chooses, but never leaves a place with no ground.
+  for (const [slope, from, steps] of [[2.2, 0, 620], [3.4, 0, 620], [5, 0, 620], [3.4, 620, 3200], [5, 620, 3200]]) for (let i = from; i < steps; i++) {
+    if (spare && from) return spare;
     const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
     if (y == null || S.regionOf(x, z) !== oath || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || lavaAt(x, z) > .1) continue;
     const at = { x, z };
     if (clear.some((t) => near(t, at, t.r)) || S.camps.some((c) => near(c, at, 46)) || S.lairs.some((c) => near(c, at, 90)) || DISTRICTS.some((d) => near(d, at, 95)) || roadInfo(x, z).d < 17 || homeGround(x, z, 20)) continue;
     if (!RING.every(([s, c], k) => { const q = k % 2 ? GROUND : GROUND * .6, h = landOk(x + s * q, z + c * q); return h != null && Math.abs(h - y) < slope && lavaAt(x + s * q, z + c * q) < .1; })) continue;
-    const how = fit ? fit(at) : 2; if (how === 2) return { x, z, y }; if (how) spare ??= { x, z, y };
+    const how = fit ? fit(at) : 2; if (how === 2) return { x, z, y }; if (how) spare ??= { x, z, y }; else last ??= { x, z, y };
   }
-  return spare;
+  return spare ?? last;
 }
 /** The nearest point of a road to (x, z), or null: places are found by people who walk the roads. */
 export function wayside(x, z, oath, S, far = 420) {

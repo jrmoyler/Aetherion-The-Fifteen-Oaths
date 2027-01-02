@@ -8,4 +8,4 @@ export { createTradesScreen } from './tradesScreen.js';
 export { homeNews } from './homeView.js';
 export { createBeastScreen } from './beastScreen.js';
 export { createElementsScreen } from './elementsScreen.js';
-export { DOES, title, wordsOf } from './meetingWords.js';
+export { DOES, tellMeetings, title, wordsOf } from './meetingWords.js';

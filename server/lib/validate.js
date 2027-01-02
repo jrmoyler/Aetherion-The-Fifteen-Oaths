@@ -38,7 +38,7 @@ const V = {
     && (m.op !== 'buy' || (Number.isInteger(m.quote) && m.quote > 0 && m.quote <= 100))
     && { t: 'district', op: m.op, n: m.n, ...(m.op === 'buy' && { quote: m.quote }) },
   // the war grounds (shared/sim/wars.js); sides, seats and stock are decided there
-  war: (m) => oneOf(m.op, ['look', 'join', 'ready', 'leave', 'aim']) && optStr(m.id, 16) && optStr(m.option, 8)
+  war: (m) => oneOf(m.op, ['look', 'join', 'ready', 'leave', 'aim', 'watch', 'work']) && optStr(m.id, 16) && optStr(m.option, 8)
     && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 2)) && (m.pledge === undefined || (Number.isInteger(m.pledge) && m.pledge >= 0 && m.pledge <= 6))
     && (m.practice === undefined || typeof m.practice === 'boolean')
     && { t: 'war', op: m.op, id: m.id ?? undefined, n: m.n, pledge: m.pledge, practice: m.practice, option: m.option ?? undefined },

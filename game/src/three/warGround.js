@@ -16,12 +16,13 @@ const STONE = '#c9bda6', DARK = '#4b4740', BRASS = '#c08f43', WOOD = '#8b6a45', 
 
 // ------------------------------------------------------------------------------------------------ shapes
 const old = (h) => (x, y) => .72 + .3 * Math.min(1, Math.max(0, y / h + .5)); // rain and boots darken the foot of a wall
-function gear(k, r, at, rot = [0, 0, 0], teeth = 14, thick = .16) {
-  const face = new THREE.TorusGeometry(r, thick * .62, 6, Math.max(18, teeth * 2)); k.add('metal', face, { at, rot, color: BRASS });
+// `key` 'glaze' is painted iron: bare metal with the sky behind the wall goes black, and a wheel has to read from the field.
+function gear(k, r, at, rot = [0, 0, 0], teeth = 14, thick = .16, key = 'metal') {
+  const face = new THREE.TorusGeometry(r, thick * .62, 6, Math.max(18, teeth * 2)); k.add(key, face, { at, rot, color: BRASS });
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot, 'YXZ')), v = new THREE.Vector3();
-  for (let i = 0; i < teeth; i++) { const a = i / teeth * TAU; v.set(Math.cos(a) * (r + thick * .7), Math.sin(a) * (r + thick * .7), 0).applyMatrix4(m); k.add('metal', new THREE.BoxGeometry(thick * 1.1, thick * .95, thick), { at: [at[0] + v.x, at[1] + v.y, at[2] + v.z], rot: [rot[0], rot[1], rot[2] + a], color: BRASS }); }
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; k.add('metal', new THREE.BoxGeometry(r * 2, thick * .5, thick * .5), { at, rot: [rot[0], rot[1], rot[2] + a], color: '#a87a38' }); }
-  k.add('metal', new THREE.CylinderGeometry(thick * 1.2, thick * 1.2, thick * 1.8, 10).rotateX(Math.PI / 2), { at, rot, color: BRASS });
+  for (let i = 0; i < teeth; i++) { const a = i / teeth * TAU; v.set(Math.cos(a) * (r + thick * .7), Math.sin(a) * (r + thick * .7), 0).applyMatrix4(m); k.add(key, new THREE.BoxGeometry(thick * 1.1, thick * .95, thick), { at: [at[0] + v.x, at[1] + v.y, at[2] + v.z], rot: [rot[0], rot[1], rot[2] + a], color: BRASS }); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; k.add(key, new THREE.BoxGeometry(r * 2, thick * .5, thick * .5), { at, rot: [rot[0], rot[1], rot[2] + a], color: '#a87a38' }); }
+  k.add(key, new THREE.CylinderGeometry(thick * 1.2, thick * 1.2, thick * 1.8, 10).rotateX(Math.PI / 2), { at, rot, color: BRASS });
 }
 /** A drum with its masonry laid in metres, as the walls have it. */
 function drum(k, top, foot, h, seg, o) { const g = new THREE.CylinderGeometry(top, foot, h, seg, 1), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < uv.count; i++) if (Math.abs(n.getY(i)) > .9) uv.setXY(i, p.getX(i), p.getZ(i)); else uv.setXY(i, uv.getX(i) * TAU * foot, p.getY(i)); k.add('ashlar', g, o); }
@@ -48,13 +49,20 @@ function wallModel(len, full, detail) {
   const boards = detail > .7 ? 4 : 2; for (let i = 0; i < boards; i++) k.plank({ len, w: 1.12 / boards, h: .06, color: WOOD, at: [0, 3.1, -.68 - (i + .5) * 1.2 / boards] });
   const piers = full ? [-len / 2 + 2.2, 0, len / 2 - 2.2] : [0];
   for (const x of piers) { k.block('ashlar', [.9, 3.5, .5], { at: [x, -.4, .82], color: STONE, knock: .03, shade: old(3.5) }); k.block('ashlar', [1.1, .22, .7], { at: [x, 3.05, .82], color: STONE }); k.block('soil', [.13, .95, .06], { at: [x + 1.35, 2.1, .69], color: '#14120f' }); }
-  if (full) gear(k, .78, [0, 2.15, 1.16], [0, 0, 0], detail > .7 ? 16 : 10, .15);
+  if (full) gear(k, .78, [0, 2.15, 1.16], [0, 0, 0], detail > .7 ? 16 : 10, .15, 'glaze');
   return k.build();
 }
 function towerModel(detail) {
   const k = new Kit(77, detail), R = 2.05, seg = 8;
-  drum(k, R - .06, R + .06, 6.4, seg, { at: [0, 3.2, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: old(6.4) });
-  if (detail > .7) for (let i = 0; i < seg; i++) for (let r = 0; r < 10; r++) { const a = i / seg * TAU, rise = .62, w = r % 2 ? .62 : .4; k.block('ashlar', [w, rise - .05, .34], { at: [Math.sin(a) * (R - .08), r * rise, Math.cos(a) * (R - .08)], rot: [0, a, 0], color: STONE, shade: () => .9 + (r % 2) * .12 }); } // quoins on the eight corners
+  // Laid stone by stone, as the walls are: eight faces, joints broken from course to course, the long and the short at every corner.
+  const near = detail > .7, rows = near ? 14 : 7, rise = 6.4 / rows, lean = (y) => .16 * (1 - y / 6.4) ** 2;
+  drum(k, R - .17, R - .1, 6.4, seg, { at: [0, 3.2, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => .42 }); // the dark of the joints
+  for (let r = 0; r < rows; r++) for (let i = 0; i < seg; i++) {
+    const a = (i + .5) / seg * TAU, foot = r * rise, rad = R + lean(foot), face = 2 * rad * Math.sin(Math.PI / 8), flat = rad * Math.cos(Math.PI / 8), sx = Math.cos(a), sz = -Math.sin(a);
+    const cut = near ? ((r + i) % 2 ? [.24, .44, .32] : [.56, .44]) : ((r + i) % 2 ? [.38, .62] : [.62, .38]); let at = -face / 2;
+    for (const part of cut) { const w = part * face, mid = at + w / 2, out = flat - .13 + (k.rnd() - .4) * .05, tone = (.82 + k.rnd() * .28) * (r === 0 ? .74 : r === 1 ? .88 : 1); at += w;
+      k.block('ashlar', [w - .02, rise - .022, .3], { at: [Math.sin(a) * out + sx * mid, foot, Math.cos(a) * out + sz * mid], rot: [0, a, 0], color: STONE, shade: () => tone }); }
+  }
   for (const y of [2.9, 5.4]) for (let i = 0; i < 8; i += 2) { const a = (i + .5) / 8 * TAU; k.block('soil', [.14, .8, .1], { at: [Math.sin(a) * (R * .93), y - .4, Math.cos(a) * (R * .93)], rot: [0, a, 0], color: '#14120f' }); }
   drum(k, R + .1, R + .35, 1.8, seg, { at: [0, -.9, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => .62 });
   k.add('metal', new THREE.CylinderGeometry(R + .16, R + .16, .26, seg, 1), { at: [0, 4.5, 0], rot: [0, Math.PI / 8, 0], color: BRASS });
@@ -196,7 +204,8 @@ export function initWarGround(ctx) {
       const at = (a, b) => [x + Math.cos(face) * a + Math.sin(face) * b, z - Math.sin(face) * a + Math.cos(face) * b];
       const [mx, mz] = at(far ? 0 : 3.4, far ? -2 : -4); put(`flag${i}${far}`, `mast:${i}`, () => mastModel(5.4, L.color, '#e9dcc0', L.cut, detail), m4(mx, heightAt(mx, mz), mz, face));
       if (far) return;
-      for (const [j, a, b] of [[0, -2.6, -4.6], [1, 7, -3]]) { const [tx, tz] = at(a, b); pool.place(`war:${g.id}:tent${i}${j}`, `camp:shelter:${g.oath}`, () => campModel('shelter', g.oath, detail), m4(tx, heightAt(tx, tz), tz, face + (j ? -.5 : .3), 1.25), tint); keys.push(`war:${g.id}:tent${i}${j}`); }
+      for (const [j, a, b] of [[0, -8.6, -1.5], [1, 9, 0]]) { const [tx, tz] = at(a, b), ty = heightAt(tx, tz); if (c) solids.push(c.addCircle(tx, tz, 1.5, ty - 1, ty + 2.4)); // on the flanks: behind the fighters it stood in front of every camera
+        pool.place(`war:${g.id}:tent${i}${j}`, `camp:shelter:${g.oath}`, () => campModel('shelter', g.oath, detail), m4(tx, heightAt(tx, tz), tz, face + (j ? -.5 : .3), 1.25), tint); keys.push(`war:${g.id}:tent${i}${j}`); }
       for (let s = 0; s < 9; s++) { const a = -1.15 + s / 8 * 2.3, [sx, sz] = at(Math.sin(a) * -9.5, -Math.cos(a) * 9.5); put(`stake${i}${s}`, 'stakes', () => { const k = new Kit(81, detail); for (let q = 0; q < 5; q++) k.strut('timber', [-1.1 + q * .55, -.3, .25], [-1.1 + q * .55 + (k.rnd() - .5) * .2, 1.5 + k.rnd() * .3, -.3], .08, { color: WOOD, r2: .015 }); k.strut('timber', [-1.4, .7, .02], [1.4, .76, .02], .06, { color: WOOD }); return k.build(); }, m4(sx, heightAt(sx, sz), sz, Math.atan2(sx - x, sz - z))); } };
     g.rallies.forEach((_, i) => { camp(i, 0); camp(i, 1); });
     if (g.heart) {
@@ -230,7 +239,8 @@ export function initWarGround(ctx) {
       const s = e.side ?? null, L = s == null ? null : SIDE_LOOK[s], top = e.id.endsWith('-high') ? 2.5 : 1.7; put('a', `post:${s}`, () => mastModel(4.2, L?.color ?? '#777777', '#e9dcc0', L?.cut ?? null, detail, { foot: false }), m4(e.x, y + top, e.z, 0));
       if (e.who != null && e.hp > 0) put('b', `taking:${e.who}`, () => mastModel(2, SIDE_LOOK[e.who].color, '#e9dcc0', SIDE_LOOK[e.who].cut, detail, { foot: false, w: .9, drop: 1.2 }), m4(e.x + 1.6, y, e.z + 1.1, .5)); }
     for (const k of shown.get(e.id)?.keys ?? []) if (!keys.has(k)) pool.remove(k);
-    shown.set(e.id, { sig, keys });
+    const solid = shown.get(e.id)?.solid ?? (e.sub === 'depot' ? ctx.collision?.addCircle(e.x, e.z, 1.5, y - 1, y + 1.6) : null); // nobody stands in the cart they load from
+    shown.set(e.id, { sig, keys, solid });
   }
   /** Doors are shut only for those who are in the match. */
   function doors(g) {
@@ -246,7 +256,7 @@ export function initWarGround(ctx) {
     const p = ctx.actors?.player?.position ?? ctx.camera.position, here = new Set();
     for (const g of GROUNDS) { const d = Math.hypot(p.x - g.x, p.z - g.z), up = built.has(g.id); if (!up && d < BUILD) raise(g); else if (up && d > DROP) raze(g); if (built.has(g.id) && WALLS[g.id].length) doors(g); }
     ow.forEach((e) => { if (e.obj !== 'war') return; const g = GROUND_BY_ID[e.f]; if (!g) return; here.add(e.id); stand(e, g); });
-    for (const [id, s] of shown) if (!here.has(id)) { for (const k of s.keys) pool.remove(k); shown.delete(id); }
+    for (const [id, s] of shown) if (!here.has(id)) { for (const k of s.keys) pool.remove(k); if (s.solid) ctx.collision.remove(s.solid); shown.delete(id); }
   }
   const at = new THREE.Vector3(), q = new THREE.Quaternion();
   function carry() {
@@ -276,5 +286,5 @@ export function initWarGround(ctx) {
     carry();
     for (let i = shots.length; i--;) { const s = shots[i], t = Math.min(1, (s.t += dt * 1000) / s.ms), flat = reduced() ? 8 : 20; at.lerpVectors(s.a, s.b, t); at.y += 4 * flat * t * (1 - t); s.m.makeRotationX(s.t * .006).setPosition(at); if (t >= 1) { pool.remove(s.id); shots.splice(i, 1); } else pool.place(s.id, 'war:shot', () => shotModel(detail), s.m); }
   }, 46);
-  return { stats: () => ({ built: [...built.keys()], shown: shown.size }), dispose() { offUpdate?.(); for (const off of offs) off?.(); for (const g of GROUNDS) if (built.has(g.id)) raze(g); for (const s of shown.values()) for (const k of s.keys) pool.remove(k); shown.clear(); } };
+  return { stats: () => ({ built: [...built.keys()], shown: shown.size }), dispose() { offUpdate?.(); for (const off of offs) off?.(); for (const g of GROUNDS) if (built.has(g.id)) raze(g); for (const s of shown.values()) { for (const k of s.keys) pool.remove(k); if (s.solid) ctx.collision.remove(s.solid); } shown.clear(); } };
 }

@@ -31,6 +31,7 @@
 .sb__detail p { margin: 6px 0; font-size: 14px; line-height: 1.45; }
 .sb__facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; margin: 8px 0; }
 .sb__facts dt { opacity: .7; } .sb__facts dd { margin: 0; }
+.sb__use { margin: 8px 0 0; font-size: 14px; opacity: .85; }
 .sb__locks { margin: 8px 0; padding-left: 18px; font-size: 14px; color: #f0b27a; }
 .sb__slots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .sb__slots .ae-btn { min-height: 44px; min-width: 44px; }

@@ -48,9 +48,23 @@
 #ui .ae-vow__pips { display:flex; gap:4px; }
 #ui .ae-vow__pips i { width:9px; height:9px; border:1px solid #cbb27c99; background:#0a0f16cc; transform:rotate(45deg); }
 #ui .ae-vow__pips i.is-lit { background:rgb(var(--ab-rgb, 232 200 130)); border-color:#fff3d2; }
-#ui .ae-vow.is-full .ae-vow__pips i.is-lit, #ui .ae-vow.is-loud .ae-vow__pips i { box-shadow:0 0 7px 1px #ffd98a; }
+#ui .ae-vow [hidden] { display:none; }
+/* What the Oath runs on: slimmer, upright marks, so the two rows are never read as one. */
+#ui .ae-vow .ae-vow__stock { gap:3px; }
+#ui .ae-vow .ae-vow__stock i, #ui .ae-actionbar .ae-vow__stock i { width:5px; height:13px; border:1px solid #cbb27c99; border-radius:2px; background:#0a0f16cc; transform:none; }
+#ui .ae-vow .ae-vow__stock i.is-lit, #ui .ae-actionbar .ae-vow__stock i.is-lit { background:#d9c9a0; border-color:#fff3d2; }
+#ui .ae-vow.is-dry .ae-vow__stock i, #ui .ae-actionbar .ae-vow.is-dry .ae-vow__stock i { border-color:#e0876a; }
+#ui .ae-vow.is-dry .ae-vow__stock { outline:1px solid #e0876a88; outline-offset:3px; border-radius:3px; }
+#ui .ae-vow.is-full .ae-vow__pips:not(.ae-vow__stock) i.is-lit, #ui .ae-vow.is-loud .ae-vow__pips:not(.ae-vow__stock) i { box-shadow:0 0 7px 1px #ffd98a; }
 #ui .ae-vow.is-loud .ae-vow__label { color:#ffe2a0; }
 #ui.is-touch .ae-vow { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--touch-bottom) + var(--touch-grid-height) + 14px); }
+/* A short screen: it is always there now, so it stays off the hero and above the prompt, without its flourishes. */
+@media (orientation:landscape) and (max-height:500px) {
+  #ui.is-touch .ae-vow { bottom:103px; gap:6px; }
+  #ui.is-touch .ae-actionbar .ae-vow:not([hidden])::before, #ui.is-touch .ae-actionbar .ae-vow:not([hidden])::after { display:none; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__label { font-size:12px; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__pips:not(.ae-vow__stock) i { width:11px; height:13px; }
+}
 
 #ui.is-pad .ae-ult:has(> .ae-pglyph:not(:empty)) .ae-ult__key { display: none; }
 #ui.is-pad .ae-ult > .ae-pglyph { top: -4px; right: -4px; left: auto; }
