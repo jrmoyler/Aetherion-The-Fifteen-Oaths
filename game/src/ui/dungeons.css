@@ -19,7 +19,7 @@
 .dn-card p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .dn-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 7px; font-size: 13.5px; color: #f0d9a8; }
 .dn-item { margin-top: 5px; font-weight: 600; font-size: 14px; }
-@media (max-height: 480px) { .dn-tracker { top: calc(8px + var(--sat, 0px)); width: min(230px, 28vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
+@media (max-height: 480px) { .dn-tracker { top: calc(62px + var(--sat, 0px)); width: min(230px, 28vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .dn-card.is-in { animation: none; } }
 /* Under a roof there is nothing for the small map to show. */
 #ui.is-under .ae-minimap, .is-under .ae-minimap { visibility: hidden; }
