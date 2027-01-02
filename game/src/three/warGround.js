@@ -10,6 +10,7 @@ import { campModel, realmTint } from './openworld/models.js';
 
 /** One colour and one cut of cloth a side, so that colour is never the only sign. */
 export const SIDE_LOOK = [{ color: '#b0482f', cut: 'swallow' }, { color: '#2f7f86', cut: 'square' }, { color: '#c49a2c', cut: 'point' }];
+const PALE = new THREE.Color('#d8cdb8'); // the shared masonry is a dark basalt; a keep has to read as pale dressed stone from across a field
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), BUILD = 330, DROP = 380, WALL_H = 4.6;
 const STONE = '#c9bda6', DARK = '#4b4740', BRASS = '#c08f43', WOOD = '#8b6a45', IRON = '#5c5a58', SAND = '#d8b46a', PETROL = '#2c5560';
 
@@ -22,6 +23,8 @@ function gear(k, r, at, rot = [0, 0, 0], teeth = 14, thick = .16) {
   for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; k.add('metal', new THREE.BoxGeometry(r * 2, thick * .5, thick * .5), { at, rot: [rot[0], rot[1], rot[2] + a], color: '#a87a38' }); }
   k.add('metal', new THREE.CylinderGeometry(thick * 1.2, thick * 1.2, thick * 1.8, 10).rotateX(Math.PI / 2), { at, rot, color: BRASS });
 }
+/** A drum with its masonry laid in metres, as the walls have it. */
+function drum(k, top, foot, h, seg, o) { const g = new THREE.CylinderGeometry(top, foot, h, seg, 1), uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < uv.count; i++) if (Math.abs(n.getY(i)) > .9) uv.setXY(i, p.getX(i), p.getZ(i)); else uv.setXY(i, uv.getX(i) * TAU * foot, p.getY(i)); k.add('ashlar', g, o); }
 /** Courses of dressed stone with the joints left open: a flat slab would read as plaster. */
 function courses(k, len, h, d, y0, o = {}) {
   const rows = k.detail > .7 ? Math.round(h / .62) : Math.round(h / 1.2), rh = h / rows;
@@ -50,10 +53,12 @@ function wallModel(len, full, detail) {
 }
 function towerModel(detail) {
   const k = new Kit(77, detail), R = 2.05, seg = 8;
-  for (let r = 0; r < (detail > .7 ? 9 : 5); r++) { const n = detail > .7 ? 9 : 5, h = 6.4 / n, tone = .82 + k.rnd() * .24; k.add('ashlar', new THREE.CylinderGeometry(R - .01 * r, R + .03 - .01 * r, h - .02, seg, 1), { at: [0, r * h + h / 2, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => tone * (r ? 1 : .74) }); }
-  k.add('ashlar', new THREE.CylinderGeometry(R + .1, R + .35, 1.8, seg), { at: [0, -.9, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => .62 });
+  drum(k, R - .06, R + .06, 6.4, seg, { at: [0, 3.2, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: old(6.4) });
+  if (detail > .7) for (let i = 0; i < seg; i++) for (let r = 0; r < 10; r++) { const a = i / seg * TAU, rise = .62, w = r % 2 ? .62 : .4; k.block('ashlar', [w, rise - .05, .34], { at: [Math.sin(a) * (R - .08), r * rise, Math.cos(a) * (R - .08)], rot: [0, a, 0], color: STONE, shade: () => .9 + (r % 2) * .12 }); } // quoins on the eight corners
+  for (const y of [2.9, 5.4]) for (let i = 0; i < 8; i += 2) { const a = (i + .5) / 8 * TAU; k.block('soil', [.14, .8, .1], { at: [Math.sin(a) * (R * .93), y - .4, Math.cos(a) * (R * .93)], rot: [0, a, 0], color: '#14120f' }); }
+  drum(k, R + .1, R + .35, 1.8, seg, { at: [0, -.9, 0], rot: [0, Math.PI / 8, 0], color: STONE, shade: () => .62 });
   k.add('metal', new THREE.CylinderGeometry(R + .06, R + .06, .26, seg, 1, true), { at: [0, 4.5, 0], rot: [0, Math.PI / 8, 0], color: BRASS });
-  k.add('ashlar', new THREE.CylinderGeometry(R + .34, R + .05, .4, seg), { at: [0, 6.5, 0], rot: [0, Math.PI / 8, 0], color: STONE });
+  drum(k, R + .34, R + .05, .4, seg, { at: [0, 6.5, 0], rot: [0, Math.PI / 8, 0], color: STONE });
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.strut('timber', [Math.cos(a) * 1.95, 6.6, Math.sin(a) * 1.95], [Math.cos(a) * 1.95, 7.75, Math.sin(a) * 1.95], .09, { color: WOOD }); }
   k.add('metal', new THREE.ConeGeometry(R + .75, 2.3, seg, 3), { at: [0, 8.85, 0], rot: [0, Math.PI / 8, 0], color: PETROL, shade: (x, y) => .8 + .2 * (y + 1) });
   k.add('metal', new THREE.CylinderGeometry(R + .78, R + .78, .12, seg), { at: [0, 7.74, 0], rot: [0, Math.PI / 8, 0], color: BRASS });
@@ -98,7 +103,7 @@ function gateModel(kind, stage, detail) {
 }
 function hourglassModel(detail) {
   const k = new Kit(14, detail), prof = (t) => .28 + 1.12 * Math.abs(Math.sin((t - .5) * Math.PI)) ** .8 * (1 - .42 * Math.max(0, Math.abs(t - .5) * 2 - .72) / .28);
-  for (let s = 0; s < 3; s++) k.add('ashlar', new THREE.CylinderGeometry(3.1 - s * .55, 3.2 - s * .55, .3, 16), { at: [0, .12 + s * .3, 0], color: STONE, shade: () => .9 + s * .06 });
+  for (let s = 0; s < 3; s++) drum(k, 3.1 - s * .55, 3.2 - s * .55, .3, 24, { at: [0, .12 + s * .3, 0], color: STONE, shade: () => .9 + s * .06 });
   const H = 5.2, y0 = 1.05, n = detail > .7 ? 12 : 8;
   for (const y of [y0, y0 + H]) { k.add('metal', new THREE.CylinderGeometry(1.62, 1.62, .24, 24), { at: [0, y, 0], color: BRASS }); gear(k, 1.72, [0, y, 0], [Math.PI / 2, 0, 0], 20, .16); }
   for (let i = 0; i < n; i++) { const a = i / n * TAU, pts = Array.from({ length: 15 }, (_, j) => { const t = j / 14, r = prof(t); return new THREE.Vector3(Math.cos(a) * r, y0 + .1 + t * (H - .2), Math.sin(a) * r); }); k.add('metal', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), detail > .7 ? 24 : 14, .045, 5), { color: BRASS }); }
@@ -183,7 +188,7 @@ export function initWarGround(ctx) {
   const ow = ctx.openworld, pool = ow?.pool; if (!pool) return null;
   const low = ctx.quality?.name === 'low', detail = low ? .5 : 1, heightAt = (x, z) => ctx.world.heightAt(x, z), built = new Map(), shown = new Map(), shots = [], loads = new Map(), offs = [];
   const m4 = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s));
-  const tintOf = (g) => realmTint(g.oath), reduced = () => !!ctx.actors?.orbit?.reducedMotion;
+  const tints = new Map(), tintOf = (g) => { if (!tints.has(g.id)) { const t = realmTint(g.oath); tints.set(g.id, { ...t, ashlar: t.ashlar.clone().lerp(PALE, .7).multiplyScalar(2.1) }); } return tints.get(g.id); }, reduced = () => !!ctx.actors?.orbit?.reducedMotion;
 
   function raise(g) { // what never changes: walls, towers, paving, camps
     const keys = [], solids = [], tint = tintOf(g), put = (id, model, build, matrix) => { const k = `war:${g.id}:${id}`; pool.place(k, `war:${model}`, build, matrix, tint); keys.push(k); }, c = ctx.collision;
@@ -203,7 +208,7 @@ export function initWarGround(ctx) {
       }
       const R = 24 / Math.cos(Math.PI / 8); for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4, x = hx + Math.sin(a) * R, z = hz + Math.cos(a) * R, y = heightAt(x, z); put(`t${i}`, 'tower', () => towerModel(detail), m4(x, y, z, a + Math.PI / 8)); if (c) solids.push(c.addCircle(x, z, 2.1, y - 3, y + 9)); }
       put('glass', 'hourglass', () => hourglassModel(detail), m4(hx, heightAt(hx, hz) + .05, hz)); if (c) solids.push(c.addCircle(hx, hz, 2.5, heightAt(hx, hz) - 2, heightAt(hx, hz) + 7));
-      put('floor', `floor:${g.id}`, () => { const k = new Kit(5, 1); k.sheet((u, v) => { const r = .5 + u * 23.2, a = v * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, heightAt(hx + x, hz + z) + .09, z]; }, 1, 1, { key: 'ashlar', nu: low ? 14 : 22, nv: low ? 40 : 64, color: '#b5aa95', shade: (x, y, z) => .84 + .1 * Math.sin(Math.hypot(x, z) * 1.35) + .05 * Math.sin(Math.atan2(x, z) * 16) }); const out = k.build(); for (const { geometry: q } of out) { const p = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i)); } return out; }, m4(hx, 0, hz));
+      put('floor', `floor:${g.id}`, () => { const k = new Kit(5, 1); k.sheet((u, v) => { const r = .5 + u * 23.2, a = -v * TAU, x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, heightAt(hx + x, hz + z) + .09, z]; }, 1, 1, { key: 'ashlar', nu: low ? 14 : 22, nv: low ? 40 : 64, color: '#b5aa95', shade: (x, y, z) => .84 + .1 * Math.sin(Math.hypot(x, z) * 1.35) + .05 * Math.sin(Math.atan2(x, z) * 16) }); const out = k.build(); for (const { geometry: q } of out) { const p = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i)); } return out; }, m4(hx, 0, hz));
       put('ring', `ring:${g.heart.r}`, () => ringModel(g.heart.r, detail), m4(hx, heightAt(hx, hz) + .1, hz));
     } else for (const n of g.nodes) { const x = g.x + n.x, z = g.z + n.z, y = heightAt(x, z); put(`n:${n.id}`, `cairn:${n.id === 'high'}`, () => cairnModel(n.id === 'high', detail), m4(x, y, z)); put(`r:${n.id}`, 'ring:7', () => ringModel(7, detail), m4(x, y - .02, z)); if (c) solids.push(c.addCircle(x, z, 1.35, y - 2, y + 2.4)); }
     built.set(g.id, { keys, solids, doors: new Map() });

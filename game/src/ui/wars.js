@@ -35,8 +35,8 @@ export function mount(ui) {
     const terms = v.state === 'open' ? h('div', { class: 'wr-terms' },
       h('label', { class: 'wr-check' }, Object.assign(h('input', { type: 'checkbox', 'data-key': 'practice' }), { checked: practice, onchange: (e) => { practice = e.target.checked; draw(true); } }), h('span', null, 'Practice only: no reward, and nobody’s banner moves')),
       most && !practice ? h('div', { class: 'wr-pledge' }, h('span', null, loads ? `You pledge ${loads} extra ${loads === 1 ? 'load' : 'loads'} (${loads * v.pledge[0].per} stone as a besieger, or timber as a warden). What is not used comes back.` : 'You may pledge your own stone or timber as extra supplies.'), act(ui, 'less', 'Fewer', () => { loads = Math.max(0, loads - 1); draw(true); }, { disabled: !loads }), act(ui, 'more', 'More', () => { loads = Math.min(most, loads + 1); draw(true); }, { disabled: loads >= most })) : null) : null;
-    body.replaceChildren(...[h('header', null, h('h3', null, v.name), whenEl), h('p', { class: 'wr-what' }, v.what), v.why && v.state !== 'rest' ? h('p', { class: 'wr-why' }, v.why) : null, call, sides, terms, v.duty ? h('p', null, v.duty) : null,
-      h('section', { class: 'wr-stakes' }, h('h4', null, 'What is at stake'), h('ul', null, ...v.stakes.map((s) => h('li', null, s))), v.pay ? h('p', null, v.pay) : null), h('section', null, h('h4', null, 'If it is close'), h('p', null, v.tie)), v.lease ? h('p', { class: `wr-lease${v.lease.mine ? ' is-mine' : ''}` }, v.lease.text) : null].filter(Boolean));
+    body.replaceChildren(...[h('header', null, h('h3', null, v.name), whenEl), h('p', { class: 'wr-what' }, v.what), v.why && v.state !== 'rest' ? h('p', { class: 'wr-why' }, v.why) : null, call,
+      h('section', { class: 'wr-stakes' }, h('h4', null, 'What is at stake'), h('ul', null, ...v.stakes.map((s) => h('li', null, s))), v.pay ? h('p', null, v.pay) : null), sides, v.duty ? h('p', null, v.duty) : null, terms, h('section', null, h('h4', null, 'If it is close'), h('p', null, v.tie)), v.lease ? h('p', { class: `wr-lease${v.lease.mine ? ' is-mine' : ''}` }, v.lease.text) : null].filter(Boolean));
     body.scrollTop = top; if (focus) [...win.querySelectorAll('[data-key]')].find((b) => b.dataset.key === focus && !b.disabled)?.focus({ preventScroll: true });
   }
   ui.registerWindow('wars', { win, onOpen() { at = nearest(); loads = 0; send({ op: 'look' }); draw(true); } });
@@ -46,7 +46,7 @@ export function mount(ui) {
   const open = h('button', { type: 'button', class: 'ae-ow-btn', tabindex: '-1' }, 'Terms and leaving'); open.onclick = () => { ui.sfx('click'); ui.openWindow('wars'); };
   tAim.onclick = () => { const m = wars()?.match; if (m) send({ op: 'aim', option: m.aim === 'gate' ? 'wall' : 'gate' }); };
   const tracker = h('section', { class: 'wr-track ae-panel', hidden: true, 'aria-label': 'The match' }, h('header', null, tTitle, tLeft), tRows, tLine, tNote, tAct, h('div', { class: 'wr-keys' }, tAim, open));
-  ui.root.append(tracker);
+  if (ui.hud?.column) ui.hud.notes.before(tracker); else ui.root.append(tracker); // the column under the vitals; while a match runs the errands in it stand aside
   let rowSig = '', taught = null;
   function track() {
     const w = wars(), t = gs.inGame && trackerView(w, now()); tracker.hidden = !t; ui.root.classList.toggle('has-war', !!t); if (!t) { taught = null; return; }

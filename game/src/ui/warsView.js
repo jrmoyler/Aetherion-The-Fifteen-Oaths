@@ -10,6 +10,7 @@ const DUTY = {
   nodes: 'Stand alone at a post until your cloth is up. Every post you hold scores. A load from your cart to a post you hold scores 8.',
   three: 'Stand alone at a cairn until your cloth is up. Every cairn you hold scores. The one across from your camp counts double for you.',
 };
+const HOLD = ['Stand in the ring by the hourglass with no warden in it, until the glass has run.', 'Stand in the ring by the hourglass: while you are in it, the glass does not run for them.'];
 export const dutyOf = (g, side) => (g.mode === 'siege' ? DUTY.siege[side] : DUTY[g.mode]);
 
 /** The prompt at one thing on the ground, or null. */
@@ -56,7 +57,7 @@ export function trackerView(w, now) {
     if (m.fallback) bits.push('Your camp is beset: you rise at the second one');
     if (m.shield) bits.push('Sheltered until you strike');
   }
-  const line = m.result ? resultLine(g, m) : m.phase === 'reconstruction' ? 'You are free to go.' : dutyOf(g, m.side);
+  const line = m.result ? resultLine(g, m) : m.phase === 'reconstruction' ? 'You are free to go.' : m.phase === 'occupation' ? HOLD[m.side] : dutyOf(g, m.side);
   return { title: `${g.name}: ${phaseWord(m.phase).toLowerCase()}`, left: m.until > now ? clock(m.until - now) : m.phase === 'occupation' ? 'Overtime' : '0:00', line, rows, note: bits.join('. ') || null };
 }
 export const resultLine = (g, m) => { const r = m.result ?? m; return r.winner < 0 ? 'Nobody won the ground.' : `The ${g.sides[r.winner]} won${r.winner === m.side ? '. Your side' : ''}.`; };

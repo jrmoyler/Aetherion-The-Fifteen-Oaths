@@ -597,7 +597,7 @@ function orders(S, m, b) {
       return { piece: part(i % 3 === 2 && m.pieces.wall.stage !== 'breached' ? 'wall' : 'gate') };
     }
     if (open) return heart;
-    const worst = ['gate', 'wall'].map((k) => ({ k, v: m.pieces[k] })).filter(({ v }) => v.stage !== 'breached' && v.hp < v.max * .8 && v.mended < MEND_CAP).sort((a, c) => a.v.hp - c.v.hp)[0];
+    const worst = ['gate', 'wall'].map((k) => ({ k, v: m.pieces[k] })).filter(({ v }) => v.stage !== 'breached' && v.hp < v.max * .7 && v.mended < MEND_CAP).sort((a, c) => a.v.hp - c.v.hp)[0];
     if (i <= 2 && worst && m.sides[1].stock > 0) return { e: part(worst.k), use: true, inside: true, calm: true };
     if (i === 2 && m.sides[1].stock < 2) { const c = cart(); if (c) return { ...c, calm: true }; }
     if (i === 5 && m.engine.broken <= S.t && S.t - m.at > 40000) return { e: part('engine'), use: true };
