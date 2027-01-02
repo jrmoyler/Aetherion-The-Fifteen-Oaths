@@ -191,6 +191,7 @@
 //              {kind, region, state:'end', id, success, until}                                                global; until = a surge's rebuilding
 //   'road'     {op:'close'|'open', key:'oath-AA:oath-BB', from, until}   a covenant road closed to carts (shared/trade.js); global
 //   welcome.world.closed: [{key, from, until}]      roads closed now or lately, so every client puts the carts in the same place
+//   {t:'interact', id:'coach-<line>'} board or leave a public car; PlayerState.coach {line|null}: shared/sim/coach.js
 //   {t:'interact', id:'car-<flow>-<cart>', option?} a cart met on the road; PlayerState.goods and PlayerState.regional: shared/sim/trade.js, regional.js
 //              until = server ms when it ends; x,z = where to go (a Herald's place when it started; mob = its entity id,
 //              so a client that can see it draws it where it walks); text = what a surge is made of

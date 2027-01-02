@@ -81,6 +81,8 @@ import * as regional from './regional.js'; // the fifteen regional events: yards
 SYSTEMS.push(regional);
 import * as trade from './trade.js'; // goods on the roads: carts, stock, prices
 SYSTEMS.push(trade);
+import * as coach from './coach.js'; // the public cars on eight of the roads
+SYSTEMS.push(coach);
 
 import * as services from './services.js'; // Tarin Esh and Dessa Rowan in person, and the four desks their company keeps
 SYSTEMS.push(services);

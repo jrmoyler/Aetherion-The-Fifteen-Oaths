@@ -76,7 +76,7 @@ export const REGIONAL_EVENTS = [
         ['Both together', 'The gauge card says: never both.', 0]]),
       carry(4, 'Move the nursery baskets', 'Lift', 'nursery basket', 'basket')],
     posts: ['a tide staff', 'a silted bend', 'an overflow lip'],
-    ok: 'The water runs true. The trade lock is open.', bad: 'The channel broke its bank. The ferry is running and the water is free.' },
+    ok: 'The water runs true. The trade lock is open.', bad: 'The channel broke its bank. The way round is signed, and the water is free.' },
   { name: 'The Talus Steps Crossing', lead: 'Pella Ust', hand: 'Pella Ust', refuge: 'the quarry yard',
     sign: 'The needles at the crossing have gone past the amber band.',
     goals: [fix(3, 'Read the fault gauges', 'Read', 'gauge', 'gauge'), carry(2, 'Fit the bracing', 'Lift', 'brace', 'beam'), carry(4, 'Walk people round the fault', 'Lead', 'group', 'folk')],

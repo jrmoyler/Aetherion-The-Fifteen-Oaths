@@ -473,7 +473,7 @@ class Sim {
   }
 
   onMove(p, m) {
-    if (!p.alive) return;
+    if (!p.alive || p.coach?.on) return; // a rider is carried (coach.js)
     if (!isNum(m.x) || !isNum(m.y) || !isNum(m.z)) return;
     if (isNum(m.seq)) { if (m.seq <= p.lastSeq && p.lastSeq - m.seq < 1e6) return; p.lastSeq = m.seq; }
     claimMode(this, p, m); // motion: a wing opens only in the air; a mount is granted, not claimed

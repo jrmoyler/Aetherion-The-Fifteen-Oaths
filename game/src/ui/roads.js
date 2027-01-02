@@ -167,6 +167,7 @@ export function createRoads(ui) {
     return [
       note(roads.sky()),
       ...(roads.work?.() ? [note(roads.work())] : []),
+      ...(roads.rides?.() ? [note(roads.rides())] : []),
       ...roads.breaks().map(r => fact(r.name, 'Broken. Carts go round by ' + r.round, mins(r.left), 'to mend')),
       h('h4', null, 'Prices here'),
       ...roads.rows(goods).map(r => fact(r.name, r.from ? 'From ' + r.from : 'Made here', r.buy + 'g', r.from ? r.state + ' · sells for ' + r.sell + 'g' : r.state)),

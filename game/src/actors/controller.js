@@ -214,6 +214,15 @@ export class PlayerController {
     }
   }
 
+  /** Carried by one of the public cars (three/caravans/coach.js). Facing the way it goes; the camera stays free. */
+  sitIn(seat, dt) {
+    const r = this.actor.root, anim = this.actor.body?.animator; this.closeGlide('coach'); r.position.set(seat.x, seat.y, seat.z); this.yaw = r.rotation.y = seat.yaw;
+    this.vel.x = this.vel.y = this.vel.z = 0; this.groundSpeed = 0; this.grounded = true; this.swimming = false; this.lastGrounded = this.time; this.airT = this.clearance = 0; this.apexY = seat.y; this.dodgeT = -1; this.jumpReq = -1; this.actor.sprinting = false;
+    for (const k of ['jump', 'dodge', 'mount']) this.ctx.input?.consume?.(k); // no hands free, and nothing saved up for the step down
+    if (anim) { anim.speed = 0; anim.forward = anim.lateral = 0; if (anim.state !== 'loco') anim.setState('loco'); }
+    this.emitMoved(dt, seat.x, seat.y, seat.z);
+  }
+
   get iframes() { return this.rollT < 0 && this.dodgeT >= 0 && this.dodgeT >= TUNING.dodgeIFrames[0] && this.dodgeT <= TUNING.dodgeIFrames[1]; }
 
   teleport(x, y, z, ry) {
@@ -312,6 +321,8 @@ export class PlayerController {
     const alive = a.alive !== false;
     const st = input?.state ?? { moveX: 0, moveY: 0, sprint: false };
     if (this.script) { this.stepScript(dt); this.sync(dt, pos.x, pos.y, pos.z, true); return; }
+    const seat = ctx.net?.you?.coach?.line != null && alive ? ctx.caravans?.coaches?.seat() : null; // a public car carries the body; the sim does the same
+    if (seat) return this.sitIn(seat, dt);
     if (input?.consume?.('walkToggle')) this.walking = !this.walking;
     if (input?.consume?.('mount') && alive && !this.frozen) this.toggleMount();
     this.knockT = Math.max(0, this.knockT - dt); this.staggerT = Math.max(0, this.staggerT - dt);

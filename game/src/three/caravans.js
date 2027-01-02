@@ -11,6 +11,7 @@ import { dressDenizen } from './denizens.js';
 import { INSTITUTION } from '@shared/institutions.js';
 import { forecast, underfoot } from '@shared/weather.js';
 import { initWorkposts } from './workposts.js';
+import { initCoaches } from './caravans/coach.js';
 import { BEAST, WHEEL, cartModel, wheelModel } from './caravans/cart.js';
 
 const SKY = { clear: 'clear', rain: 'rain', storm: 'a storm', snow: 'snow', mist: 'mist', ash: 'falling ash', 'heavy snow': 'heavy snow', 'heavy ash': 'thick ash', 'heavy mist': 'thick mist' }, UP = new THREE.Vector3(0, 1, 0);
@@ -65,11 +66,11 @@ export function initCaravans(ctx) {
     for (const c of [...shown.values()]) { if (!cartAt(c.f, c.n, t, closed, c.at)) drop(c); else pose(c, dt); }
   }, 46));
   const here = () => ctx.world.regionAt?.(ctx.actors.player.position.x, ctx.actors.player.position.z)?.id ?? ctx.net?.you?.goods?.at;
-  const posts = initWorkposts(ctx);
+  const posts = initWorkposts(ctx), coaches = initCoaches(ctx, { closed: () => closed, now });
   return {
-    posts,
+    posts, coaches,
     /** What the interact key does beside a cart, or a post of the town's work. */
-    action(p) { let best = null, bd = 6.5; for (const c of shown.values()) { const d = Math.min(Math.hypot(c.at.x - p.x, c.at.z - p.z), Math.hypot(c.holder.position.x - p.x, c.holder.position.z - p.z)); if (d < bd) { bd = d; best = c; } } return posts.action(p) ?? (best && { id: best.id, label: `Hail the cart from ${seat(best.f.from)}`, d: bd }); },
+    action(p) { let best = null, bd = 6.5; for (const c of shown.values()) { const d = Math.min(Math.hypot(c.at.x - p.x, c.at.z - p.z), Math.hypot(c.holder.position.x - p.x, c.holder.position.z - p.z)); if (d < bd) { bd = d; best = c; } } return coaches.action(p) ?? posts.action(p) ?? (best && { id: best.id, label: `Hail the cart from ${seat(best.f.from)}`, d: bd }); },
     get carts() { return shown; },
     /** Broken roads as the map draws them: the road itself, and the way round. */
     breaks() { const t = now(), c = (o) => OATH_BY_ID[o].center; return ROADS.filter((r) => isClosed(closed, r.key, t)).map((r) => ({ name: r.name, a: c(r.a), b: c(r.b), via: c(r.via), round: seat(r.via), left: Math.max(...closed.filter((x) => x.key === r.key).map((x) => x.until)) - t })); },
@@ -83,6 +84,8 @@ export function initCaravans(ctx) {
     },
     /** What this realm's town is at, and what comes next. */
     work(oath = here()) { return INSTITUTION[oath] ? posts.line(oath) : ''; },
-    dispose() { disposed = true; posts.dispose(); for (const c of [...shown.values()]) drop(c); for (const off of offs) if (typeof off === 'function') off(); root.removeFromParent(); },
+    /** The public cars that stop at this realm. */
+    rides(oath = here()) { return coaches.lineOf(oath); },
+    dispose() { disposed = true; posts.dispose(); coaches.dispose(); for (const c of [...shown.values()]) drop(c); for (const off of offs) if (typeof off === 'function') off(); root.removeFromParent(); },
   };
 }
