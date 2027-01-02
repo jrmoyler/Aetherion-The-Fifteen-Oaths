@@ -3,7 +3,7 @@
 // rolled here, so a fight plays the same with the same seed.
 import { clamp } from './util.js';
 import { statusKind } from './combat.js';
-import { WORLD_HALF } from '../terrain.js';
+import { offMap } from '../terrain.js';
 
 /** How much of a shove each rank takes. A guardian stands through anything. */
 export const KNOCK_GIVE = Object.freeze({ game: 1, common: 1, veteran: 0.8, elite: 0.45, boss: 0 });
@@ -54,7 +54,7 @@ export function slideKnock(S, m, dt) {
   if (k.f >= 1) m.knock = null;
   const from = S.groundY(m.x, m.z), rise = S.groundY(x, z) - from, len = Math.hypot(dx, dz);
   const out = m.home && Math.hypot(x - m.home.x, z - m.home.z), held = m.home && !m.roam && out > m.leash - 4 && out > Math.hypot(m.x - m.home.x, m.z - m.home.z);
-  if (held || Math.abs(x) > WORLD_HALF - 2 || Math.abs(z) > WORLD_HALF - 2 || Math.abs(rise) > len * 1.3 + 0.12) { m.knock = null; return; }
+  if (held || offMap(x, z, 2) || Math.abs(rise) > len * 1.3 + 0.12) { m.knock = null; return; }
   S.pushEnt(m, dx, dz);
   m.y += m.alt || 0;
 }

@@ -61,6 +61,9 @@ const V = {
   records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
   respawn: (m) => ({ t: 'respawn', ...(m.at === 'shrine' && { at: 'shrine' }) }),
+  // the named dungeons (shared/sim/dungeons.js): through a door, or a hand on one thing inside
+  hall: (m) => (m.op === 'enter' ? Number.isInteger(m.n) && m.n >= 1 && m.n <= 15 && { t: 'hall', op: 'enter', n: m.n }
+    : m.op === 'use' && str(m.k, 12) && (m.v === undefined || str(m.v, 12)) && { t: 'hall', op: 'use', k: m.k, ...(m.v !== undefined && { v: m.v }) }),
   // help for a stuck hero (shared/sim/rescue.js): only an offer that stands open can be answered
   rescue: (m) => (m.op === 'help' ? typeof m.on === 'boolean' && { t: 'rescue', op: 'help', on: m.on }
     : oneOf(m.op, ['accept', 'decline']) && str(m.key, 80) && { t: 'rescue', op: m.op, key: m.key }),

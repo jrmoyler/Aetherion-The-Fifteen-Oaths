@@ -10,7 +10,7 @@
 //   - dodge and mount timers
 // No colliders are known here, so "standing on something" is bounded, not verified: see STRUCT_MAX.
 import { CLASSES } from '../oaths.js';
-import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
+import { heightAt, sampleTerrain, waterLevelAt, offMap } from '../terrain.js';
 import { windAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO, MOLTEN_THRESHOLD } from '../environment.js';
 import { STATUSES } from './data.js';
 
@@ -430,6 +430,7 @@ export function onMount(S, p, msg) {
   if (!msg?.on) return dismount(S, p, 'self');
   if (p.mount || !p.alive || p.casting || isHeld(p) || S.t < m.mountAt) return;
   if (!mountUnlocked(p)) return S.sysTo(p, 'No mount answers you yet. Finish the first chapter of your Oath\'s story.');
+  if (p.hall) return S.sysTo(p, 'No mount will go under a roof like this.');
   if (p.combatUntil > S.t) return S.sysTo(p, 'You cannot call a mount in the middle of a fight.');
   const h = heightAt(p.x, p.z);
   if (waterLevelAt(p.x, p.z) - h > SWIM_DEPTH) return S.sysTo(p, 'A mount will not come into deep water.');
@@ -465,7 +466,7 @@ export function walkLine(x0, z0, x1, z1, leap = false) {
   let px = x0, pz = z0, ph = heightAt(x0, z0), i = 1;
   for (; i <= n; i++) {
     const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-    if (Math.abs(x) > WORLD_HALF - 1 || Math.abs(z) > WORLD_HALF - 1) break;
+    if (offMap(x, z, 1)) break;
     const h = heightAt(x, z);
     if (h - ph > rise) break;
     px = x; pz = z; ph = h;
