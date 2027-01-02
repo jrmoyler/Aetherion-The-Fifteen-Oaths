@@ -7,6 +7,7 @@ const key = (device, name, action, touch) => { const n = device === 'touch' ? nu
 /** Most urgent first. s: {device, near, materials, kits, camps, night, abroad, trainer, suspicion, fireNear, foreign, named} */
 export const HINTS = [
   { id: 'trainer', when: (s) => s.trainer, title: 'Another clan\'s teacher', text: () => 'A Trainer here will teach a stranger who has earned some standing. Your own clan will hear of it, so go gently.' },
+  { id: 'matter', when: (s) => s.matter, title: 'Something here answers', text: (d, name) => `Strike it with a technique, not a plain blow. Each element wakes it in its own way for a few seconds. Come close and ${key(d, name, 'interact', 'tap the prompt')} to read of it.` },
   { id: 'foreign', when: (s) => s.foreign > 0, title: 'A borrowed technique', text: (d, name) => `Set it among your own: ${key(d, name, 'inventory', 'tap Gear')}, then Oath techniques.` },
   { id: 'named', when: (s) => s.named, title: 'They have a name for you', text: (d, name) => `It can be lost by making amends. To see how, ${key(d, name, 'covenant', 'tap Realms')}.` },
   { id: 'suspicion', when: (s) => s.suspicion >= 10, title: 'Your clan is asking', text: (d, name) => `To see what they think of you and how to mend it, ${key(d, name, 'covenant', 'tap Realms')}.` },

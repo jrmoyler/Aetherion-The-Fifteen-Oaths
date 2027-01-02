@@ -19,6 +19,7 @@ export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 15000
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 /** Metres from its lair a scripted boss will follow a target. */
 export const ARENA = 40;
+const ECHO_WAIT = 4000, ECHO_EDGE = 15; // ms a story's guardian waits for a hero who was driven this little (m) too far, so the warning can still be acted on
 /** A Herald walks a road and has no arena: the fight goes where its hero goes, this far from where it began and with the hero no farther off than this. */
 export const ROAD = Object.freeze({ from: 180, target: 70 });
 /** Past the opening, creatures use what they know more often: the marks are where the danger is, so there are more of them to read. */
@@ -154,7 +155,7 @@ function calm(S, m) {
   if (m.casting && !m.casting.done) cancelCast(S, m, 'reset'); else { m.castSeq++; m.casting = null; m.dash = null; }
   if (m.script) bossReset(S, m);
   if (m.poise) clearPoise(S, m);
-  m.lastMove = null; m.used = null; m.knock = null;
+  m.lastMove = null; m.used = null; m.knock = null; m.farAt = 0;
   m.cds = {}; m.gcd = 0; m.strikeUntil = 0; m.counterOpening = null;
   m.fl = null; m.fallen = false; m.altGoal = m.fight.hover ?? 0;
   m.sub = false; m.frenzy = false; m.speed = m.speed0; m.vent = 0; m.ventUntil = 0; m.wardAt = 0; m.dmgMul = 1;
@@ -489,7 +490,8 @@ export function thinkMob(S, m, dt) {
       const past = out - (ARENA + 35), drift = m.echo && past > 0 ? Math.max(off - 45, past - (ARENA + 35)) : past;
       if (arena && t?.k === 'p' && drift > -14 && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} will not follow much farther. Go back, or the fight starts over.`); }
       // A Herald used to be tied to the spot on the road where it was struck, and turned its back on a fight that had drifted.
-      const far = arena ? drift > 0 : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
+      if (!m.echo || !(drift > 0)) m.farAt = 0; else m.farAt ||= S.t;
+      const far = arena ? drift > 0 && (!m.echo || drift > ECHO_EDGE || S.t - m.farAt >= ECHO_WAIT) : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
       if (m.roam && t?.k === 'p' && (hd > ROAD.from - 25 || off > ROAD.target - 18) && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} is turning back to its road. Stay close, or the fight starts over.`); }
       const safe = t?.k === 'p' && inSanctuary(S, t);
       if (!t || far || safe) {

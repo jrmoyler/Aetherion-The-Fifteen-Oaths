@@ -2,6 +2,7 @@
 // It runs during the Story as well (the field guide is hidden there), never takes focus, never pauses anything,
 // and a lesson that has been done once is never offered again. Rules and persistence: coachLogic.js.
 import { h } from '../dom.js';
+import { mountUnlocked } from '@shared/sim/motion.js';
 import { kilnIcon } from '../painted-icons.js';
 import { prefs } from '../prefs.js';
 import { trackedObjective } from '../questNavigation.js';
@@ -78,7 +79,7 @@ export function createCoach(ui, { controlName, has }) {
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
       goalDistance: goal ? Math.hypot(goal.x - me.x, goal.z - me.z) : 0,
-      canGlide: has('jump'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
+      canGlide: has('jump'), canMount: has('mount') && mountUnlocked(you), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
       bests: Object.keys(you.records?.rifts ?? {}).length + Object.keys(you.records?.bosses ?? {}).length,
       has,
     };

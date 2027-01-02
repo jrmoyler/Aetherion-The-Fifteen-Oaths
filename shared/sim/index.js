@@ -44,6 +44,7 @@ import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
 import { landsOf } from './beasts.js';
+import { moved } from './control.js';
 import { fell, tryAgain, tapped } from './rescue.js';
 import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
@@ -961,6 +962,7 @@ class Sim {
   }
 
   pushEnt(e, dx, dz) {
+    [dx, dz] = moved(dx, dz); // no one event moves a body further than the shared ceiling
     e.x += dx; e.z += dz; e.y = this.groundY(e.x, e.z);
     this.grid.move(e);
   }
