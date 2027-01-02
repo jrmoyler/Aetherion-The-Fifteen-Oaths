@@ -7,7 +7,7 @@ import { inWard } from './ward-plan.js';
 // sanctuary city easing  →  coastline (cliffs or beaches, Tidal bay, Reed fjord, sea stacks)  →
 // flat sanctuary plaza core (always exactly SANCTUARY_HEIGHT inside SANCTUARY.cityRadius*0.55).
 import { estateGround } from './estates.js';
-import { OATHS, ROUTES, OATH_BY_ID, SANCTUARY } from './oaths.js';
+import { OATHS, ROUTES, OATH_BY_ID, SANCTUARY, HALL_X } from './oaths.js';
 import { BIOME_RELIEF, BIOME_RELIEF_CELLS, BIOME_RELIEF_SPAN } from './biome-relief.generated.js';
 
 export { BIOME_RELIEF, BIOME_RELIEF_SPAN };
@@ -20,6 +20,7 @@ export const MARSH_LEVEL = 3.4;
 export const MARSH_RADIUS = 630;
 /** Same nominal surface used by the rendered pool, movement and placement. */
 export function waterLevelAt(x, z) {
+  if (x > HALL_X) return -1000;
   const [mx, mz] = OATH_BY_ID['oath-08'].center;
   return Math.hypot(x - mx, z - mz) < MARSH_RADIUS ? MARSH_LEVEL : SEA_LEVEL;
 }
@@ -241,6 +242,8 @@ export function landMask(x, z) {
   return smooth(-60, 90, coastDistance(x, z));
 }
 
+/** The steps and platforms of the halls: dungeons.js puts its own answer here when it is loaded, so the title need not carry it. */
+export const hallFloor = { at: null };
 const OUT = { h: 0, lava: 0, road: 1e9, coast: 0, plaza: 0, roadW: 0 };
 /**
  * Full terrain sample. Fills and returns `out` (default: shared scratch object):
@@ -248,6 +251,7 @@ const OUT = { h: 0, lava: 0, road: 1e9, coast: 0, plaza: 0, roadW: 0 };
  *  roadW: 0..1 road flattening weight, coast: signed coast distance, plaza: 0..1 sanctuary influence}.
  */
 export function sampleTerrain(x, z, out = OUT) {
+  if (x > HALL_X) { out.h = 300 + (hallFloor.at?.(x, z) ?? 0); out.lava = 0; out.road = 999; out.roadW = 0; out.coast = 0; out.plaza = 0; return out; } // a dungeon's floor (shared/dungeons.js HALL_Y)
   top3(x, z);
   let h = 0, cliff = 0, lavaW = 0;
   for (let k = 0; k < 3; k++) {
@@ -335,6 +339,9 @@ export function normalAt(x, z, e = 1.5) {
   const nx = -hx, ny = 2 * e, nz = -hz; const l = Math.hypot(nx, ny, nz);
   return [nx / l, ny / l, nz / l];
 }
+
+/** Beyond the edge of the map, and not in one of the halls that are kept out there. */
+export const offMap = (x, z, pad = 0) => (Math.abs(x) > WORLD_HALF - pad || Math.abs(z) > WORLD_HALF - pad) && !(x > HALL_X && x < HALL_X + 8000 && Math.abs(z) < 2600);
 
 /** Distance to the nearest road centerline and the route id. */
 export function roadInfo(x, z) {

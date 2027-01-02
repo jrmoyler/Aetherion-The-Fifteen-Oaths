@@ -64,6 +64,7 @@ const GREETING = {
   warden: [.05, .14, .18, -.2], trainer: [-.12, -.08, .72, .38],
   quartermaster: [.1, -.22, .46, -.42], artisan: [.16, .24, .9, -.55],
   chronicler: [.22, -.12, .34, .12], oathkeeper: [.26, 0, .61, .55],
+  wayfarer: [.18, .2, .3, -.1], handler: [.08, -.16, .24, .2],
 };
 
 // Per-boss accents, in radians at anticipation / contact / recoil. No

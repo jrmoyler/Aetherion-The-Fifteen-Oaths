@@ -165,6 +165,7 @@
 //   { t:'camp', op:'place', kind, x, z, ry } | { op:'upgrade'|'dismantle'|'rest', id, kind? } | { op:'store'|'take', kind, n }   shared/sim/camp.js
 //   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
 //   { t:'ladder', op:'seen' | 'watch', id? } | { op:'familiar', option:'home'|'walk'|'shape', oath? }   shared/sim/ladder.js
+//   { t:'beasts', op:'mount', kind } | { op:'shape', kind|null } | { op:'tend', id }   shared/sim/beasts.js: what answers { t:'mount' }, and work on worn ground
 //   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
 //   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
 //   { t:'rescue', op:'accept'|'decline', key } | { op:'help', on }   shared/sim/rescue.js: answer the one offer that stands open; turn help on or off
@@ -285,6 +286,13 @@ export const DEFAULT_PORT = 8787;
 
 export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote', 'glide', 'ride']; // motion: glide, ride
 
+// ---------- THE WAR GROUNDS (shared/sim/wars.js; grounds and rules shared/wars.js)
+//   client -> server  {t:'war', op:'join', id:ground, n:side, pledge?:0..6 loads, practice?}  sign up, or step into a running match
+//                     {t:'war', op:'ready'|'leave'|'look'}   {t:'war', op:'aim', option:'gate'|'wall'}
+//                     {t:'interact', id}                     engine, gate, wall, cart, store, post
+//   you.wars          {grounds:[{id, phase, until, rest, practice, seats, lease}], match|null, won, fought, full, open}
+//   player snapshots  mw: '' | side number, with '+' while carrying a load
+//   ev 'war'          op: 'phase' 'act' 'shot' 'land' 'hit' 'breach' 'engine' 'taking' 'take' 'load' 'wave' 'overtime' 'end'
 // Social (see "SOCIAL" above). Authoritative values live in shared/sim/social.js; welcome.world.social mirrors them.
 export const SOCIAL_MESSAGES = ['party', 'duel', 'trade', 'pvp'];
 export const SOCIAL_EVENTS = ['invite', 'party', 'duel', 'pvp', 'warzone', 'honor', 'trade'];

@@ -7,6 +7,7 @@ export const EVENTS = {
   boss: { p: 4, chance: 1, wait: 30 }, victory: { p: 4, chance: 1, wait: 30 }, back: { p: 4, chance: 1, wait: 30 },
   low: { p: 3, chance: .8, wait: 75 }, outmatched: { p: 3, chance: 1, wait: 120 }, flee: { p: 3, chance: .8, wait: 90 },
   fall: { p: 2, chance: .7, wait: 45 }, splash: { p: 2, chance: .5, wait: 90 }, caught: { p: 2, chance: .4, wait: 60 }, slip: { p: 2, chance: .45, wait: 60 }, finisher: { p: 2, chance: .4, wait: 60 },
+  call: { p: 1, chance: 1, wait: 600 }, memory: { p: 0, chance: 1, wait: 420 }, // his own business, and what was decided with him (companion-memory.js)
   guard: { p: 1, chance: .2, wait: 120 }, ride: { p: 0, chance: .5, wait: 200 }, glide: { p: 0, chance: .5, wait: 200 }, idle: { p: 0, chance: 1, wait: 170 },
 };
 export const REPEAT = 300;    // no line twice within five minutes

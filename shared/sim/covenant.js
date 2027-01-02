@@ -295,6 +295,19 @@ function practise(S, p, oath, xp) {
   if (oath !== p.oath && t > t0) S.sysTo(p, `Your ${element(oath)} is now ${ATTUNE_TIERS[t]}.`);
 }
 
+/**
+ * A realm receives a hero, or thanks them for its work (rites.js): practice without a fight. `atLeast` lifts foreign practice to
+ * a first footing and never lowers what is already there; the rest is loyalty at home, or standing abroad.
+ */
+export function welcome(S, p, oath, { xp = 0, atLeast = 0, loyalty = 0, standing: regard = 0, text = '' }) {
+  const c = p?.covenant; if (!c || !OATH_BY_ID[oath]) return;
+  const have = c.attune[oath] ?? 0, need = Math.max(0, atLeast - have);
+  if (need > 0) practise(S, p, oath, relation(p.oath, oath) === 'opposed' && oath !== p.oath ? need / 0.75 : need);
+  if (xp > 0) practise(S, p, oath, xp);
+  if (loyalty) clan(S, p, { loyalty }, text);
+  if (regard) adjust(S, p, oath, regard, text);
+}
+
 /** Your clan weighs a foreign technique used in the open, most of all on its own ground. */
 function witness(S, p, ab) {
   const c = p.covenant, oath = ab.foreign, rel = relation(p.oath, oath);

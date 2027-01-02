@@ -17,6 +17,7 @@ import { STATUSES } from './data.js';
 import { isStunned, removeStatus, heal } from './combat.js';
 import { addItem, computeStats, makeConsumable, makeGear } from './items.js';
 import * as camp from './camp.js';
+import { rideOf } from '../beasts.js';
 
 export const id = 'wilds';
 export const REACH = 6; // m, to a node or carcass
@@ -174,7 +175,7 @@ export function cleanse(S, p) {
   for (const s of [...p.st]) if (['dot', 'slow', 'root', 'stun', 'weaken', 'expose', 'sunder'].includes(STATUSES[s.id]?.kind)) removeStatus(S, p, s.id);
 }
 
-function learn(S, p, skill, xp) {
+export function learn(S, p, skill, xp) {
   const w = p.wilds, before = skillLevel(w.xp[skill]);
   w.xp[skill] = Math.min(1e6, w.xp[skill] + xp);
   const after = skillLevel(w.xp[skill]);
@@ -416,7 +417,7 @@ function threatNear(S, m, r) {
   let best = null, bd = Infinity;
   S.pgrid.forEachNear(m.x, m.z, r, (p) => {
     if (!p.alive || p.invis) return;
-    const d = Math.hypot(p.x - m.x, p.z - m.z), sense = r > 30 ? r : p.anim === 'walk' || p.anim === 'idle' ? 9 : p.anim === 'sprint' ? 24 : 17;
+    const d = Math.hypot(p.x - m.x, p.z - m.z), sense = r > 30 ? r : p.mount ? 24 * rideOf(p.mount).quiet : p.anim === 'walk' || p.anim === 'idle' ? 9 : p.anim === 'sprint' ? 24 : 17;
     if (d < sense && d < bd) { bd = d; best = p; }
   });
   return best;

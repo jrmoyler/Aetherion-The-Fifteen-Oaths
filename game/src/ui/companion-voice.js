@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { prefs } from './prefs.js';
 import { bossKind } from './bossbar.js';
 import { HELLO, LINES, SPEAKER } from './companion-lines.js';
+import { callLines, memoryLines } from './companion-memory.js';
 import { createPicker, createWatch, placeLine } from './companion-picker.js';
 
 const MET = 'aetherion.companion.met';
@@ -18,9 +19,10 @@ export function mount(ui) {
   const words = h('span', { class: 'ae-say__text' }), el = h('div', { class: 'ae-say' }, h('b', { class: 'ae-say__who' }), words);
   const box = h('div', { class: 'ae-say-layer', role: 'status', 'aria-live': 'polite' }, el);
   el.classList.add('is-off'); root.append(box);
-  const picker = createPicker({ lines: { ...LINES, hello: HELLO }, rng: () => Math.random(), mode: () => prefs.get('remarks') ?? 'on' });
+  const lines = { ...LINES, hello: HELLO, call: [], memory: [] };
+  const picker = createPicker({ lines, rng: () => Math.random(), mode: () => prefs.get('remarks') ?? 'on' });
   const watch = createWatch(), sighted = new Set();
-  let line = null, spot = null, hushed = 0, polled = 0, placed = 0, calm = 0, blowDone = -1;
+  let line = null, spot = null, hushed = 0, polled = 0, placed = 0, calm = 0, tale = null, blowDone = -1;
 
   const me = () => gs.self();
   const hear = (kind) => picker.hear(kind, now());
@@ -121,7 +123,10 @@ export function mount(ui) {
     // A victory is remarked on once the boss's own last words are over.
     if (blowDone > 0 && t - blowDone > .2) { blowDone = -1; hear('victory'); }
     calm = quiet() || snap.foes.length ? 0 : calm + .25;
+    if (gs.you?.saga !== tale) { tale = gs.you?.saga; lines.call = callLines(tale); lines.memory = memoryLines(tale); }
     if (calm > 14 && !known().has(hero())) hear('hello');
+    else if (calm > 20 && lines.call.length) hear('call');
+    else if (calm > 30 && lines.memory.length) hear('memory');
   }
 
   function frame() {

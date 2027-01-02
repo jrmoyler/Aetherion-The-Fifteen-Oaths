@@ -10,6 +10,7 @@
 //             { type:'records', board:[{id,name,oath,lvl,rifts:{<tier>:ms},bosses,flawless,ach,streak}] }      private
 //
 // Other streams can report feats this file cannot see with note(S, p, 'dodge' | 'glide' | 'ride' | 'class', key).
+import { isShape } from '../beasts.js';
 import { helped, objectiveOf } from './rescue.js';
 import { REACTIONS } from './data.js';
 import { FAMILY_LABEL, arsenalEntry } from '../arsenal.js';
@@ -139,7 +140,7 @@ export function tick(S) {
     }
     live.dead = false;
     if (p.mo?.mode === 'glide') grant(S, p, 'first-glide');
-    if (p.mount) grant(S, p, 'first-ride');
+    if (p.mount && !isShape(p.mount)) grant(S, p, 'first-ride');
     const shrines = p.discovered?.size ?? 0;
     if (shrines !== r.prog.shrines) {
       r.prog.shrines = shrines; touch(p);

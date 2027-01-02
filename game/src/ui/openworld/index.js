@@ -4,7 +4,8 @@ import { kilnCommand } from '../kilnCommand.js';
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
-import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
+import { covenantNotices, foreignLoadout, labelNotice, objectAction, riteObjective, sagaObjective } from '../openworldView.js';
+import { MATTER_BY_SUB } from '@shared/meetings.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import { createFurnishBar } from './furnishBar.js';
@@ -16,7 +17,7 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 export function createOpenWorldUI(ui) {
   const { ctx, gs } = ui, screens = {};
   function write(k, v) { if (ctx.fieldTrial) return; try { localStorage.setItem(k, v); } catch { /* private browsing */ } }
-  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null, yardPin = null;
+  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null, yardPin = null, words = null;
   const api = ui.openworld = {
     screens,
     get following() { return !gs.districtTarget && (follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done)); },
@@ -41,6 +42,8 @@ export function createOpenWorldUI(ui) {
     const make = await import('./screens.js');
     if (screens.covenant) return;
     screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui); screens.home = make.createHomeScreen(ui); screens.trades = make.createTradesScreen(ui);
+ screens.beasts = make.createBeastScreen(ui);
+    screens.elements = make.createElementsScreen(ui); words = make;
     for (const [id, s] of Object.entries(screens)) place(id, s);
   };
   api.journal = createSagaJournal(ui);
@@ -50,6 +53,7 @@ export function createOpenWorldUI(ui) {
     const q = sagaObjective(gs.you?.saga);
     for (const id of [...gs.quests.keys()]) if (String(id).startsWith('saga:') && id !== q?.id) gs.quests.delete(id);
     if (q) gs.quests.set(q.id, { ...q, follow });
+    const r = riteObjective(gs.you?.rites?.now); if (r) gs.quests.set(r.id, r); else gs.quests.delete('rite:now');
   }
 
   /** Called after every word from the realm about the player. */
@@ -98,16 +102,29 @@ export function createOpenWorldUI(ui) {
     else if (e.kind === 'unlock') ui.notify?.celebrate?.({ kind: 'quest', kicker: `${ASPECT_BY_ID[e.aspect]?.name ?? 'Your path'} opens`, title: e.name, sub: e.text });
   });
 
+  // ---------- the animals: a note written down, a piece of work done, and what is being watched
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame || !gs.isSelf(e?.id)) return;
+    if (e.type === 'beast-note') ui.notify?.celebrate?.({ kind: 'quest', kicker: 'You write it down', title: e.title, sub: e.text });
+    else if (e.type === 'beast-care') ui.toast(e.text, 'good');
+  });
+  // ---------- elements that meet, the first time each pair does; and the welcome of an Oath, however it was come by
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame) return;
+    if (e?.type === 'meet' && e.first && gs.isSelf(e.by) && words) { const m = MATTER_BY_SUB[e.sub]; ui.toast(`${words.title(e.el)} meets the ${m.name}. ${words.wordsOf(e.el, m.i).line} ${words.DOES[e.kind]}`, 'good', 8000); }
+    if (e?.type === 'rite' && e.op === 'received' && gs.isSelf(e.id)) ui.notify?.celebrate?.({ kind: 'chapter', kicker: e.way === 'work' ? 'By work' : 'By trial', title: `Received into ${e.name}`, sub: e.mine ? 'Your own people have seen what you can do.' : 'You have your first footing here. Your own Oath is still your own.', oath: OATH_BY_ID[e.oath] });
+  });
+
   // ---------- the prompt
   /** What the interact key would do here: {label, d, run} or null. */
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
     if (arranging.on) { const s = ctx.openworld?.homes?.furnish?.state; return { d: -1, label: s ? s.why || 'Set it down' : 'Take it up', idle: !!s?.why, placing: true, run: () => arranging.confirm() }; }
-    if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
-    const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
+    const fighting = ui.bossFight || gs.inCombat; if (fighting && !gs.you?.wars?.match) return null; // carcasses and herbs wait for the end of a fight; a gate does not
+    const e = ctx.openworld?.nearest?.(p, (o) => { if (fighting && o.obj !== 'war') return false; const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => (!fighting || o.obj === 'war') && !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
-    return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) { if (a.shelf) api.homeShelf = a.shelf; ui.openWindow(a.open); } else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
+    return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) { if (a.shelf) api.homeShelf = a.shelf; if (a.about) screens[a.open]?.show?.(a.about); ui.openWindow(a.open); } else if (a.send) ctx.net?.send?.(a.send); else if (e.obj === 'war') ui.toast(a.why ?? a.label, 'warn'); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
   }
 
   // ---------- a home of one's own
@@ -143,11 +160,12 @@ export function createOpenWorldUI(ui) {
   shut.onclick = () => { hint.hidden = true; shown = 0; rest = 8; };
   ctx.bus.on('input:device', (e) => { device = e.device; });
   function around() {
-    const p = gs.pos(), you = gs.you ?? {}, m = you.wilds?.materials ?? {}, hour = ctx.render?.timeOfDay ?? 12, here = gs.regionHere()?.id, own = gs.character?.oath, state = { near: null, trainer: false };
-    let bd = 13; ctx.openworld?.forEach?.((e) => { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd && (e.obj === 'carcass' || (e.obj === 'node' && e.stage !== 'spent'))) { bd = d; state.near = e.obj; } });
+    const p = gs.pos(), you = gs.you ?? {}, m = you.wilds?.materials ?? {}, hour = ctx.render?.timeOfDay ?? 12, here = gs.regionHere()?.id, own = gs.character?.oath, state = { near: null, trainer: false, matter: false };
+    let bd = 13; ctx.openworld?.forEach?.((e) => { const d = Math.hypot(e.x - p.x, e.z - p.z); if (e.obj === 'matter' && d < 11) state.matter = true; if (d < bd && (e.obj === 'carcass' || (e.obj === 'node' && e.stage !== 'spent'))) { bd = d; state.near = e.obj; } });
     if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
     const home = OATH_BY_ID[here]?.center;
-    return { ...state, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
+    const beast = ctx.beasts?.nearest?.(p);
+    return { ...state, beast: !!beast && beast.d < 45, shape: (you.beasts?.shapes?.length ?? 0) > 0, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
       yard: you.home?.here?.yard ?? null, homes: Object.keys(you.home?.homes ?? {}).length, level: gs.level, lessons: you.home?.lessons?.length ?? 0, atHome: !!you.home?.here?.site?.mine, pieces: you.home?.homes?.[you.home?.here?.site?.oath]?.pieces ?? 0,
       suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0, named: Object.values(you.renown?.towns ?? {}).some((t) => t.clear) };
   }

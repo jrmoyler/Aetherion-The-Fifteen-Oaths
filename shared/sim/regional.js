@@ -4,6 +4,7 @@
 // A job is an entity of kind 'o' with obj 'work'. It is done once, by whoever gets there first, and the number of jobs never
 // grows with the crowd. Nobody is flagged, charged or hurt by taking part, and raiders only come where a hero already stands.
 // What is over but not yet mended lives in S.regional.after, beside the events under way in S.world.active.
+import { homeGround } from '../home-ground.js';
 import { OATHS, OATH_BY_ID, ROUTES } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
 import { DISTRICTS } from '../districts.js';
@@ -36,14 +37,14 @@ function lie(x, z, loose) {
 }
 /** One yard per realm beside one of its roads, past the ward and clear of everything else that stands there. Same seed, same yards. */
 function yard(S, o, loose = 0) {
-  const keep = [[S.camps, 46 - loose * 8], [S.lairs, 95], [S.storyEncounters ?? [], 62 - loose * 10], [DISTRICTS, 130 - loose * 25], [ESTATES, 110], [WAR_ZONES, WAR_ZONE_RADIUS + 45]];
+  const keep = [[S.camps, 46 - loose * 8], [S.lairs, 95], [S.storyEncounters ?? [], 62 - loose * 10], [DISTRICTS, 130 - loose * 25], [ESTATES, 110], [WAR_ZONES, WAR_ZONE_RADIUS + 45], [S.places ?? [], 44 - loose * 3], [S.dungeonDoors ?? [], 34], [S.standing ??= [...S.ents.values()].filter((e) => ['rite', 'matter', 'care'].includes(e.pub?.obj)), 24 - loose * 3]];
   let best = null;
   for (const r of ROUTES) {
     if (!r.includes(o.id)) continue;
     const to = OATH_BY_ID[r[0] === o.id ? r[1] : r[0]], dx = to.center[0] - o.center[0], dz = to.center[1] - o.center[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
     for (let d = SAFE_RADIUS + 55; d < Math.min(L / 2 - 20, 430); d += 11) for (const side of loose ? [22, -22, 27, -27, 34, -34] : [25, -25, 31, -31]) {
       const x = o.center[0] + ux * d - uz * side, z = o.center[1] + uz * d + ux * side;
-      if (best && (d - SAFE_RADIUS) / 90 > best.score || keep.some(([list, gap]) => list.some((c) => near(c, { x, z }, gap)))) continue;
+      if (best && (d - SAFE_RADIUS) / 90 > best.score || homeGround(x, z, 17 - loose * 2) || keep.some(([list, gap]) => list.some((c) => near(c, { x, z }, gap)))) continue;
       const rough = lie(x, z, loose); if (rough == null) continue;
       const score = rough + (d - SAFE_RADIUS) / 90;
       // ry turns the yard's +z to the road.

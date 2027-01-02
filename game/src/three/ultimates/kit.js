@@ -74,11 +74,12 @@ void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x), n=fbm(p*4.+uS
   gl_FragColor=vec4(c,clamp(al,0.,1.)*uFade);
 }`;
 // ---- pillar: an open cylinder. kinds: flame, light, lightning, water, vapour, void.
-const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;uniform int uKind;varying vec2 vUv;varying float vN;
-void main(){ vUv=uv; vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=uKind==6?.5+uv.y*(.45+uGrow*.6):1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
-const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN;
+const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;uniform int uKind;varying vec2 vUv;varying float vN,vFront;
+void main(){ vUv=uv; vec2 to=cameraPosition.xz-modelMatrix[3].xz, out2=(mat3(modelMatrix)*vec3(position.x,0.,position.z)).xz; vFront=dot(to,out2)/max(1e-4,length(to)*length(out2)); vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=uKind==6?.5+uv.y*(.45+uGrow*.6):1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
+// What is thrown up round a foe is a bowl: its far wall stands behind him, and its near wall opens so that he is seen in it.
+const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN,vFront;
 float pn(float x,float s,float y){ float n=fbm(vec2(x*s,y)); if(x>.82) n=mix(n,fbm(vec2((x-1.)*s,y)),smoothstep(.82,1.,x)); return n; } // no seam where the cylinder closes
-void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
+void main(){ float y=vUv.y, x=vUv.x, k=0., open=uKind==3||uKind==4||uKind==6?mix(1.,.1,smoothstep(-.15,.45,vFront)):1., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
   if(uKind==0){ float n=pn(x,7.,y*3.-uTime*2.6+uSeed); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
   else if(uKind==1){ float st=pn(x,18.,y*1.2-uTime*1.4); k=(.3+.7*st)*(.25+.75*vN*vN); }
   else if(uKind==2){ float beat=floor(uTime*13.); for(int i=0;i<3;i++){ float s=float(i)*7.3+beat*1.7+uSeed, c=y*9.+float(i)*.37, i0=floor(c), f=c-i0; float cx=h21(vec2(s,3.))+(mix(h21(vec2(i0,s)),h21(vec2(i0+1.,s)),f)-.5)*.16; float d=abs(fract(x-cx+.5)-.5); float on=step(.25,h21(vec2(s,9.))); k+=on*((1.-smoothstep(.004,.013,d))*1.1+(1.-smoothstep(.0,.07,d))*.28); } top=1.-smoothstep(.75,1.,y); }
@@ -87,9 +88,9 @@ void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=sm
   else if(uKind==6){ float w=x*6.2832; vec2 q=vec2(cos(w),sin(w)); float s0=uSeed*3.; // a thrown sheet of something wet: long tongues, holes where it tears, beads let go at the lip
     float lip=.26+.5*pow(vn(q*2.3+s0),1.4)+.3*pow(vn(q*6.5+s0),2.)+.1*vn(q*15.+s0), film=fbm(vec2(x*22.+vn(vec2(x*9.,y*3.))*1.4,y*3.2-uTime*1.7+s0)), d=lip-y+(film-.5)*.1;
     float sheet=smoothstep(0.,.07,d)*smoothstep(-.1,.14,film-.62*smoothstep(.3,0.,d)), edge=exp(-max(d,0.)*16.)*sheet; vec2 g=vec2(x*46.,y*13.-uTime*1.1), id=floor(g); float bead=(1.-smoothstep(.16,.34,length(fract(g)-.5-.3*(vec2(h21(id),h21(id+5.))-.5))))*step(.8,h21(id+9.))*smoothstep(-.34,-.03,d)*step(d,0.);
-    float on=max(sheet*(.45+.4*film),max(edge*.85,bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
+    float on=max(sheet*(.45+.4*film)*open,max(edge*.85*mix(.35,1.,open),bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
   else { float n=pn(x,6.,y*5.-uTime*1.2); k=pow(1.-vN,2.)*.9+smoothstep(.55,.75,n)*.8; }
-  float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85;
+  float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85*open;
   gl_FragColor=vec4(ramp(clamp(k*top,0.,1.1))*al,al);
 }`;
 // ---- dome: fresnel shell. kinds: facets (mirror), frost, dark, canopy.

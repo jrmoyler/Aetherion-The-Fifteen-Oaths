@@ -129,3 +129,12 @@ test('a regional yard says what each thing in it wants, and is quiet when there 
   assert.equal(at('model', { stage: 'open', act: 'judge', verb: 'Open' }, { read: ['reg-1'] }).label, 'Open: The North Vent');
   assert.equal(at('vent', { stage: 'open', act: 'fix' }, { work: { id: 'x' } }).idle, true);
 });
+test('pacts: matter opens its page, a yard says only what this hero can do there, and the rite stands among the quests', async () => {
+  const { objectAction, riteObjective } = await import('./openworldView.js');
+  assert.deepEqual(objectAction({ k: 'o', obj: 'matter', sub: 'ice', name: 'ice block' }, {}), { label: 'Study the ice block', open: 'elements', about: 'ice' });
+  const part = { k: 'o', obj: 'rite', sub: 'part', oath: 'oath-03', n: 2, id: 'rite-03-2' }, now = { oath: 'oath-03', way: 'order', title: 'T', line: 'L', at: { x: 1, z: 2 }, labels: ['Begin again', 'Ground the line', null] };
+  assert.equal(objectAction(part, {}), null); assert.equal(objectAction(part, { rites: { now } }), null);
+  assert.deepEqual(objectAction({ ...part, n: 1, id: 'rite-03-1' }, { rites: { now } }), { label: 'Ground the line', send: { t: 'interact', id: 'rite-03-1' } });
+  assert.equal(objectAction({ ...part, sub: 'store', n: 0 }, {}).label, 'Look over the proving ground');
+  assert.equal(riteObjective(null), null); assert.equal(riteObjective({ title: 'x' }), null); assert.equal(riteObjective(now).waypoint.x, 1);
+});

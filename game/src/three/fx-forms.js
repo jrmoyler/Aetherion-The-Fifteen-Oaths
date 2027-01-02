@@ -180,7 +180,7 @@ const FRAGMENT = /* glsl */`
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;
     // On snow or sand at noon a light shape has nothing to stand against: there its colour goes deep, white cores included.
-    c = mix(c, c * c * c * .13 * vMid / max(.01, max(vMid.r, max(vMid.g, vMid.b))), uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, fightKeep > .5 ? 6. : 3.2), uPale);
+    c = mix(c, c * c * c * .13 * vMid / max(.01, max(vMid.r, max(vMid.g, vMid.b))), uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, fightKeep > .5 ? 7. : 4.6), uPale);
     gl_FragColor = vec4(min(c * a + vMid * e, vec3(2.0)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -235,7 +235,7 @@ const EARTH = [E('rock', 'camera', 7, .15, .15, .75, { v: 4.4, up: 1, g: 13, dra
 const WIND = [E('gust', 'camera', 3, .85, .85, .36, { grow: .5, spin: -5, attack: .04, v: .4 }), E('gust', 'ground', 2, .75, .75, .55, { at: 'feet', grow: .9, spin: -4, delay: .04 })];
 const NATURE = [E('sprout', 'axis', 3, .34, .85, .55, { up: .5, attack: .02 }), E('sprout', 'axis', 6, .32, .85, 1.25, { at: 'feet', ring: .4, up: 1.7, delay: .03, attack: .02 })];
 const POISON = [E('bubble', 'camera', 8, .15, .15, .6, { v: 1.3, up: 1, g: -1.2, drag: 3, attack: .09, ring: .15 }), E('splash', 'axis', 3, .34, .55, .45, { at: 'feet', wet: true, ring: .3, up: 1.3, v: .5 }), E('bubble', 'camera', 5, .12, .12, 1.1, { at: 'feet', ring: .4, v: .15, up: 3, g: -.7, delay: .15, attack: .2 })];
-const LIGHT = [E('ray', 'axis', 9, .13, 1.5, .28, { up: .3, attack: .02 }), E('ray', 'axis', 4, .2, 2.2, .6, { at: 'feet', ring: .35, up: 7, delay: .05, attack: .1 })];
+const LIGHT = [E('ray', 'axis', 9, .18, 1.5, .38, { up: .3, attack: .02 }), E('ray', 'axis', 4, .28, 2.2, .75, { at: 'feet', ring: .35, up: 7, delay: .05, attack: .1 })];
 const COSMIC = [E('lens', 'camera', 1, .85, .85, .42, { attack: .06 }), E('ray', 'axis', 8, .05, .7, .26, { ring: 1.25, v: -4.2, up: .2, drag: .5, attack: .06 }), E('lens', 'ground', 1, .95, .95, .7, { at: 'feet', delay: .05 })];
 const SHADOW = [E('ink', 'camera', 3, .62, .62, .5, { v: .7, spin: .6, attack: .04, ring: .1 }), E('thread', 'axis', 5, .4, .95, .7, { at: 'feet', ring: .35, up: 2, tint: 'dark', delay: .04, attack: .12 })];
 const BLOOD = [E('thread', 'axis', 5, .42, 1.15, .4, { v: 1.8, up: .35, g: 3, attack: .04 }), E('splash', 'axis', 3, .42, .55, .45, { at: 'feet', wet: true, ring: .25, up: 1.2, v: .6 })];

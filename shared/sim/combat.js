@@ -5,6 +5,7 @@ import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
 import { ELEMENT_STATUS, LIGHT_MANA, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
+import { matchBlow } from '../wars.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
@@ -12,6 +13,8 @@ import { difficultyMul } from './records.js';
 import { warded } from './rescue.js'; // a stuck hero's ward
 import { blast, sweep, fan, forceOf } from './property.js'; // what else the blow covers
 import { knock } from './combat-knock.js'; // a blow moves what it hits
+import { screened } from './meetings.js'; // a screen of steam or stone stops a bolt
+import { controlled } from './control.js'; // the shared ceiling on being held
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
@@ -74,6 +77,7 @@ export function applyStatus(S, dst, id, dur, mag = 0, src = null, dps = 0) {
       if (dst.stunImmune > S.t) return;
       dst.stunImmune = S.t + (dur + 3) * 1000;
     }
+    if (kind === 'stun' || kind === 'root') { dur = controlled(S, dst, dur, src); if (!(dur > 0)) return; }
   }
   const until = S.t + dur * 1000;
   const ex = hasStatus(dst, id);
@@ -265,7 +269,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!opts.dot) mul *= 0.9 + S.rng() * 0.2;
   const credit = creditOf(S, src);
   const pvp = isPvp(credit, dst);
-  if (pvp) mul *= PVP_DAMAGE_MUL;
+  if (pvp) mul *= PVP_DAMAGE_MUL * (dst.match ? matchBlow(!!credit.bot, !!dst.bot) : 1);
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
   let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
   // A creature short of a guardian never takes a hero from full to nothing in one blow: the first mark is the lesson.
@@ -438,6 +442,7 @@ function stepBolt(S, it, src) {
     const step = Math.min(it.speed * h, it.left);
     const ex = it.x + it.dx * step, ez = it.z + it.dz * step;
     const contact = boltContact(S, src, it, it.x, it.z, ex, ez), far = contact ? contact[1] : 1;
+    if (screened(S, src, it, it.x, it.z, it.x + (ex - it.x) * far, it.z + (ez - it.z) * far)) return false;
     sweep(S, src, it.x, it.z, it.x + (ex - it.x) * far, it.z + (ez - it.z) * far, it.r, forceOf(src, it.amount), it.element, it.ability, it.struck ??= new Set());
     if (contact) {
       const [dst, u] = contact;

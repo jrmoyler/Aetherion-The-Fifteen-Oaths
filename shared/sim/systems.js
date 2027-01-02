@@ -48,9 +48,13 @@ import * as path from './path.js'; // what a hero becomes by what they do: aspec
 
 import * as renown from './renown.js'; // the name each town gives you
 
+import * as dungeons from './dungeons.js'; // the fifteen named dungeons
+
+import * as places from './places.js'; // the towns, villages and watch houses between the capitals
+
 import * as rescue from './rescue.js'; // who is stuck, and the little help offered
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown];
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown, dungeons /* after the saga, whose places its doors stand beside */, places];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }
@@ -77,3 +81,13 @@ import * as regional from './regional.js'; // the fifteen regional events: yards
 SYSTEMS.push(regional);
 import * as trade from './trade.js'; // goods on the roads: carts, stock, prices
 SYSTEMS.push(trade);
+
+import * as services from './services.js'; // Tarin Esh and Dessa Rowan in person, and the four desks their company keeps
+SYSTEMS.push(services);
+import * as beasts from './beasts.js'; // the animals nobody fights, the realms' mounts and borrowed shapes
+SYSTEMS.push(beasts); // after wilds: it uses its ground, its pouch limit and its skills
+import * as meetings from './meetings.js'; // elements that meet: what answering matter does when a technique covers it
+import * as rites from './rites.js'; // two ways into an Oath: by work and by trial
+SYSTEMS.push(meetings, rites);
+import * as wars from './wars.js'; // matches over ground that can be held
+SYSTEMS.push(wars);

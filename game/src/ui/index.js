@@ -212,6 +212,7 @@ function build(ctx) {
       quests.journalBody.prepend(ui.roads.journal);
     });
   }
+  const loadDungeons = () => import('./dungeons.js').then(({ createDungeons }) => { ui.dungeons = createDungeons(ui); quests.journalBody.append(ui.dungeons.journal); ui.dungeons.refresh(); }).catch((err) => failed('dungeons', err));
   quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
   windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
   ui.on('quests', () => { quests.refresh(); storyObjective.refresh(); openworld.journal.refresh(true); });
@@ -318,7 +319,7 @@ function build(ctx) {
     if (top === 'dialog' || !gs.inGame) return;
     // connect: window keys come from the binding table, so a rebound key still swaps windows
     const table = ctx.input?.BINDINGS ?? {}, action = Object.keys(table).find((a) => table[a].includes(e.code));
-    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', path: 'path', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
+    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', path: 'path', beasts: 'beasts', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
     if (name && windows[name]) { done(); ui.toggleWindow(name); }
   }, true);
 
@@ -362,7 +363,7 @@ function build(ctx) {
     setNet({ mode: ctx.net?.mode || gs.net.mode, connected: true });
   });
   ctx.bus.on('net:you', (p) => {
-    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads?.refresh();
+    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads?.refresh(); ui.dungeons?.refresh();
     quests.refresh(); storyObjective.refresh();
     if (!charpanel.win.hidden) charpanel.render();
   });
@@ -476,11 +477,12 @@ function build(ctx) {
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));
   ui.companion = import('./companion-voice.js').then((m) => m.mount(ui)).catch((err) => failed('companion', err)); // the road companion's remarks
   ui.ladder = import('./ladder.js').then((m) => m.mount(ui)).catch((err) => failed('ladder', err)); // what each level opens, what comes next, and what this sitting came to
+  ui.wars = import('./wars.js').then((m) => m.mount(ui)).catch((err) => failed('wars', err)); // the war grounds: signing up, the match at a glance
   ui.daily = import('./daily.js').then((m) => m.mount(ui)).catch((err) => failed('daily', err)); // the day's board
   ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 
   const api = {
-    dispose() { ui.roads?.dispose(); },
+    dispose() { ui.roads?.dispose(); ui.dungeons?.dispose(); },
     async chooseCharacter() {
       const p = ctx.params || new URLSearchParams(location.search);
       let ch;
@@ -526,7 +528,7 @@ function build(ctx) {
     showDialog: (opts) => dialogs.showDialog(opts),
     // extras (debug / other modules)
     loadScreens: () => Promise.all([
-      loadRoads(),
+      loadRoads(), loadDungeons(),
       openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
     ]),
     openWindow: ui.openWindow, closeWindow, state: gs, audio, controls: ui.controls,

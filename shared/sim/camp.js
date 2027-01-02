@@ -216,6 +216,15 @@ function store(S, p, m, inward) {
   changed(S, p);
 }
 
+/** Goods carried to the store by somebody else (services.js): how many went. */
+export function send(S, p, mat, n) {
+  const k = Math.min(n, count(p, mat), STORAGE_MAX - stored(p));
+  if (!p.camp.camps.length || p.trade || !(k > 0) || !spend(p, { [mat]: k })) return 0;
+  p.camp.storage[mat] = (p.camp.storage[mat] ?? 0) + k;
+  changed(S, p);
+  return k;
+}
+
 // ---------------------------------------------------------------------------------------------- rest
 /** Offline, with no one else abroad, a night's sleep may carry the sky to morning. Events and timers run on S.t and are untouched. */
 function sleepTillDawn(S) {
