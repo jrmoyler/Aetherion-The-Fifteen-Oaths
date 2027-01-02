@@ -5,7 +5,7 @@
 import { THINGS, TOOLS, JOBS_A_DAY, MENDS, WALKED, YARDS, YARD_R, DRILL, LATER, realmOf, kindOf, casesOf, jobOn, payFor } from '../town.js';
 import { TOWN_SPOTS } from '../town-spots.js';
 import { ROOM_LAST, DUNGEONS, fixtures, isRoom } from '../dungeons.js';
-import { OATH_BY_ID, xpForLevel } from '../oaths.js';
+import { OATHS, OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { dayOf, turn } from '../daily.js';
 import { makeConsumable } from './items.js';
 import { heal, clearStatuses } from './combat.js';
@@ -13,7 +13,8 @@ import { enterRoom, exit } from './dungeons.js';
 import { ground, wayside } from './places.js';
 import { q2 } from './util.js';
 
-import { GROUNDS as WAR_GROUNDS } from '../wars.js';
+import { WAR_FIELDS } from '../estates.js';
+import { siteOf } from './regional.js';
 
 export const id = 'town';
 const REACH = 4.6, plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), oathOf = (n) => `oath-${String(n).padStart(2, '0')}`;
@@ -22,10 +23,12 @@ const touch = (p) => { p.town.v++; p.youDirty = true; p.saveDirty = true; };
 const at = (list, i) => ({ x: list[i * 4], y: list[i * 4 + 1], z: list[i * 4 + 2], ry: list[i * 4 + 3] });
 const thingAt = (n, i) => at(TOWN_SPOTS[n].things, i);
 
+/** Ground others have already: wars, regional events, proving grounds, meetings. Homes are kept clear of by ground() itself. */
+export const taken = (S) => [...WAR_FIELDS.map(([x, z, r]) => ({ x, z, r: r + 30 })), ...OATHS.map((o) => siteOf(S, o.id)).filter(Boolean).map((t) => ({ x: t.x, z: t.z, r: 36 })), ...(S.rites?.yards.values() ?? []), ...(S.meetings?.all ?? [])].map((t) => (t.r >= 30 ? t : { x: t.x, z: t.z, r: 32 }));
 export function init(S) {
   S.roomDoors = []; for (let N = 16; N <= ROOM_LAST; N++) S.roomDoors.push({ N, ...at(TOWN_SPOTS[realmOf(N)].doors, kindOf(N)) });
   // A yard lies on level ground by the road, a short walk out of the gates.
-  const clear = [...WAR_GROUNDS.map((g) => ({ x: g.x, z: g.z, r: g.r + 34 })), ...S.places.map((t) => ({ x: t.x, z: t.z, r: 70 })), ...S.dungeonDoors.map((d) => ({ x: d.x, z: d.z, r: 40 })), ...[...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })), ...S.storyEncounters.map((c) => ({ x: c.x, z: c.z, r: 50 })), ...S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 17 }))];
+  const clear = [...taken(S), ...S.places.map((t) => ({ x: t.x, z: t.z, r: 70 })), ...S.dungeonDoors.map((d) => ({ x: d.x, z: d.z, r: 40 })), ...[...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })), ...S.storyEncounters.map((c) => ({ x: c.x, z: c.z, r: 50 })), ...S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 17 }))];
   S.yards = YARDS.map((Y, i) => {
     const n = i + 1, oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center, a = Math.atan2(S.places[i * 3].x - cx, S.places[i * 3].z - cz) + .9 * (n % 2 ? 1 : -1), x = cx + Math.sin(a) * 205, z = cz + Math.cos(a) * 205;
     const g = ground(S, n, x, z, clear); if (!g) throw new Error(`No ground for ${Y.name}`);

@@ -13,16 +13,17 @@ import { rollLoot } from './items.js';
 import { onKill } from './quests.js';
 import { landOk } from './world.js';
 import { lavaAt } from '../terrain.js';
-import { markAt } from './town.js';
+import { homeGround } from '../home-ground.js';
+import { markAt, taken } from './town.js';
 import { q2 } from './util.js';
 
 export const id = 'divert';
 const near = (a, b, r) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < r * r;
 export function init(S) {
-  S.diverts = new Map();
+  S.diverts = new Map(); const held = [...taken(S), ...S.yards.map((y) => ({ x: y.x, z: y.z, r: 24 })), ...S.dungeonDoors.map((t) => ({ x: t.x, z: t.z, r: 14 }))], free = (x, z) => !homeGround(x, z, 3) && !held.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < (Math.min(t.r, 90) - 10) ** 2);
   S.divertPosts = S.lairs.map((l, i) => [0, 1, 2].map((k) => {
     const base = Math.atan2(OATHS[i].center[0] - l.x, OATHS[i].center[1] - l.z) + k * Math.PI * 2 / 3;
-    for (let j = 0; j < 40; j++) { const a = base + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .09, r = K.ring + (j % 5) * 1.5, x = l.x + Math.sin(a) * r, z = l.z + Math.cos(a) * r, y = landOk(x, z); if (y != null && lavaAt(x, z) < .1 && [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([u, v]) => { const h = landOk(x + u, z + v); return h != null && Math.abs(h - y) < 2.2; })) return { x: q2(x), y: q2(y), z: q2(z) }; }
+    for (let j = 0; j < 70; j++) { const a = base + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .09, r = K.ring + (j % 5) * 1.5, x = l.x + Math.sin(a) * r, z = l.z + Math.cos(a) * r, y = landOk(x, z); if (y != null && free(x, z) && lavaAt(x, z) < .1 && [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([u, v]) => { const h = landOk(x + u, z + v); return h != null && Math.abs(h - y) < 2.2; })) return { x: q2(x), y: q2(y), z: q2(z) }; }
     const x = l.x + Math.sin(base) * K.ring, z = l.z + Math.cos(base) * K.ring; return { x: q2(x), y: q2(S.groundY(x, z)), z: q2(z) };
   }));
   S.divertWork = (p, n) => work(S, p, n);
