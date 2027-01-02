@@ -37,7 +37,7 @@
 .wr-works { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 8px; } .wr-works .ae-ow-btn { width: 100%; }
 
 /* While a match runs only the match is shown. The other cards keep their own state underneath and are back the moment it ends. */
-#ui.has-war :is(.ae-story-objective, .ae-quests, .ae-guide, .ae-notes, .ae-war-strip, .ae-onboarding, .rf-tracker, .cn-cta) { display: none; }
+#ui.has-war :is(.ae-story-objective, .ae-quests, .ae-guide, .ae-notes, .ae-war-strip, .ae-onboarding, .rf-tracker, .cn-cta, .dl-tag) { display: none; }
 #ui .wr-track { position: relative; inset: auto; transform: none; flex: none; box-sizing: border-box; width: 100%; padding: 10px 12px 12px; color: #e9e3d4; font: 400 13px/1.35 var(--sans); pointer-events: none; }
 #ui .wr-track[hidden] { display: none; }
 .wr-track header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
