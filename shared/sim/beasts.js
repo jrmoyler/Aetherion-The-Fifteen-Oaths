@@ -24,6 +24,8 @@ const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 // ---------------------------------------------------------------------------------------------- grounds
+/** Their ids are their own: the shared count staggers how creatures think, and a passing deer must not change a boss. */
+const ownId = (S) => `o-${(++S.beasts.made).toString(36)}`;
 const quietGround = (S, x, z, o) => openGround(x, z, 2.4) != null && roadInfo(x, z).d > 9 && !S.inSafe(x, z) && !S.camps.some((c) => far2(c, x, z) < 34 ** 2) && !S.lairs.some((c) => far2(c, x, z) < 50 ** 2)
   && OATHS.every((q) => q === o || (q.center[0] - x) ** 2 + (q.center[1] - z) ** 2 > (o.center[0] - x) ** 2 + (o.center[1] - z) ** 2);
 const openWay = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 6); for (let i = 1; i < n; i++) if (openGround(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, 3.4) == null) return false; return true; };
@@ -42,12 +44,12 @@ function settle(S, o) {
 }
 
 export function init(S) {
-  S.beasts = { rng: makeRng(S.seed * 89 + 4111), realms: {}, nextAt: 0, minuteAt: HABITAT_MS, watchAt: 0 };
+  S.beasts = { made: 0, rng: makeRng(S.seed * 89 + 4111), realms: {}, nextAt: 0, minuteAt: HABITAT_MS, watchAt: 0 };
   for (const o of OATHS) {
     const bands = settle(S, o), home = bands[0], r = { oath: o.id, biome: o.biome, bands, h: freshHabitat(o.index ?? 0), care: null };
     if (home) { // the place that wears out is beside the band a traveller meets first
       const s = home.sites[0], rng = makeRng(S.seed * 37 + 11 + (o.index ?? 0)); let at = null; for (let k = 0; !at && k < 40; k++) { const e = rng() * TAU, x = s.x + Math.cos(e) * 13, z = s.z + Math.sin(e) * 13; if (openGround(x, z, 1.6) != null && roadInfo(x, z).d > 7) at = { x, z }; }
-      at ??= { x: s.x + 5, z: s.z }; r.care = makeObject(S, { name: 'Waymark', oath: o.id, x: at.x, z: at.z, ry: Math.atan2(o.center[0] - at.x, o.center[1] - at.z), pub: { obj: 'care', oath: o.id, stage: r.h.wear > 0 ? 'worn' : 'well' } });
+      at ??= { x: s.x + 5, z: s.z }; r.care = makeObject(S, { id: ownId(S), name: BEAST_OF[o.id].care.work, oath: o.id, x: at.x, z: at.z, ry: Math.atan2(o.center[0] - at.x, o.center[1] - at.z), pub: { obj: 'care', oath: o.id, stage: r.h.wear > 0 ? 'worn' : 'well' } });
     }
     S.beasts.realms[o.id] = r;
   }
@@ -68,7 +70,7 @@ export function planAt(biome, hour, shift = 0) {
 function wake(S, b, plan, h) {
   const B = S.beasts, kind = b.kind, n = bandSize(kind.n, h), at = b.sites[plan.site]; b.site = plan.site; b.act = plan.act; b.x = at.x; b.z = at.z;
   for (let i = 0; i < n; i++) { const a = i / n * TAU + B.rng(), r = i ? 3 + B.rng() * 4 : 0; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; if (openGround(x, z, 3.4) == null) { x = at.x; z = at.z; }
-    const e = makeObject(S, { name: kind.name, oath: b.oath, x, z, ry: B.rng() * TAU, anim: plan.act, radius: .5, pub: { obj: 'beast', sub: kind.id, oath: b.oath } }); Object.assign(e, { band: b, goal: null, thinkAt: 0, fleeUntil: 0, lift: 0, off: [Math.cos(a) * (i ? 3.5 : 0), Math.sin(a) * (i ? 3.5 : 0)] }); b.ents.push(e); }
+    const e = makeObject(S, { id: ownId(S), name: kind.name, oath: b.oath, x, z, ry: B.rng() * TAU, anim: plan.act, radius: .5, pub: { obj: 'beast', sub: kind.id, oath: b.oath } }); Object.assign(e, { band: b, goal: null, thinkAt: 0, fleeUntil: 0, lift: 0, off: [Math.cos(a) * (i ? 3.5 : 0), Math.sin(a) * (i ? 3.5 : 0)] }); b.ents.push(e); }
 }
 function sleep(S, b) { for (const e of b.ents) removeObject(S, e); b.ents.length = 0; }
 
@@ -124,7 +126,7 @@ function watch(S, p, dt) {
   const key = best.oath + seen; if (w.look?.key !== key) { w.look = { key, sub: best.pub.sub, act: seen, ms: 0 }; w.v++; p.youDirty = true; return; }
   w.look.ms += dt; if (w.look.ms < WATCH_MS) return;
   const was = known(w, best.oath); w.notes[best.oath] = (w.notes[best.oath] ?? 0) | 1 << seen; w.look = null; w.v++;
-  S.evTo(p, { type: 'beast-note', id: p.id, sub: best.pub.sub, act: SIGHTS[seen], text: BEAST_OF[best.oath].lines[seen] }); learn(S, p, 'hunting', 15); p.youDirty = p.saveDirty = true; told(S, p, best.oath, was);
+  S.evTo(p, { type: 'beast-note', id: p.id, sub: best.pub.sub, act: SIGHTS[seen], title: `${BEAST_OF[best.oath].name}, ${BEAST_OF[best.oath].does[seen]}`, text: BEAST_OF[best.oath].lines[seen] }); learn(S, p, 'hunting', 15); p.youDirty = p.saveDirty = true; told(S, p, best.oath, was);
 }
 function tend(S, p, e) {
   const r = S.beasts.realms[e.oath], care = BEAST_OF[e.oath].care, w = p.beasts;
@@ -140,11 +142,10 @@ function show(S, r) { const stage = r.h.wear > 0 ? 'worn' : 'well'; if (r.care &
 
 export const messages = {
   beasts(S, p, m) {
-    if (!allow(S, p)) return;
     const w = p.beasts;
     if (m.op === 'mount') { if (!mountsOf(w, p.oath).includes(m.kind)) return S.sysTo(p, 'That mount does not know you yet.'); w.mount = m.kind; w.shape = null; }
     else if (m.op === 'shape') { if (m.kind == null) w.shape = null; else { if (!opens('shape', p.lvl)) return S.sysTo(p, 'No shape will hold you yet.'); if (!shapesOf(w, p.oath).includes(m.kind)) return S.sysTo(p, 'That shape is not yours to borrow yet.'); w.shape = m.kind; } }
-    else if (m.op === 'tend') { const e = S.ents.get(String(m.id ?? '')); return e?.pub?.obj === 'care' ? tend(S, p, e) : undefined; }
+    else if (m.op === 'tend') { if (!allow(S, p)) return; const e = S.ents.get(String(m.id ?? '')); return e?.pub?.obj === 'care' ? tend(S, p, e) : undefined; }
     else return;
     w.v++; p.youDirty = p.saveDirty = true;
   },

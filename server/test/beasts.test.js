@@ -102,3 +102,20 @@ test('what was learned is kept; an old or spoiled save loads as it always did', 
   for (const [i, bad] of [undefined, null, 4, [], { notes: 'x', tended: 3, mount: {}, shape: 'vine-strider' }].entries()) { const q = join(sim, 'oath-09', { oath: 'oath-09', cls: 'ninja', beasts: bad }, `q${i}`); assert.equal(q.beasts.mount, 'stag'); assert.equal(q.beasts.shape, null); }
   for (const m of [{ op: 'mount' }, { op: 'mount', kind: null }, { op: 'ride', kind: 'stag' }, { op: 'tend', id: 4 }, { op: 'shape', kind: {} }]) assert.equal(validate({ t: 'beasts', ...m }), null);
 });
+
+test('the realm accepts a hull on deep water, a long slow fall and a while on the crust, and nothing beyond them', () => {
+  const sim = make(), S = sim._S, p = join(sim, 'oath-04'); p.lvl = 20; p.beasts.notes = Object.fromEntries(OATHS.map((o) => [o.id, 7])); p.beasts.tended = Object.fromEntries(OATHS.map((o) => [o.id, 1]));
+  let seq = 0; const step = (x, y, z) => { const out = [...sim.tick(DT), ...sim.tick(DT)]; sim.handle(p.id, validate({ t: 'move', x, y, z, ry: 0, anim: 'ride', seq: ++seq })); return out; };
+  const call = (kind) => { if (p.mount) send(sim, p, { t: 'mount', on: false }); run(sim, 1.2); send(sim, p, { t: 'beasts', op: 'mount', kind }); send(sim, p, { t: 'mount', on: true }); assert.equal(p.mount, kind); };
+  const sent = (out) => evs(out, 'teleport').filter((e) => e.id === p.id).map((e) => e.reason);
+  const row = (c, need) => { for (let r = 140; r < 700; r += 20) for (let a = 0; a < 6.28; a += .1) { const x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r; if ([0, 8, 16, 24, 32, 40].every((k) => need(x + k, z))) return [x, z]; } return null; };
+  const deep = (x, z) => waterLevelAt(x, z) - sampleTerrain(x, z).h > 2.5, [x, z] = row(OATH_BY_ID['oath-04'].center, deep);
+  S.place(p, 103, 281, 'test'); call('tidal-skimmer'); S.place(p, x, z, 'test'); let out = [];
+  for (let i = 0; i < 30; i++) out.push(...step(x + i * 1.2, waterLevelAt(x + i * 1.2, z) - .12, z)); assert.deepEqual(sent(out).filter((r) => r !== 'test'), []); assert.ok(p.x > x + 30);
+  for (let i = 0; i < 20; i++) out.push(...step(p.x + 6, p.y, z)); assert.ok(sent(out).includes('speed'), 'no faster than it is');
+  S.place(p, 103, 281, 'test'); call('reedwing-glider'); run(sim, 1); let y = p.y, v = 10.4, px = p.x; out = [];
+  for (let i = 0; i < 60; i++) { v = Math.max(v < 0 ? -3.2 : -42, v - (v < 0 ? 9.6 : 24) * .1); y = Math.max(sampleTerrain(px, p.z).h, y + v * .1); px += .8; out.push(...step(px, y, p.z)); } assert.deepEqual(sent(out).filter((r) => r !== 'test'), []);
+  let hot = null; for (let r = 30; r < 500 && !hot; r += 5) for (let a = 0; a < 6.28 && !hot; a += .05) { const c = OATH_BY_ID['oath-01'].center, hx = c[0] + Math.cos(a) * r, hz = c[1] + Math.sin(a) * r, t = sampleTerrain(hx, hz); if (t.lava > .9 && waterLevelAt(hx, hz) < t.h) hot = [hx, hz]; }
+  const burnt = (kind, s) => { S.place(p, 103, 281, 'test'); call(kind); S.place(p, hot[0], hot[1], 'test'); p.invuln = false; p.invulnUntil = 0; p.hp = p.mhp; for (let i = 0; i < s * 10; i++) step(hot[0], p.y, hot[1]); const hurt = p.hp < p.mhp; p.invuln = true; p.invulnUntil = Infinity; p.combatUntil = 0; p.hp = p.mhp; return hurt; };
+  assert.ok(hot); assert.equal(burnt('stag', 3), true); assert.equal(burnt('kiln-strider', 4), false); assert.equal(burnt('kiln-strider', 9), true);
+});

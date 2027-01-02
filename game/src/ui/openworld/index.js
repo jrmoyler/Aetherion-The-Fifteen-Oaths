@@ -5,7 +5,6 @@ import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
 import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
-import { BEAST_BY_ID, SIGHTS } from '@shared/beasts.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import './openworld.css';
@@ -96,7 +95,7 @@ export function createOpenWorldUI(ui) {
   // ---------- the animals: a note written down, a piece of work done, and what is being watched
   ctx.bus.on('net:ev', (payload) => {
     const e = payload?.e ?? payload; if (!gs.inGame || !gs.isSelf(e?.id)) return;
-    if (e.type === 'beast-note') ui.notify?.celebrate?.({ kind: 'quest', kicker: 'You write it down', title: `${BEAST_BY_ID[e.sub]?.name}, ${BEAST_BY_ID[e.sub]?.does[SIGHTS.indexOf(e.act)]}`, sub: e.text });
+    if (e.type === 'beast-note') ui.notify?.celebrate?.({ kind: 'quest', kicker: 'You write it down', title: e.title, sub: e.text });
     else if (e.type === 'beast-care') ui.toast(e.text, 'good');
   });
 
