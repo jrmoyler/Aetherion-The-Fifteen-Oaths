@@ -227,3 +227,10 @@ test('the colour-blind palette can be told apart by lightness alone', () => {
   const lum = Object.values(PALETTES.safe.rarity).map(luminance).sort((a, b) => a - b);
   for (let i = 1; i < lum.length; i++) assert.ok(lum[i] - lum[i - 1] > 0.03, `rarities too close in lightness: ${lum.map((v) => v.toFixed(2))}`);
 });
+
+test('a regional event is called by its name: a warning from afar, everything it wants when you are there', () => {
+  const mark = (phase, todo, x) => eventMarkers(applyWorldEvent([], { type: 'world', kind: 'surge', region: 'oath-04', state: 'start', id: 1, until: 9e5, x, z: 0, phase, name: 'The Gate', todo }), { now: 0, pos: { x: 0, z: 0 }, regionName: () => 'Tidal' })[0];
+  assert.deepEqual([mark('forecast', ['Water is rising.'], 400).title, mark('forecast', ['Water is rising.'], 400).sub, mark('forecast', ['Water is rising.'], 20).sub], ['The Gate', 'Warning', 'Water is rising']);
+  assert.equal(mark('response', ['Clear the screens 1/3', 'Move the nursery 0/4'], 400).sub, 'Clear the screens 1/3');
+  assert.equal(mark('response', ['Clear the screens 1/3', 'Move the nursery 0/4'], 20).sub, 'Clear the screens 1/3 · Move the nursery 0/4');
+});
