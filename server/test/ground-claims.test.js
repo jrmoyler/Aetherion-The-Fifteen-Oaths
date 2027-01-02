@@ -7,7 +7,7 @@ import { siteOf } from '../../shared/sim/regional.js';
 import { HOME_PLOTS } from '../../shared/home-ground.js';
 import { WAR_FIELDS } from '../../shared/estates.js';
 import { OATHS, SANCTUARY } from '../../shared/oaths.js';
-import { LINES } from '../../shared/coaches.js';
+import { LANDINGS, LINES } from '../../shared/coaches.js';
 import { propertyOf } from '../../shared/property.js';
 import { GIFTS, piecesOf } from '../../shared/gifts.js';
 import { choosePosts } from '../../shared/post-ground.js';
@@ -37,7 +37,8 @@ for (const [seed, campaign] of [[15015, 'shared'], [15015], [7], [20260], [15030
     }
   }
   // The gates of the public cars: where one stands, and where a rider is set down.
-  for (const l of LINES) for (const m of [0, l.run]) claim(`car gate ${l.key}.${m ? 'b' : 'a'}`, l.x + l.ux * m, l.z + l.uz * m, 5);
+  for (const l of LINES) if (!l.ends) for (const m of [0, l.run]) claim(`car gate ${l.key}.${m ? 'b' : 'a'}`, l.x + l.ux * m, l.z + l.uz * m, 5);
+  for (const l of LANDINGS) claim(`landing ${l.line.key}.${l.end}`, l.x, l.z, l.r);
   const over = [];
   claims.forEach((a, i) => { for (const b of claims.slice(i + 1)) { if (a.what.startsWith('home') && b.what.startsWith('home')) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < a.r + b.r) over.push(`${a.what} and ${b.what}: ${d.toFixed(1)} m apart`); } });
   assert.deepEqual(over, []);

@@ -72,6 +72,7 @@ export function initCaravans(ctx) {
     /** What the interact key does beside a cart, or a post of the town's work. */
     action(p) { let best = null, bd = 6.5; for (const c of shown.values()) { const d = Math.min(Math.hypot(c.at.x - p.x, c.at.z - p.z), Math.hypot(c.holder.position.x - p.x, c.holder.position.z - p.z)); if (d < bd) { bd = d; best = c; } } return coaches.action(p) ?? posts.action(p) ?? (best && { id: best.id, label: `Hail the cart from ${seat(best.f.from)}`, d: bd }); },
     get carts() { return shown; },
+    crossings() { return coaches.crossings(); },
     /** Broken roads as the map draws them: the road itself, and the way round. */
     breaks() { const t = now(), c = (o) => OATH_BY_ID[o].center; return ROADS.filter((r) => isClosed(closed, r.key, t)).map((r) => ({ name: r.name, a: c(r.a), b: c(r.b), via: c(r.via), round: seat(r.via), left: Math.max(...closed.filter((x) => x.key === r.key).map((x) => x.until)) - t })); },
     /** The next few carts due in a realm, soonest first. */

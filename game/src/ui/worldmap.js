@@ -175,6 +175,12 @@ export function createWorldMap(ui) {
       g.lineWidth = rw; g.strokeStyle = '#c8452e'; g.setLineDash([rw * 2, rw * 2]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
       g.lineWidth = Math.max(1.5, rw * .6); g.strokeStyle = '#8fd0a0'; g.setLineDash([rw * 3, rw * 1.5]); g.beginPath(); g.moveTo(...a); g.lineTo(...v); g.lineTo(...b); g.stroke();
     }
+    // boats and lifts: the way they go, a dot at each landing, and the name once the map is near enough to read it
+    for (const c of ctx.caravans?.crossings?.() ?? []) {
+      g.lineWidth = Math.max(1.5, rw * .5); g.strokeStyle = '#a9dcea'; g.setLineDash([rw, rw * 1.2]); g.beginPath(); c.path.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...toScreen(q[0], q[1]))); g.stroke(); g.setLineDash([]);
+      for (const q of c.ends) { const [x, y] = toScreen(q[0], q[1]); g.fillStyle = '#a9dcea'; g.strokeStyle = 'rgba(18,24,38,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, Math.max(2, rw * .7), 0, Math.PI * 2); g.fill(); g.stroke(); }
+      if (cam.s > .28) { const m = c.path[c.path.length >> 1], [x, y] = c.path.length > 2 ? toScreen(m[0], m[1]) : toScreen((c.ends[0][0] + c.ends[1][0]) / 2, (c.ends[0][1] + c.ends[1][1]) / 2); g.font = '600 11px Inter, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(18,24,38,.9)'; g.strokeText(c.what, x, y - 7); g.fillStyle = '#d6f1f8'; g.fillText(c.what, x, y - 7); }
+    }
     g.setLineDash([]);
     // sanctuaries, labels, shrines
     hits.length = 0;

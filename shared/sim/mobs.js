@@ -217,6 +217,7 @@ function topThreat(S, m) {
 }
 
 function inSanctuary(S, e) {
+  if (e.coach?.on) return true; // a passenger has no hands free: beasts leave the public cars, boats and lifts alone (coach.js)
   for (const s of S.sanctuaries) if ((s.center[0] - e.x) ** 2 + (s.center[1] - e.z) ** 2 < (SAFE_RADIUS - 10) ** 2) return true;
   return false;
 }

@@ -4,7 +4,7 @@ What the game has of `AETHERION_CANON` folders 02, 03, 04 and 21. IN: it was the
 
 A record that appears in more than one registry under the same id has one row.
 
-IN 80, BUILT NOW 333, PART 106, MISSING 15, DIFFERS 20, NEEDS OWNER 0, N/A 3
+IN 80, BUILT NOW 338, PART 109, MISSING 7, DIFFERS 20, NEEDS OWNER 0, N/A 3
 
 
 ## Places (03 WORLD_POI_REGISTRY, 21 WORLD_POI_REGISTRY, SETTLEMENT_REGISTRY)
@@ -418,20 +418,20 @@ IN 80, BUILT NOW 333, PART 106, MISSING 15, DIFFERS 20, NEEDS OWNER 0, N/A 3
 | p2-mode-15-bridges | Bridges and causeways | MISSING |  | No such service to ride or board. |
 | p2-mode-03-mountain-passes | Mountain passes | MISSING |  | No such service to ride or board. |
 | p2-mode-06-climbing-paths | Climbing paths | MISSING |  | Steep ground is walked round. |
-| p2-mode-04-rivers | River ferries and barges | MISSING |  | No such service to ride or board. |
-| p2-mode-08-canals | Canals and locks | MISSING |  | No such service to ride or board. |
-| p2-mode-04-maritime-routes | Coastal maritime routes | MISSING |  | No such service to ride or board. |
+| p2-mode-04-rivers | River ferries and barges | PART | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | A ferry over the western inlet. The land has no rivers to run barges on. |
+| p2-mode-08-canals | Canals and locks | PART | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | A barge on the marsh channel at Bitterglass. No locks. |
+| p2-mode-04-maritime-routes | Coastal maritime routes | BUILT NOW | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | A coast ferry between two beaches of the Impulse Foundry's shore. The Tidal coast is a sheer cliff, so none lands there. Weather does not hold it back. |
 | p2-mode-06-gliding-routes | Gliding routes | PART | shared/sim/motion.js | Free gliding; no set routes or operators. |
 | p2-mode-05-underground-passages | Underground passages | PART | shared/dungeons.js, shared/sim/dungeons.js, game/src/three/dungeons | Dungeons only; none joins two realms. |
 | p2-mode-07-mount-paths | Mount and pack paths | IN | shared/sim/motion.js MOUNT | Ride anywhere outside; no Oath needed. |
 | p2-mode-09-trade-highways | Trade highways | PART | shared/terrain.js roadInfo | The main roads; no cargo tariff. |
 | p2-mode-09-teleportation-infrastructure | Chartered teleportation | IN | shared/sim/index.js travel | Between attuned shrines. No fare. |
-| p2-mode-03-storm-relay-transportation | Storm Relay grounded carriers | MISSING |  | No such service to ride or board. |
-| p2-mode-14-escapement-road-vehicles | Escapement Road vehicles | MISSING |  | No such service to ride or board. |
-| p2-mode-10-observatory-gravity-traversal | Observatory ballast platforms | MISSING |  | No such service to ride or board. |
+| p2-mode-03-storm-relay-transportation | Storm Relay grounded carriers | BUILT NOW | shared/coaches.js, game/src/three/caravans/coach.js | Relay cars on the four roads the record names. |
+| p2-mode-14-escapement-road-vehicles | Escapement Road vehicles | BUILT NOW | shared/coaches.js, game/src/three/caravans/coach.js | Wound cars on the four roads the record names, by a public clock. |
+| p2-mode-10-observatory-gravity-traversal | Observatory ballast platforms | BUILT NOW | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | A floating ballast platform between two docks on the Observatory's eastern slope. No Oath needed. |
 | p2-mode-11-hidden-court-void-passages | The Missing Court threshold passages | MISSING |  | No such service to ride or board. |
 | p2-mode-04-swimming | Swimming and optional diving | PART | shared/environment.js SWIM_DEPTH | You can swim; no diving. |
-| p2-mode-06-local-cable-lifts | Conventional cable lifts | MISSING |  | No such service to ride or board. |
+| p2-mode-06-local-cable-lifts | Conventional cable lifts | BUILT NOW | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | Two cabins on one cable in the Resonant realm; anyone may ride, and stepping off halfway is by rescue line. |
 | p2-mode-11-morph-traversal | Bounded optional traversal morphs | MISSING |  | No such service to ride or board. |
 
 ## How places are built (21)
@@ -528,7 +528,7 @@ IN 80, BUILT NOW 333, PART 106, MISSING 15, DIFFERS 20, NEEDS OWNER 0, N/A 3
 | p2-env-09-shared-dungeons | Authored hazardous exploration spaces | BUILT NOW | three/dungeons | Fifteen halls. |
 | p2-env-09-shared-clutter | Lived-in occupation and logistics props | IN | shared/property.js | Street goods, and dressing in the halls. |
 | p2-env-09-shared-vehicles | Civilian cargo and passenger vehicles | PART | shared/property.js | Standing carts. |
-| p2-env-09-shared-transit | Station, dock and transfer infrastructure | MISSING |  | No stations or docks in use. |
+| p2-env-09-shared-transit | Station, dock and transfer infrastructure | PART | shared/coaches.js, shared/sim/coach.js, game/src/three/caravans/crossings.js | Landings, docks and lift stations in five realms; not in every capital. |
 | p2-env-09-shared-wildlife | Natural fauna habitat and population presentation | IN | three/wildlife | Herds. |
 | p2-env-09-shared-environment-vfx | Ambient and interaction response effects | IN | three/realmAir.js | By realm. |
 | p2-env-09-shared-weather-vfx | Weather presentation tied to physical climate | IN | three/elementalWeather.js, realmWeather.js | By realm. |
