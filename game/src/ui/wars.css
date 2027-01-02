@@ -55,5 +55,6 @@
 @media (max-width: 720px) { .wr-cols { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .wr-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--rule); } .wr-tab { flex: 1 0 140px; } }
 @media (max-height: 480px) { .wr-cols { grid-template-columns: 170px 1fr; } /* On a phone the way out comes before the words, and the ground goes without its name: nothing may push the button off. */
   #ui .wr-track:not([hidden]) { display: flex; flex-direction: column; padding: 7px 9px 8px; font-size: 12px; } .wr-track header strong { display: none; } #ui .wr-track header em { margin: 0; font: 500 14px/1.2 var(--serif); color: #fff3d8; } .wr-track header span { font-size: 17px; }
+  #ui .wr-track:has(> p:not(.note):not([hidden])) .wr-rows { display: none; } /* while the rules are up, they have the room */
   .wr-track > p { order: 2; margin-top: 6px; } .wr-track .note { order: 1; } .wr-rows { gap: 3px; margin-top: 4px; } .wr-rows > div { line-height: 1.2; } .wr-rows .m, .wr-act > div { height: 4px; } .wr-keys { margin-top: 7px; } #ui .wr-keys .ae-ow-btn { flex: 1 1 0; white-space: nowrap; padding: 4px 6px; font-size: 12px; } .wr-body { padding: 10px 16px 16px; } .wr-list { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { .wr-rows .m > i, .wr-act > div > i { transition: none; } }
