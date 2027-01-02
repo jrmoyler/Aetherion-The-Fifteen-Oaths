@@ -42,6 +42,7 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { pack as packYards, unpack as unpackYards } from './regional.js';
 import { fell, tryAgain, tapped } from './rescue.js';
 import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
@@ -120,6 +121,7 @@ class Sim {
     initSocial(this);
     initRifts(this, opts);
     each('init', this, opts);
+    this.onRegional = opts.onRegional ?? null; if (opts.regional) unpackYards(this, opts.regional); // yards, scars and closed roads outlive a restart
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
@@ -1306,6 +1308,7 @@ export function createSim(opts = {}) {
     startEvent: (kind, region) => startEvent(S, kind, region),
     bonds: () => partyBonds(S),
     timeOfDay: () => S.timeOfDay(),
+    regional: () => packYards(S),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
   };

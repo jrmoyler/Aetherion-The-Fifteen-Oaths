@@ -181,3 +181,32 @@ test('nobody stands in two places: a deputy runs the yard while the named one ke
     for (let i = 0; i < 40; i++) S.tick(1 / 20);
   }
 });
+
+test('a restart finds every yard as it was: the jobs done, the hands that did them, the scar, the closed road and the thanks still owed', () => {
+  const keep = (w) => JSON.parse(JSON.stringify(w.sim.regional())), now = (w) => () => w.S.serverTime() + 20000;
+  for (const o of ['oath-03', 'oath-07', 'oath-13']) { // a judging yard, a planting one and a stage
+    const a = world(), p = hero(a), ev = begin(a, o), fix = ev.jobs.find((j) => j.act === 'fix');
+    at(a, p, fix.e); use(a, p, fix.e); a.run(REGIONAL.work + 300); use(a, p, ev.read[0].e);
+    at(a, p, ev.read[0].e); use(a, p, ev.read[0].e); const carried = ev.jobs.find((j) => j.act === 'carry'); if (carried) { at(a, p, carried.e); use(a, p, carried.e); at(a, p, ev.post); a.run(300); }
+    const token = p.token, tally = [...ev.tally], left = ev.until - a.S.t, where = ev.jobs.map((j) => ({ x: j.e.x, z: j.e.z, s: j.state }));
+    const b = world({ now: now(a), regional: keep(a) }), again = b.S.world.active[0];
+    assert.equal(again.phase, 'response', o); assert.deepEqual(again.tally, tally); assert.ok(Math.abs(again.until - b.S.t - left) < 2);
+    again.jobs.forEach((j, i) => { assert.equal(j.state, where[i].s); assert.ok(Math.hypot(j.e.x - where[i].x, j.e.z - where[i].z) < .1, `${o} job ${i}`); }); assert.ok(again.read[0].done);
+    assert.ok(again.jobs.every((j) => !j.opt || j.e.name === j.opt[0]));
+    again.jobs.filter((j) => !j.opt || j.opt[2]).forEach((j) => { j.state = 'done'; }); again.tally = [99, 99, 99]; b.run(200);
+    assert.ok(over(b, again)); assert.equal(b.S.regional.owed.size, 1, 'whoever helped is away');
+    const c = world({ now: now(b), regional: keep(b) }); assert.equal(c.S.regional.owed.size, 1); assert.equal(c.S.regional.hearts.get(o).pub.stage, 'mended');
+    const back = hero(c, 'x', { token }, { token }); if (back.token === token) { assert.ok(back.regional.helped[REGIONAL_EVENTS.find((e) => e.oath === o).n] === 1); assert.equal(c.S.regional.owed.size, 0); }
+  }
+  const w = world(), ev = begin(w, 'oath-01'); skip(w, ev); const key = siteOf(w.S, 'oath-01').route.join(':'); assert.equal(w.S.regional.marks.get('oath-01').ok, false);
+  const r = world({ now: now(w), regional: keep(w) }); assert.equal(r.S.regional.hearts.get('oath-01').pub.stage, 'scarred'); assert.ok(r.S.ents.get('reg-1-sign'));
+  assert.ok(r.S.trade.closed.some((c) => c.key === key && c.until > r.S.serverTime())); r.run(PHASE_MS.result + PHASE_MS.mend); assert.ok(!r.S.ents.get('reg-1-sign'), 'and the road opens on time');
+});
+
+test('a yard left for hours goes to its mending, and nonsense in the kept world is left out', () => {
+  const w = world(); begin(w, 'oath-02'); const kept = JSON.parse(JSON.stringify(w.sim.regional()));
+  const late = world({ now: () => w.S.serverTime() + 6 * 36e5, regional: kept }); assert.equal(late.S.world.active.length, 0); late.run(1100); assert.ok(!late.S.regional.after.get('oath-02')?.route, 'no road stays shut');
+  for (const bad of [null, 7, 'x', [], { v: 2 }, { v: 1 }, { ...kept, active: [{ oath: '__proto__' }, { oath: 'oath-02', phase: 'response', jobs: [{ x: 'a' }], order: 3, helpers: [[1], ['k', { units: -1 }]] }], marks: { 'oath-99': {}, 'oath-01': 4 }, after: [], owed: 'no', trade: { closed: [{ key: 'x:y', from: 1, until: 2 }], stock: [1], fed: { z: 1 } } }]) {
+    const b = world({ now: () => w.S.serverTime() + 1000, regional: bad }); b.run(500); assert.ok(b.S.world.active.length <= 1); assert.equal(b.S.trade.closed.length, 0);
+  }
+});

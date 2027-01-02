@@ -9,6 +9,7 @@ import { CREATURES } from '../creatures.js';
 import { DISTRICTS } from '../districts.js';
 import { ESTATES } from '../estates.js';
 import { MATERIALS } from '../crafting.js';
+import { CANON_EVENTS } from './data.js';
 import { REGIONAL, REGIONAL_BY_OATH, REGIONAL_EVENTS, PHASE_MS, UNITS, goalLines } from '../regional.js';
 import { makeRng, clamp } from './util.js';
 import { SAFE_RADIUS, WAR_ZONES, WAR_ZONE_RADIUS } from './world.js';
@@ -64,7 +65,7 @@ function footing(x, z, taken, rng) {
 const local = (s, x, z) => { const c = Math.cos(s.ry), n = Math.sin(s.ry); return [s.x + x * c + z * n, s.z - x * n + z * c]; };
 
 export function init(S) {
-  S.regional = { rng: makeRng((S.seed ^ 0x3e91) >>> 0), sites: new Map(), after: new Map(), marks: new Map(), hearts: new Map(), owed: new Map() };
+  S.regional = { rng: makeRng((S.seed ^ 0x3e91) >>> 0), sites: new Map(), after: new Map(), marks: new Map(), hearts: new Map(), owed: new Map(), dirty: false, keepAt: 0 };
 }
 /** Surveyed the first time a realm needs it: a few hundred heights, never all fifteen at once. */
 export function siteOf(S, oath) {
@@ -90,19 +91,21 @@ function closure(S, s, on) {
   put(0, 'trestle', 4, 1.7, 'trestle'); put(1, 'trestle', -4, -1.7, 'trestle'); put(2, 'detour', -7, 4.4, 'way round');
 }
 
-/** Where everything goes, in the yard's own metres: the road is toward +z. */
-function lay(S, ev) {
+/** Where everything goes, in the yard's own metres: the road is toward +z. `was`: a yard laid out before the world restarted. */
+function lay(S, ev, was = null) {
   const R = S.regional, s = siteOf(S, ev.region), def = REGIONAL_BY_OATH[ev.region], rng = R.rng, taken = [{ x: s.x, z: s.z }], [px, pz] = local(s, 8.5, 9);
-  ev.post = footing(px, pz, taken, rng);
+  const old = was ? [was.post, ...was.jobs, ...was.read] : null; let nth = 0;
+  const spot = (x, z) => { const o = old?.[nth++]; return o ? { x: o.x, z: o.z } : footing(x, z, taken, rng); };
+  ev.post = old ? { ...was.post } : footing(px, pz, taken, rng);
   const put = (x, z, sub, stage, extra, name) => {
-    const at = footing(x, z, taken, rng), e = makeObject(S, { name, oath: ev.region, x: at.x, z: at.z, ry: Math.atan2(s.x - at.x, s.z - at.z), radius: 1, pub: { obj: 'work', sub, oath: ev.region, stage, ev: ev.id, ...extra } });
+    const at = spot(x, z), e = makeObject(S, { name, oath: ev.region, x: at.x, z: at.z, ry: Math.atan2(s.x - at.x, s.z - at.z), radius: 1, pub: { obj: 'work', sub, oath: ev.region, stage, ev: ev.id, ...extra } });
     return e;
   };
   ev.postObj = put(ev.post.x, ev.post.z, 'post', 'open', {}, def.refuge); ev.post = { x: ev.postObj.x, z: ev.postObj.z };
   ev.jobs = []; ev.read = [];
   let turn = rng() * 1.2 - 2.9;
   def.goals.forEach((g, goal) => {
-    const count = g.k === 'judge' ? g.opts.length : g.n, order = g.k === 'judge' ? g.opts.map((_, i) => i).sort(() => rng() - .5) : null, far = g.k === 'carry' ? 27 : 9.5;
+    const count = g.k === 'judge' ? g.opts.length : g.n, order = g.k === 'judge' ? was?.order[goal] ?? g.opts.map((_, i) => i).sort(() => rng() - .5) : null, far = g.k === 'carry' ? 27 : 9.5;
     for (let i = 0; i < count; i++) {
       // Jobs at the heart stand round its back; what has to be brought waits farther out along the road.
       const a = g.k === 'carry' ? (i % 2 ? .35 : Math.PI - .35) + (rng() - .5) * .7 + Math.PI : (turn += 2.6 / Math.max(3, count)), d = far + rng() * 4;
@@ -110,6 +113,7 @@ function lay(S, ev) {
       const opt = order ? g.opts[order[i]] : null, e = put(x, z, g.look, 'open', { goal, act: g.k, verb: g.verb, ...(g.k !== 'judge' && { noun: g.noun }) }, opt ? opt[0] : g.noun);
       ev.jobs.push({ e, goal, act: g.k, opt, state: 'open' });
     }
+    if (order) (ev.order ??= {})[goal] = order;
     turn += .25;
   });
   for (let i = 0; i < REGIONAL.posts; i++) {
@@ -159,9 +163,11 @@ function setPhase(S, ev, phase) {
   const def = REGIONAL_BY_OATH[ev.region];
   if (phase === 'ready') { lay(S, ev); S.system(`${def.name}: ${deputy(def)} is at the roadside and wants hands. Any kind.`); }
   if (phase === 'response') { ev.helpAt = S.t + REGIONAL.help; ev.waveAt = S.t + 20000; S.system(`${def.name} is under way. There is work, there are posts to read in the country round it, and something is watching the crew.`); }
-  tell(S, ev, 'phase');
+  keep(S); tell(S, ev, 'phase');
 }
-const recount = (S, ev) => { ev.tally = done(ev); tell(S, ev, 'phase'); };
+/** Something worth keeping over a restart has changed (pack). */
+const keep = (S) => { S.regional.dirty = true; };
+const recount = (S, ev) => { keep(S); ev.tally = done(ev); tell(S, ev, 'phase'); };
 const complete = (ev) => REGIONAL_BY_OATH[ev.region].goals.every((g, i) => ev.tally[i] >= g.n);
 
 /** One step of a running event. Returns true or false when it has been decided, else undefined. */
@@ -199,14 +205,17 @@ function raid(S, ev) {
 const keyOf = (p) => p.token ?? p.id;
 function credit(S, ev, p, units, kind) {
   let h = ev.helpers.get(keyOf(p)); if (!h) ev.helpers.set(keyOf(p), h = { units: 0, job: 0, post: 0, raider: 0 });
-  h.units = Math.min(UNITS.most, h.units + units); h[kind]++; h.pid = p.id; p.youDirty = true;
+  h.units = Math.min(UNITS.most, h.units + units); h[kind]++; h.pid = p.id; p.youDirty = true; keep(S);
+}
+/** What was carried is set down beside the post, where it can be seen to have arrived. */
+function setDown(S, ev, j) {
+  if (j.act !== 'carry') return;
+  const n = ev.jobs.filter((x) => x.act === 'carry' && x.state === 'done').length, a = n * 1.05 + 2; // round the back of it
+  j.home ??= { x: j.e.x, z: j.e.z }; j.e.x = ev.post.x + Math.sin(a) * 3.4; j.e.z = ev.post.z + Math.cos(a) * 3.4; j.e.y = S.groundY(j.e.x, j.e.z); S.grid.move(j.e);
 }
 export function finish(S, ev, j, p) {
   j.state = 'done'; j.by = null; j.e.pub.stage = 'done';
-  if (j.act === 'carry') { // set down beside the post, where it can be seen to have arrived
-    const n = ev.jobs.filter((x) => x.act === 'carry' && x.state === 'done').length, a = n * 1.05 + 2; // round the back of it
-    j.e.x = ev.post.x + Math.sin(a) * 3.4; j.e.z = ev.post.z + Math.cos(a) * 3.4; j.e.y = S.groundY(j.e.x, j.e.z); S.grid.move(j.e);
-  }
+  setDown(S, ev, j);
   if (j.act === 'judge') for (const k of ev.jobs) if (k.goal === j.goal && k.state === 'open' && !k.opt[2] && !ev.jobs.some((x) => x.goal === j.goal && x.opt[2] && x.state !== 'done')) { k.state = 'shut'; k.e.pub.stage = 'shut'; S.republish(k.e); }
   S.republish(j.e);
   if (p) credit(S, ev, p, UNITS.job, 'job');
@@ -259,7 +268,7 @@ function mend(S, p, oath) {
   else return S.sysTo(p, `To help rebuild, bring ${Object.entries(MEND_COST).map(([m, n]) => `${n} ${MATERIALS[m].name.toLowerCase()}`).join(' and ')}, or ${REGIONAL.mendCoins} coins. The crew will manage without.`);
   p.youDirty = true; gesture(S, p, e);
   S.deed(p, { kind: 'restore', oath, x: e.x, z: e.z, weight: .4 });
-  const n = mark.rounds = (mark.rounds ?? 0) + 1;
+  const n = mark.rounds = (mark.rounds ?? 0) + 1; keep(S);
   if (n < MEND_ROUNDS) return S.sysTo(p, `It is taking shape. ${MEND_ROUNDS - n} more like that will finish it.`);
   Object.assign(mark, { ok: true, at: S.serverTime(), rounds: 0 }); heart(S, oath, 'mended');
   if (a) a.mendUntil = S.t;
@@ -327,7 +336,7 @@ function remember(S, p, oath, m) { if (!p?.regional) return; p.regional.marks[oa
 export function finishEvent(S, ev, ok) {
   const def = REGIONAL_BY_OATH[ev.region], R = S.regional, s = siteOf(S, ev.region), mark = { ok, at: S.serverTime(), rounds: 0 };
   const helpers = [...ev.helpers];
-  clear(S, ev);
+  clear(S, ev); keep(S);
   R.marks.set(ev.region, mark); heart(S, ev.region, ok ? 'mended' : 'scarred');
   const end = S.t + PHASE_MS.result + PHASE_MS.mend;
   R.after.set(ev.region, { ok, mendUntil: end, restUntil: end + PHASE_MS.rest, route: ok ? null : s.route });
@@ -341,18 +350,82 @@ export function finishEvent(S, ev, ok) {
 /** The mending is over, whoever did it: the road is open. The scar may still show. */
 function settle(S, oath) {
   const a = S.regional.after.get(oath); if (!a) return;
-  if (a.route) { closure(S, siteOf(S, oath), false); S.openRoad?.(a.route); S.system(`The road by ${REGIONAL_BY_OATH[oath].name.replace(/^The /, 'the ')} is open to carts again.`); a.route = null; }
+  if (a.route) { closure(S, siteOf(S, oath), false); S.openRoad?.(a.route); S.system(`The road by ${REGIONAL_BY_OATH[oath].name.replace(/^The /, 'the ')} is open to carts again.`); a.route = null; keep(S); }
 }
 
 export function tick(S) {
   if (S.tickN % 4) return;
   const R = S.regional;
-  if (S.tickN % 20 === 0) for (const [oath, a] of R.after) { if (a.route && S.t >= a.mendUntil) settle(S, oath); if (S.t >= a.restUntil) R.after.delete(oath); }
+  if (S.tickN % 20 === 0) for (const [oath, a] of R.after) { if (a.route && S.t >= a.mendUntil) settle(S, oath); if (S.t >= a.restUntil) { R.after.delete(oath); keep(S); } }
+  if (R.dirty && S.t >= R.keepAt) { R.dirty = false; R.keepAt = S.t + KEEP; S.onRegional?.(); }
   for (const p of S.players.values()) {
     const r = p.regional; if (!r || (!r.work && !r.load.length)) continue;
     if (!p.alive || S.regionOf(p.x, p.z) == null) { drop(S, p); continue; }
     if (r.work) { const e = S.ents.get(r.work.id); if (!e || !near(e, p, REGIONAL.reach + 1.5)) { r.work = null; p.youDirty = true; } else if (S.t >= r.work.until) endWork(S, p); }
     if (r.load.length) { const ev = running(S).find((x) => x.jobs.some((j) => j.e.id === r.load[0])); if (!ev || !near(p, ev, 220)) drop(S, p); else if (near(p, ev.post, REGIONAL.post)) put(S, p, ev); }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- over a restart
+const KEEP = 5000;        // ms between two writes of what is going on
+const STALE = 1800000;    // a yard nobody could reach for longer than this is past saving, and goes to its mending
+const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+const spotOk = (o) => isObj(o) && num(o.x, -4000, 4000) && num(o.z, -4000, 4000);
+const q = (e) => ({ x: Math.round(e.x * 100) / 100, z: Math.round(e.z * 100) / 100 });
+/** Everything the world must remember about its yards and roads, as plain data. Times under way are kept as time left. */
+export function pack(S) {
+  const R = S.regional, T = S.trade;
+  return {
+    v: 1, at: S.serverTime(), turn: S.world.turn ?? 0, next: Math.max(0, Math.round(S.world.nextAt - S.t)),
+    marks: Object.fromEntries([...R.marks].map(([o, m]) => [o, { ok: m.ok, at: m.at, rounds: m.rounds ?? 0 }])),
+    after: Object.fromEntries([...R.after].map(([o, a]) => [o, { ok: a.ok, mend: wall(S, a.mendUntil), rest: wall(S, a.restUntil), shut: !!a.route }])),
+    owed: [...R.owed].map(([key, d]) => [key, { oath: d.oath, h: { units: d.h.units, job: d.h.job, post: d.h.post, raider: d.h.raider }, ok: d.ok, mark: d.mark }]),
+    active: S.world.active.filter((e) => e.kind === 'surge').map((ev) => ({
+      oath: ev.region, phase: ev.phase, left: Math.max(0, Math.round(ev.until - S.t)), hands: ev.hands, waves: ev.waves,
+      helpers: [...ev.helpers].map(([key, h]) => [key, { units: h.units, job: h.job, post: h.post, raider: h.raider }]),
+      ...(ev.postObj && { order: ev.order ?? {}, post: q(ev.post), jobs: ev.jobs.map((j) => ({ ...q(j.home ?? j.e), s: j.state === 'held' ? 'open' : j.state })), read: ev.read.map((r) => ({ ...q(r.e), done: r.done })) }),
+    })),
+    trade: T && { closed: T.closed, stock: [...T.stock].map(([, v]) => Math.round(v * 1000) / 1000), fed: Object.fromEntries(T.fed) },
+  };
+}
+const helperOk = (h) => isObj(h) && ['units', 'job', 'post', 'raider'].every((k) => num(h[k], 0, 1e4));
+const helpersOf = (list) => (Array.isArray(list) ? list : []).filter((r) => Array.isArray(r) && typeof r[0] === 'string' && r[0].length < 100 && helperOk(r[1])).slice(0, 500);
+/** Put a kept world back: {t:'…'} from pack(), or anything at all. What does not make sense is left out. */
+export function unpack(S, raw) {
+  if (!isObj(raw) || raw.v !== 1 || !num(raw.at, 1, S.serverTime() + 6e4)) return;
+  const R = S.regional, now = S.serverTime(), known = (o) => typeof o === 'string' && Object.hasOwn(REGIONAL_BY_OATH, o), simT = (w) => w - S.wall0;
+  if (Number.isInteger(raw.turn) && raw.turn > 0) S.world.turn = raw.turn;
+  if (num(raw.next, 0, 6e5)) S.world.nextAt = S.t + raw.next;
+  const T = S.trade, tr = isObj(raw.trade) ? raw.trade : {};
+  if (T) {
+    const keys = new Set(ROUTES.map((r) => `${r[0]}:${r[1]}`));
+    for (const c of (Array.isArray(tr.closed) ? tr.closed : []).slice(-60)) if (isObj(c) && keys.has(c.key) && num(c.from, 1, now) && num(c.until, c.from, now + 36e5)) T.closed.push({ key: c.key, from: c.from, until: c.until });
+    if (Array.isArray(tr.stock) && tr.stock.length === T.stock.size) { let i = 0; for (const k of T.stock.keys()) { const v = tr.stock[i++]; if (num(v, 0, 2)) T.stock.set(k, v); } }
+    for (const [o, until] of Object.entries(isObj(tr.fed) ? tr.fed : {})) if (known(o) && num(until, 1, now + 36e5)) T.fed.set(o, until);
+  }
+  for (const [o, m] of Object.entries(isObj(raw.marks) ? raw.marks : {})) if (known(o) && isObj(m) && num(m.at, 1, now) && siteOf(S, o)) { R.marks.set(o, { ok: !!m.ok, at: m.at, rounds: num(m.rounds, 0, MEND_ROUNDS - 1) ? Math.floor(m.rounds) : 0 }); heart(S, o, m.ok ? 'mended' : 'scarred'); }
+  for (const [o, a] of Object.entries(isObj(raw.after) ? raw.after : {})) {
+    if (!known(o) || !isObj(a) || !num(a.mend, 1, now + 36e5) || !num(a.rest, now, now + 72e5) || !siteOf(S, o)) continue;
+    const shut = !!a.shut && a.mend > now; R.after.set(o, { ok: !!a.ok, mendUntil: simT(a.mend), restUntil: simT(a.rest), route: shut ? siteOf(S, o).route : null });
+    if (shut) closure(S, siteOf(S, o), true);
+  }
+  for (const [key, d] of (Array.isArray(raw.owed) ? raw.owed : []).slice(0, 500)) if (typeof key === 'string' && isObj(d) && known(d.oath) && helperOk(d.h) && isObj(d.mark) && num(d.mark.at, 1, now)) R.owed.set(key, { oath: d.oath, h: { ...d.h }, ok: !!d.ok, mark: { ok: !!d.ok, at: d.mark.at } });
+  for (const a of (Array.isArray(raw.active) ? raw.active : []).slice(0, 2)) {
+    if (!isObj(a) || !known(a.oath) || !siteOf(S, a.oath) || !['forecast', 'ready', 'response'].includes(a.phase) || S.world.active.some((e) => e.region === a.oath)) continue;
+    const def = REGIONAL_BY_OATH[a.oath], jobs = def.goals.reduce((n, g) => n + (g.k === 'judge' ? g.opts.length : g.n), 0), s = siteOf(S, a.oath);
+    const ev = { kind: 'surge', region: a.oath, start: S.t, id: S.nextId('w'), text: CANON_EVENTS[def.n - 1], x: s.x, z: s.z, phase: a.phase, mobs: [], jobs: [], read: [], helpers: new Map(helpersOf(a.helpers)), hands: num(a.hands, 0, 99) ? Math.floor(a.hands) : 0, handAt: 0, helpAt: S.t + REGIONAL.help, waveAt: S.t + 20000, waves: num(a.waves, 0, 999) ? a.waves : 0, tally: [0, 0, 0] };
+    ev.until = S.t + (num(a.left, 0, PHASE_MS[a.phase]) ? a.left : PHASE_MS[a.phase]); heart(S, a.oath, 'failing'); S.world.active.push(ev);
+    if (a.phase === 'forecast') continue;
+    const order = {}; def.goals.forEach((g, i) => { const o = isObj(a.order) ? a.order[i] : null; if (g.k === 'judge' && Array.isArray(o) && o.length === g.opts.length && [...o].sort((x, y) => x - y).every((v, k) => v === k)) order[i] = o; });
+    const sound = spotOk(a.post) && Array.isArray(a.jobs) && a.jobs.length === jobs && a.jobs.every(spotOk) && Array.isArray(a.read) && a.read.length === REGIONAL.posts && a.read.every(spotOk) && def.goals.every((g, i) => g.k !== 'judge' || order[i]);
+    lay(S, ev, sound ? { post: a.post, jobs: a.jobs, read: a.read, order } : null);
+    if (sound) {
+      ev.jobs.forEach((j, i) => { if (a.jobs[i].s === 'done' || a.jobs[i].s === 'shut') { j.state = j.e.pub.stage = a.jobs[i].s; if (a.jobs[i].s === 'done') setDown(S, ev, j); S.republish(j.e); } });
+      ev.read.forEach((r, i) => { if (a.read[i].done === true) { r.done = true; r.e.pub.stage = 'done'; S.republish(r.e); } });
+      ev.tally = done(ev);
+    }
+    // Too long away: the danger is past, and what is left of its mending runs on from when it would have ended.
+    if (now - raw.at > STALE) { S.world.active.splice(S.world.active.indexOf(ev), 1); finishEvent(S, ev, complete(ev)); const f = R.after.get(a.oath); f.mendUntil = Math.min(f.mendUntil, S.t); }
   }
 }
 
@@ -370,7 +443,7 @@ export function join(S, p, saved) {
     if (!(now?.at >= m.at) && !S.world.active.some((x) => x.kind === 'surge' && x.region === e.oath) && siteOf(S, e.oath)) { S.regional.marks.set(e.oath, { ok: !!m.ok, at: m.at, rounds: 0 }); heart(S, e.oath, m.ok ? 'mended' : 'scarred'); }
   }
   const due = S.regional.owed.get(keyOf(p));
-  if (due) { S.regional.owed.delete(keyOf(p)); thank(S, p, due.oath, due.h, due.ok); remember(S, p, due.oath, due.mark); }
+  if (due) { S.regional.owed.delete(keyOf(p)); keep(S); thank(S, p, due.oath, due.h, due.ok); remember(S, p, due.oath, due.mark); }
 }
 export function leave(S, p) { drop(S, p); }
 export const save = (p) => ({ marks: p.regional.marks, helped: p.regional.helped });
