@@ -14,6 +14,7 @@ import { REALM_WORLD } from './realmAir.js';
 import { surfaceUniforms } from './surfaceState.js';
 import { createWaterBody } from './ground/water.js';
 import { patternOf } from './ground/pattern.js';
+import { fieldGlow, growthUniforms } from './ground/shade.js';
 import { groundLayers, GROUND_GLSL, GROUND_COLOUR, REALM_SOIL, SPAN } from './ground/ground-layers.js';
 
 /** Realm biomes in a fixed order: the index is what each terrain vertex carries to pick its world's shader settings. */
@@ -134,7 +135,7 @@ export function realmTerrainMaterial(quality = 'high') {
   material.onBeforeCompile = (shader) => {
     if (low) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '');
     source(shader);
-    Object.assign(shader.uniforms, surfaceUniforms, uniforms);
+    Object.assign(shader.uniforms, surfaceUniforms, growthUniforms, uniforms);
     // Shore effects (wet band, foam, caustics) are written against water at y = 0: the pool's level is taken off inside it.
     shader.vertexShader = 'attribute float turf; varying float vTurf; attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
       + shader.vertexShader.replace('#include <project_vertex>', `vTurf = turf; vGroundMask = terrainMask; vBtRealm = btRealm; vTrueY = vWP.y;
@@ -205,12 +206,13 @@ export function realmTerrainMaterial(quality = 'high') {
         material.specularF90 = mix(material.specularF90, .3, .8);`)
       // The sun in a puddle dazzles, but it stays under what the bloom takes for a lamp.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${fieldGlow('swardFar * .6')}
         reflectedLight.directSpecular /= 1. + max(max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), reflectedLight.directSpecular.b)/1.1;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
         totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v6-${low ? 'low' : quality === 'medium' ? 'medium' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v7-${low ? 'low' : quality === 'medium' ? 'medium' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   // The ground is the lowest layer of all: everything laid on it (architecture/kit.js `plaza`) wins at any distance.
   material.polygonOffset = true; material.polygonOffsetFactor = 1.5; material.polygonOffsetUnits = 12;

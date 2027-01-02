@@ -6,6 +6,7 @@ import { detailSurface } from '../surfaceScans.js';
 import * as THREE from 'three';
 import { PATTERN_GLSL, PATTERN_MAIN, PRINT_MAIN } from './pattern.js';
 import { PRINT_GLSL } from './prints.js';
+import { SHADE_GLSL } from './shade.js';
 import { noise, fbm, cells } from '../flora/bark.js';
 import { leafPath, nrm, rng } from '../flora/leaf-atlas.js';
 
@@ -99,7 +100,7 @@ export const REALM_SOIL = Object.freeze({
 
 export const GROUND_GLSL = /* glsl */`
 uniform highp sampler2DArray uSoilColour, uSoilRelief; uniform vec3 uSoil[SOILS]; uniform float uSoilSpan[6]; varying float vTurf;
-vec3 groundLift = vec3(0.); float soilRough = 1., stillWater = 0.;
+vec3 groundLift = vec3(0.); float soilRough = 1., stillWater = 0., swardFar = 0.;
 // One surface at p metres. Two offset copies trade places along a slow noise, so the repeat never lines up.
 void soil(int layer, vec2 p, out vec4 c, out vec4 r) {
   vec2 uv = p / uSoilSpan[layer], dx = dFdx(uv), dy = dFdy(uv); float l = float(layer);
@@ -114,12 +115,12 @@ void soil(int layer, vec2 p, out vec4 c, out vec4 r) {
     c = mix(c0, c1, f); r = mix(textureGrad(uSoilRelief, vec3(uv + a, l), dx, dy), textureGrad(uSoilRelief, vec3(uv + b, l), dx, dy), f);
   #endif
 }
-${PATTERN_GLSL}${PRINT_GLSL}
+${PATTERN_GLSL}${PRINT_GLSL}${SHADE_GLSL}
 uniform vec3 uSunWorld;`;
 /** Runs once colour is settled: multiplies in the surface under foot and leaves its slope for the normal. */
 export const GROUND_COLOUR = /* glsl */`
 {
-  vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float lawn = smoothstep(.35, .8, vTurf) * (kindOf.y == 1. ? 1. : 0.), far = length(vViewPosition);
+  vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float far = length(vViewPosition);
   float road = clamp(max(trackAt(vWP.xz), vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
   // Ground painted green is turf even where no blade is planted; pebbles in that colour are green cobbles.
   grown = max(grown, smoothstep(.1, .3, (vColor.g - max(vColor.r, vColor.b)) / (vColor.g + .001)) * (1. - road));
@@ -144,8 +145,11 @@ export const GROUND_COLOUR = /* glsl */`
     #endif
     float t = smoothstep(.3, .7, rk + (cr.a - .5) * .3); c = mix(c, cr, t); r = mix(r, rr, t); lift = mix(lift, lr * 1.25, t);
   }
-  // Between standing blades lies thatch in their shade, not a bright carpet of cut ones.
-  c.rgb *= mix(vec3(1.), vec3(.66, .62, .56), grown * lawn * (1. - smoothstep(10., 40., far)));
+  // Between standing blades lies thatch in their shade, not a bright carpet of cut ones. Where the blades thin out it
+  // comes back into the light, and tufts of light and shade drawn on the ground itself carry the field to the horizon.
+  float sward = smoothstep(.15, .7, vTurf) * (1. - road) * (1. - snowy) * (1. - rk); c.rgb *= mix(vec3(1.), mix(ROOT_SHADE, vec3(1.), .3), shadeDepth(vTurf, far) * sward);
+  { float wide_ = max(length(dFdx(vWP.xz)), length(dFdy(vWP.xz))), tufts = (n1 - .5) * (1. - smoothstep(.25, .7, wide_)) + (n2 - .5) * .8 * (1. - smoothstep(.05, .16, wide_));
+    swardFar = sward * smoothstep(uGrassReach.x, uGrassReach.y, far); c.rgb *= mix(vec3(1.), vec3(1.) + tufts * vec3(.95, .8, .55), swardFar); }
   // The same surfaces at boulder scale keep hillsides from going flat once the pebbles have blurred away.
   #ifndef SOIL_PLAIN
   vec4 broad = texture(uSoilColour, vec3(vWP.xz / 31., rk > .5 ? 4. : 2.)); if (bank) broad = mix(broad, texture(uSoilColour, vec3(side / 31., rk > .5 ? 4. : 2.)), lean); float hill = smoothstep(14., 70., far); c.rgb *= mix(1., .55 + broad.g * .9, hill * .55 * (1. - snowy * .7));

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { windAt } from '../../../shared/environment.js';
 import { LEADERS, PLANTS } from './vegetation.generated.js';
+import { BEND_GLSL, PLANT_BEND, bendUniforms } from './ground/bend.js';
+import { STEM_SHADE } from './ground/shade.js';
 
 // Complement the Biome Triad recipes with stands of field crops and wild plants.
 // These species use the same cell culling, instance colour and range fade as grass.
@@ -57,7 +59,6 @@ export function leaderOffset(profile, seconds) {
 
 export function vegetationMotion(wind) {
   const velocity = {};
-  const walker = { value: new THREE.Vector3(1e6, 1e6, 1e6) };
   const profiles = Object.keys(LEADERS);
   const bend = {};
   for (const key of [...profiles, 'grass']) bend[key] = { value: new THREE.Vector2() };
@@ -76,24 +77,21 @@ export function vegetationMotion(wind) {
       bend[key].value.set(velocity.x, velocity.z).multiplyScalar(deflection * gain);
     }
     bend.grass.value.set(velocity.x, velocity.z).multiplyScalar(gain * .13);
-    if (target && !reduced) walker.value.set(target.x, target.y ?? 0, target.z);
-    else walker.value.setScalar(1e6);
   }
 
   function sway(material, key, height, kind) {
     const grass = kind === 'grass';
     const flex = bend[grass ? 'grass' : habit(key)];
-    material.customProgramCacheKey = () => 'vegetation-' + kind;
+    material.customProgramCacheKey = () => 'vegetation-2-' + kind;
     material.onBeforeCompile = shader => {
       shader.uniforms.windTime = wind.time;
       shader.uniforms.plantBend = flex;
       shader.uniforms.inverseHeight = { value: 1 / height };
-      shader.uniforms.walkerPosition = walker;
-      if (grass) shader.uniforms.coverRange = wind.coverRange ?? { value: 1e6 };
+      if (grass) Object.assign(shader.uniforms, bendUniforms, { coverRange: wind.coverRange ?? { value: 1e6 } });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
         uniform float windTime, inverseHeight, coverRange;
         uniform vec2 plantBend;
-        uniform vec3 walkerPosition;`)
+        ${grass ? BEND_GLSL : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         vec2 anchorXZ = instanceMatrix[3].xz;
@@ -102,20 +100,17 @@ export function vegetationMotion(wind) {
         float gain = .9 + .35 * sin(phase);
         ${kind === 'leaf' ? 'gain += .35 * sin(phase * 3. + dot(position, vec3(2., 3., 2.)));' : ''}
         vec2 drift = plantBend * gain * reach;
-        ${grass ? `vec2 away = anchorXZ - walkerPosition.xz;
-        float proximity = 1. - smoothstep(.12, 1.2, length(away));
-        proximity *= 1. - smoothstep(.8, 1.8, abs(walkerPosition.y - instanceMatrix[3].y));
-        drift += away * (2.1 * proximity * reach);
-        transformed.y *= 1. - .47 * proximity * reach;` : ''}
         // Convert world-space sway back to the plant's rotated local frame.
         // XZ scales match, even on the non-uniformly scaled distant cards.
         mat2 axes = mat2(instanceMatrix[0].xz, instanceMatrix[2].xz);
         transformed.xz += (drift * axes) * (instanceMatrix[1].y * max(position.y, 0.) / dot(axes[0], axes[0]));
-        ${grass ? `// Fade individual tufts into the ground before cell eviction.
+        ${grass ? `${PLANT_BEND}
+        // Fade individual tufts into the ground before cell eviction.
         // Zero-area triangles avoid shading discarded fragments.
         float roll = fract(sin(dot(anchorXZ, vec2(12.9898, 78.233))) * 43758.5453);
         float cutoff = coverRange * mix(.75, 1., roll);
-        transformed *= 1. - smoothstep(.82 * cutoff, cutoff, distance(anchorXZ, cameraPosition.xz));` : ''}
+        transformed *= 1. - smoothstep(.82 * cutoff, cutoff, distance(anchorXZ, cameraPosition.xz));
+        ${STEM_SHADE}` : ''}
         #endif`);
       if (grass) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     };
