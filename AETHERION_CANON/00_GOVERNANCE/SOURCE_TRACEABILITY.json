@@ -114,6 +114,26 @@
       "verification_status": "READ_IN_CURRENT_CONVERSATION",
       "canon_status": "LOCKED",
       "scope": "Tarin Esh (character-02-wayfarer) exists in the story as the courier who travels with the player and comments on what they do; does not approve his arc, branch outcomes, relationships, quest, final art or any other character"
+    },
+    {
+      "id": "SRC-TARIN-ESH-FULL-APPROVAL",
+      "title": "Owner approves everything written about Tarin Esh",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "All of character-02-wayfarer's design: arc, outcomes, relationships, service, written look and both of his quests. Design approval only: it does not establish that quests, service or model are built or validated, and does not approve the other characters in his relationships"
+    },
+    {
+      "id": "SRC-TARIN-SHARED-APPROVAL",
+      "title": "Owner approves the shared entries that also name Tarin Esh",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Records role-civilians, role-quest-givers, role-wandering-unbound and region-02, and the three passages on the supporting cast in the world bible and the character arcs. Records that these link to (other characters, places, quests) keep their own status"
     }
   ]
 }

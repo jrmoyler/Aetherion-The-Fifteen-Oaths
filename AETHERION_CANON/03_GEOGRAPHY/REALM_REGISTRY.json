@@ -73,11 +73,12 @@
       "oath_id": "oath-02",
       "faction_id": "faction-02",
       "name": "RIME ARCHIVE major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ],
       "relative_position": "northwestern high headwaters",
       "elevation_band": "highest glacial catchments and sheltered rock-founded valleys",

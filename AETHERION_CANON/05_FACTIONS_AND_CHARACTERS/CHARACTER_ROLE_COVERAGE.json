@@ -81,11 +81,12 @@
       ],
       "authored_scope": "All fifteen civic counterpoints have occupation, visuals, equipment, voice, conflicts and individual outcomes.",
       "production_gap": "Additional neighborhood population and ambient schedules remain unbuilt.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     },
     {
@@ -180,11 +181,12 @@
       ],
       "authored_scope": "Quest registry links initiation, regional, civic-review and side-story objectives to these actual people.",
       "production_gap": "Delivery UI, scene blocking and quest runtime remain proposed.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     },
     {
@@ -235,11 +237,12 @@
       ],
       "authored_scope": "Tarin Esh is a travelling, personally Rime-bound courier-historian whose limited dispatch evidence intersects the Archivist's history. He explicitly is not another true Unbound or successor.",
       "production_gap": "Travel schedule, route scenes, approved individual art and performances remain unbuilt; secret cosmology and the Archivist's motives stay unresolved.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     }
   ]

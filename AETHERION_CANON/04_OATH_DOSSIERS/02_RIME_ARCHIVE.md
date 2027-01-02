@@ -32,9 +32,9 @@ All numbered topics below are PROPOSED unless a sentence explicitly says LOCKED 
 
 [PROPOSED; SRC-WORLD-PROPOSAL] Nemi Or maintains meltwater gauges and wants their parent's cryostasis consent reviewed. Porters, translators and winter gardeners reveal that a frozen library also depends on food, transport and difficult family decisions.
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Tarin Esh (character-02-wayfarer) is a travelling Rime-bound courier-historian whose verified dispatch facts intersect the Archivist's route without granting him secret cosmological knowledge or true-Unbound status.
+[LOCKED; SRC-WORLD-PROPOSAL, SRC-TARIN-ESH-FULL-APPROVAL] Tarin Esh (character-02-wayfarer) is a travelling Rime-bound courier-historian whose verified dispatch facts intersect the Archivist's route without granting him secret cosmological knowledge or true-Unbound status.
 
-[LOCKED; SRC-TARIN-ESH-APPROVAL] Tarin Esh is in the story, and travels with the player as a courier who comments on what they do (LOG-009). His arc and quest stay proposed.
+[LOCKED; SRC-TARIN-ESH-APPROVAL] Tarin Esh is in the story, and travels with the player as a courier who comments on what they do (LOG-009). His arc, relationships, service and both quests are approved too (LOG-010).
 
 ## 06. Settlements
 

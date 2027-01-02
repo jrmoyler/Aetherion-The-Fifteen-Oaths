@@ -28,13 +28,15 @@
 
 ## Auditable role coverage
 
-[PROPOSED; SRC-WORLD-PROPOSAL] CHARACTER_ROLE_COVERAGE.json maps main cast, leaders, civilians, rivals, mentors, antagonists, quest givers, merchants/craftspeople, creature handlers and wandering Unbound-related roles to existing character IDs. It distinguishes authored functions from partial roles and gaps. Dessa Rowan now supplies a concrete creature-handler arc, Oda Kesh a recurring rival arc, and Una Brin a distinct mentor arc. Tarin Esh supplies the wandering Unbound-history role while remaining personally Rime-bound; he is neither another true Unbound nor another successor. Individual art, performances, AI and services remain unbuilt.
+[LOCKED; SRC-WORLD-PROPOSAL, SRC-TARIN-SHARED-APPROVAL] CHARACTER_ROLE_COVERAGE.json maps main cast, leaders, civilians, rivals, mentors, antagonists, quest givers, merchants/craftspeople, creature handlers and wandering Unbound-related roles to existing character IDs. It distinguishes authored functions from partial roles and gaps. Dessa Rowan now supplies a concrete creature-handler arc, Oda Kesh a recurring rival arc, and Una Brin a distinct mentor arc. Tarin Esh supplies the wandering Unbound-history role while remaining personally Rime-bound; he is neither another true Unbound nor another successor. Individual art, performances, AI and services remain unbuilt.
 
 [PROPOSED] The optional Helia Mar sponsorship now supplies a concrete reciprocal promise, warning, branch trigger, custody betrayal, consequences and recovery. Sorin Kes and Rell An have named competing duties in that chain. Their exact quest links and state transitions are recorded in RELATIONSHIP_GRAPH.json and QUEST_REGISTRY.json, rather than inferred from a thematic rivalry label.
 
 ## Small supporting cast completion
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Dessa Rowan's animal-care service confronts a rootpath hart's refusal and a seed-delivery deadline, then chooses a shared care reserve or a smaller independent route. Tarin Esh's dispatch records expose the limits of his own remembered connection to the Archivist; he chooses verified redacted copies or sealed independent custody. Neither person is a generic quest terminal: their income, self-image, obligations and relationships change through explicit choices.
+[LOCKED; SRC-WORLD-PROPOSAL, SRC-TARIN-SHARED-APPROVAL] Dessa Rowan's animal-care service confronts a rootpath hart's refusal and a seed-delivery deadline, then chooses a shared care reserve or a smaller independent route. Tarin Esh's dispatch records expose the limits of his own remembered connection to the Archivist; he chooses verified redacted copies or sealed independent custody. Neither person is a generic quest terminal: their income, self-image, obligations and relationships change through explicit choices.
+
+[LOCKED; SRC-TARIN-ESH-FULL-APPROVAL] Tarin Esh is approved in full (LOG-010), and so are the two passages above that name him (LOG-011). The other characters' own records keep their status.
 
 [PROPOSED] Oda Kesh's three recurring scenes develop a professional rival who challenges exceptional privilege, disagrees about warning under uncertainty and can remain an independent competitor after respecting the player. Una Brin's two mentor scenes teach a method rather than obedience and end by giving the learner responsibility for a defensible choice.
 

@@ -246,7 +246,7 @@ Every card and what it became: `docs/upgrades/JUICE_AND_LIGHT.md`. Worth knowing
 - **Air:** fog colour is patched globally in `aerial.js`, so a new fogged shader needs its uniforms. `ctx.render.air.{motes,cloudSea,giants}` are the stage hooks; call `cloudSea.settle()` for a still.
 - **Bloom** measures luminance: a saturated emitter needs the `heat` path in `postprocessing.js`.
 - **Buttons** get their press from `ui/press.js`; do not write `:active` styles, and mark held ones `data-hold`. `objects.css` uses `#ui#ui` with `:where()`, because window sheets load later.
-- **Sound:** every dip of the music goes through `createDucker` (`audio/adaptive.js`). `ctx.companion.hear(kind)` makes Tarin Esh remark; a new kind needs lines and an `EVENTS` entry. The author approved him as the road companion (LOG-009); his arc and quest are still PROPOSED.
+- **Sound:** every dip of the music goes through `createDucker` (`audio/adaptive.js`). `ctx.companion.hear(kind)` makes Tarin Esh remark; a new kind needs lines and an `EVENTS` entry. The author approved him and all that is written about him (LOG-009, LOG-010); his two quests are not built yet.
 - **No `<svg>` in the page** (`three-gameplay.browser.mjs` counts them). A picture in css is fine.
 - **Browser runs here** need `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium` (`CHROMIUM=` for `cast-sheet.mjs`).
 

@@ -621,9 +621,10 @@
       "from_id": "character-02-wayfarer",
       "to_id": "character-02-civilian",
       "kind": "history and provenance",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "basis": "A genuine dispatch record cannot certify every remembered claim or turn an ordinary courier into another true Unbound.",
       "change_trigger": "Actual optional quest choices and their recorded consequences.",
@@ -637,9 +638,10 @@
       "from_id": "character-02-wayfarer",
       "to_id": "character-11-civilian",
       "kind": "history and protected routes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "basis": "Preserving a route record and protecting living hosts require purpose-limited disclosure.",
       "change_trigger": "Actual optional quest choices and their recorded consequences.",

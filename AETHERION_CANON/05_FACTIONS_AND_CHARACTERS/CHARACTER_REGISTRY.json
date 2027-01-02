@@ -2495,7 +2495,8 @@
       "canon_status": "LOCKED",
       "source_ids": [
         "SRC-WORLD-PROPOSAL",
-        "SRC-TARIN-ESH-APPROVAL"
+        "SRC-TARIN-ESH-APPROVAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "motivation": "Preserve the ordinary work and uncertain evidence behind the Archivist's travels without exploiting the new Unbound legend.",
       "contradiction": "Tarin resents exaggerated stories but has accepted speaking fees from audiences who mistake an ordinary dispatch connection for privileged knowledge.",
@@ -2532,27 +2533,30 @@
           "settlement_choice_id": "settlement-02-controlled_release",
           "personal_outcome": "Tarin helps move consented records but refuses to treat a released document as permission to identify every living host.",
           "unresolved_cost": "The chosen arrangement still needs funded care, trustworthy review and consented access; the character does not claim the regional choice solves every local problem.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
           "settlement_choice_id": "settlement-02-audited_seal",
           "personal_outcome": "Tarin deposits originals under independent custody while continuing to carry public summaries and appeal instructions.",
           "unresolved_cost": "The chosen arrangement still needs funded care, trustworthy review and consented access; the character does not claim the regional choice solves every local problem.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
           "settlement_choice_id": "settlement-02-distributed_copies",
           "personal_outcome": "Tarin distributes verified copies with visible uncertainty labels and separate redaction review.",
           "unresolved_cost": "The chosen arrangement still needs funded care, trustworthy review and consented access; the character does not claim the regional choice solves every local problem.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         }
       ],
@@ -2569,10 +2573,11 @@
           "source_kind": "ability",
           "source_cast_shape": "line",
           "assignment_status": "PROPOSED",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-ABILITY-MATRIX-4c4a1eb",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ],
           "intended_character_use": "Proposed optional field-training reference for recognizing a Frost line telegraph; not a new document-preservation mechanic.",
           "behavior_boundary": "Exact source identity is recovered. Character assignment, AI use and training presentation are proposals; do not alter source damage, range, duration, targeting or other behavior to fit this story. No gameplay or GPU validation is implied."
@@ -2584,10 +2589,11 @@
           "source_kind": "ability",
           "source_cast_shape": "zone",
           "assignment_status": "PROPOSED",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-ABILITY-MATRIX-4c4a1eb",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ],
           "intended_character_use": "Proposed containment-warning demonstration at a controlled station; no claim of global memory arrest or Time-Oath powers.",
           "behavior_boundary": "Exact source identity is recovered. Character assignment, AI use and training presentation are proposals; do not alter source damage, range, duration, targeting or other behavior to fit this story. No gameplay or GPU validation is implied."
@@ -2618,9 +2624,10 @@
           "produced_flags": [
             "wayfarer-public-correction"
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
@@ -2632,9 +2639,10 @@
           "produced_flags": [
             "wayfarer-audited-account"
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
@@ -2646,9 +2654,10 @@
           "produced_flags": [
             "wayfarer-distributed-history"
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
@@ -2660,9 +2669,10 @@
           "produced_flags": [
             "wayfarer-sealed-history"
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         }
       ]

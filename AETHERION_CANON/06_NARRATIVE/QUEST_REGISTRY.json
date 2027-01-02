@@ -4292,9 +4292,10 @@
       "id": "quest-wayfarer-tarin-dispatch",
       "title": "A courier, not a prophet",
       "kind": "supporting_wayfarer",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-03"
@@ -4342,9 +4343,10 @@
           "actor_actions": [
             "Tarin states that he is Rime-bound and was an ordinary courier, not another true Unbound or a second chosen successor."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
@@ -4360,9 +4362,10 @@
           "actor_actions": [
             "Nemi checks the dispatch provenance while Tarin records which memories remain uncertain."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         }
       ]
@@ -4371,9 +4374,10 @@
       "id": "quest-wayfarer-tarin-road",
       "title": "The road that remains",
       "kind": "supporting_wayfarer",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-wayfarer-tarin-dispatch",
@@ -4425,9 +4429,10 @@
           "actor_actions": [
             "Tarin carries copies that omit nonconsenting hosts and separates documents from later interpretation."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         },
         {
@@ -4443,9 +4448,10 @@
           "actor_actions": [
             "Tarin and Rell select independent custodians; neither can erase the route record alone."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-TARIN-ESH-FULL-APPROVAL"
           ]
         }
       ]

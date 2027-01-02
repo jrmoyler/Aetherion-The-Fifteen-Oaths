@@ -56,7 +56,9 @@ Status: mixed authority, explicitly labeled below. Source IDs: SRC-USER-DIRECTIV
 
 ## People, belonging and power
 
-[PROPOSED; SRC-WORLD-PROPOSAL] The proposed core cast includes one institutional leader and one civic counterpoint for every realm, plus the player and Archivist. A small supporting cast adds Dessa Rowan, a Graft creature handler, and Tarin Esh, a Rime-bound travelling courier-historian. Existing civic characters Oda Kesh and Una Brin carry distinct recurring-rival and mentor arcs. These are functional narrative roles, not a claim that only these people matter. Leaders have defensible aims and consequential contradictions. Civic characters can disagree with reform, defend tradition or make mistakes; they are not uniform mouthpieces for the author's preferred politics.
+[LOCKED; SRC-WORLD-PROPOSAL, SRC-TARIN-SHARED-APPROVAL] The proposed core cast includes one institutional leader and one civic counterpoint for every realm, plus the player and Archivist. A small supporting cast adds Dessa Rowan, a Graft creature handler, and Tarin Esh, a Rime-bound travelling courier-historian. Existing civic characters Oda Kesh and Una Brin carry distinct recurring-rival and mentor arcs. These are functional narrative roles, not a claim that only these people matter. Leaders have defensible aims and consequential contradictions. Civic characters can disagree with reform, defend tradition or make mistakes; they are not uniform mouthpieces for the author's preferred politics.
+
+[LOCKED; SRC-TARIN-ESH-FULL-APPROVAL] Tarin Esh is approved in full (LOG-010), and so is the passage above (LOG-011). The other characters' own records keep their status.
 
 [PROPOSED; SRC-WORLD-PROPOSAL] Realm affiliation is not ancestry, biological destiny, species or moral alignment. Mixed clothing, travel tools, intermarriage, adoption, migration and professional exchange appear in civilian scenes. No elemental culture receives a monopoly on intelligence, kindness, cruelty, courage or technological sophistication.
 
