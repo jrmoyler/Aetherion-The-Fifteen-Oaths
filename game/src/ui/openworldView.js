@@ -306,6 +306,19 @@ export function covenantNotices(prev, next, own) {
 }
 
 // ---------------------------------------------------------------------------------------------- the prompt in the world
+/** The yard of a regional event (shared/sim/regional.js): the heart, the post, the posts out in the country and the jobs. */
+function workAction(e, you) {
+  const r = you?.regional, send = { t: 'interact', id: e.id }, say = (label) => ({ label, send }), load = num(r?.load?.length);
+  if (r?.work) return { label: r.work.id === e.id ? 'Working. Stay close.' : 'You are busy with something', idle: true };
+  if (e.sub.startsWith('heart')) return e.stage === 'scarred' ? say(`Help rebuild the ${e.name} (3 timber, 3 stone, or 25 coins)`) : null;
+  if (e.sub === 'post') return say(load ? 'Set down what you brought' : 'Ask what is needed');
+  if (e.sub === 'detour') return say('Read the way round');
+  if (e.stage !== 'open' || e.sub === 'trestle') return null;
+  if (e.sub === 'survey') return say(`Read ${e.name}`);
+  if (e.act === 'carry') return load >= 2 ? { label: 'Your hands are full', idle: true } : say(`${e.verb} the ${e.noun}`);
+  if (e.act === 'judge') return say(r?.read?.includes(e.id) ? `${e.verb}: ${e.name}` : `Look at ${e.name.replace(/^The /, 'the ')}`);
+  return say(`${e.verb} the ${e.noun}`);
+}
 const NODE_VERB = { timber: 'Cut', fibre: 'Cut', herb: 'Pick', stone: 'Break', ore: 'Mine', vein: 'Gather' };
 /** What the interact key would do with a world object: {label, op} or null when nothing useful. e is an entity with k 'o'. */
 export function objectAction(e, you, now = 0) {
@@ -319,6 +332,7 @@ export function objectAction(e, you, now = 0) {
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
   }
+  if (e.obj === 'work') return workAction(e, you);
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'home') return { label: Object.values(you?.home?.homes ?? {}).some((h) => h.id === e.id) ? 'Your home' : e.name, open: 'home' };

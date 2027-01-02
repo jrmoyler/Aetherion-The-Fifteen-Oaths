@@ -281,6 +281,7 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  import('./three/caravans.js').then((m) => { if (!stopped) ctx.caravans = m.initCaravans(ctx); }).catch((error) => console.warn('[caravans] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
@@ -324,6 +325,7 @@ async function startClient() {
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
     ctx.wildlife?.dispose(); // wildlife
+    ctx.caravans?.dispose();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();

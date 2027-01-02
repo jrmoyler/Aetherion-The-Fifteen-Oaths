@@ -159,10 +159,26 @@ export function createRoads(ui) {
     return card;
   }
 
+  /** Goods on the covenant roads: what they cost where you stand, what is coming, and which road is broken. */
+  function market() {
+    const roads = ctx.caravans, goods = gs.you.goods, mins = ms => Math.max(1, Math.round(ms / 60000)) + ' min';
+    if (!roads || !goods) return [note('The road book is still being written up.')];
+    const fact = (name, small, right, under) => h('div', { class: 'ae-roads__row ae-roads__fact' }, h('span', null, h('strong', null, name), h('small', null, small)), h('span', null, right, h('small', null, under)));
+    return [
+      note(roads.sky()),
+      ...roads.breaks().map(r => fact(r.name, 'Broken. Carts go round by ' + r.round, mins(r.left), 'to mend')),
+      h('h4', null, 'Prices here'),
+      ...roads.rows(goods).map(r => fact(r.name, r.from ? 'From ' + r.from : 'Made here', r.buy + 'g', r.from ? r.state + ' · sells for ' + r.sell + 'g' : r.state)),
+      note('Any quartermaster deals in these. You may still buy ' + goods.left[0] + ' and sell ' + goods.left[1] + ' this watch. You have ' + (gs.you.gold ?? 0) + 'g.'),
+      h('h4', null, 'On the road to you'),
+      ...roads.due(goods.at).map(c => fact(c.good, 'From ' + c.from + (c.round ? ', round by ' + c.round + ' with half a load' : ''), mins(c.left), 'away')),
+    ];
+  }
+
   function index() {
     const book = gs.you.districts;
     const visited = DISTRICTS.filter(d => status(d.n).seen);
-    const tabs = line(...['Nearby', 'By number', 'Trails', 'Trials'].map(name => {
+    const tabs = line(...['Nearby', 'By number', 'Trails', 'Trials', 'Trade'].map(name => {
       const b = button(name, () => { tab = name; refresh(true); body.scrollTop = 0; }, name, 'ae-roads-link');
       b.setAttribute('aria-pressed', String(tab === name));
       return b;
@@ -195,6 +211,7 @@ export function createRoads(ui) {
         page.append(entry);
       }
     }
+    else if (tab === 'Trade') page.append(...market());
     else if (tab === 'Trails') page.append(...trails(book).map(trailCard));
     else {
       const p = gs.pos();
@@ -289,7 +306,7 @@ export function createRoads(ui) {
 
   function refresh(force = false) {
     if (win.hidden) return;
-    const key = JSON.stringify([gs.you.districts, gs.you.gold, gs.alive, site && local(site),site && atClue(gs.pos(),site.n),site && atHall(gs.pos(),site.n)]);
+    const key = JSON.stringify([tab === 'Trade' && [gs.you.goods, Math.floor(Date.now() / 20000)], gs.you.districts, gs.you.gold, gs.alive, site && local(site),site && atClue(gs.pos(),site.n),site && atHall(gs.pos(),site.n)]);
     if (!force && signature === key) return;
     signature = key;
     const focus = body.contains(document.activeElement) && document.activeElement.dataset.road;

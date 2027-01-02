@@ -13,3 +13,9 @@ export function realmWeather(biome, hour) {
   if (strength < .04) return ['clear', 0];
   return [strength > .83 ? 'storm' : 'rain', strength];
 }
+/** What this realm's sky does next: {now, next, hours}, looking up to a day ahead. hours is null when it stays as it is. */
+export function skyAhead(biome, hour) {
+  const now = realmWeather(biome, hour)[0];
+  for (let h = .05; h < 24; h += .05) { const next = realmWeather(biome, hour + h)[0]; if (next !== now) return {now, next, hours: h}; }
+  return {now, next: now, hours: null};
+}
