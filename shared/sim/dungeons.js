@@ -22,8 +22,9 @@ export const DUNGEON = Object.freeze({
   door: 7, reach: 4.6,            // metres from which a door is entered, and a thing in a hall used
   waves: 2, emptyMs: 6000,        // a room nobody living stands in goes quiet after this
   yieldAt: 0.05,                  // share of health at which a guardian yields
-  bossHp: 0.62, mobHp: 0.62,      // against the same creature met outside: a hall is fought many minutes on end
-  hurt: { fight: 0.07, boss: 0.1 }, // share of a hero's health one blow of the hall's own rule takes
+  bossHp: 0.44, mobHp: 0.55,      // against the same creature met outside: a hall is fought many minutes on end
+  bossBlow: 0.6, mobBlow: 0.4,   // and how hard it hits: the hall's own rule is fought at the same time
+  hurt: { fight: 0.06, boss: 0.05 }, // share of a hero's health one blow of the hall's own rule takes
   first: { xp: 0.5, shards: 12 }, again: { xp: 0.22, shards: 6 }, secret: { shards: 4, gold: 30 },
 });
 export { tasksOf, openRoom };
@@ -200,7 +201,7 @@ function finish(S, h, p, [key, , standing]) {
 const pick = (oath, role) => { const all = CREATURES.filter((c) => c.oath === oath && c.role === role); return all.find((c) => !FIGHT[c.archetype].fly && !(FIGHT[c.archetype].hover > 0)) ?? all[0]; };
 function spawn(S, h, def, room, f, s, extra) {
   const a = spot(h.n, room, f, s, 3), x = h.o.x + a.x, z = h.o.z + a.z, lvl = h.lvl;
-  const m = createMob(S, def.id, x, z, extra.lvl ?? lvl, { ...extra, fields: { temp: true, respawnMs: 0, leash: 60, hall: h.n, hallRoom: room, noFly: true, ...extra.fields } });
+  const m = createMob(S, def.id, x, z, extra.lvl ?? lvl, { ...extra, fields: { temp: true, respawnMs: 0, leash: 60, hall: h.n, hallRoom: room, noFly: true, soft: extra.role === 'boss' ? DUNGEON.bossBlow : DUNGEON.mobBlow, ...extra.fields } });
   h.mobs.push(m); return m;
 }
 function wave(S, h, room, ps) {
