@@ -93,6 +93,8 @@ function createActors(ctx) {
     pick, nearestHostile,
     spawnLocal: (st) => spawn({ ...st, k: st.k ?? 'n' }, true),
     despawnLocal: (id) => despawn(id, true),
+    /** The hero's mount and wing, built before they are first called for (first-use.js). */
+    prepareTravel(mt) { if (player?.body) travel.ready(player, mt); },
     populateNpcSpots,
     setFrozen(b) { if (controller) controller.frozen = !!b; },
     tuning: TUNING,
