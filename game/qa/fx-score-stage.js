@@ -86,7 +86,7 @@ async function play(job) {
       react: [() => { bus.emit('net:ev', { e: { type: 'hit', src: 'c1', dst: 'm1', element: job.el, rx: 'x', amount: 50 } }); return vfx.impact(job.el, at(foe), 1.15); }, .03, [4]],
       erupt: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 4, area: true, reach: 4, heading: 0 }), .05, [5]], lane: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 9, line: true, reach: 10, width: 2, heading: Math.PI }), .05, [9]], cone: [() => vfx.erupt(job.el, { x: 0, y: 0, z: 6, reach: 5, halfAngle: .7, heading: Math.PI }), .05, [6]],
       spit: [() => { foe.element = job.el; return vfx.play(`basic:sorcerer:${job.el}`, { caster: foe, target: at(me), targetActor: me, dir: { x: 0, z: -1 } }); }, .4, [10]], claw: [() => { foe.element = job.el; foe.facing = Math.PI; return vfx.play(`basic:ninja:${job.el}`, { caster: foe, target: at(me), targetActor: me, castTime: .5, strike: { reach: 2.7, halfAngle: .7 }, dir: { x: 0, z: -1 } }); }, .5, [2.4]],
-      brew: [() => vfx.brew(job.el, foe, 1.1, true), 1.05, [6]], }[job.kind];
+      brew: [() => vfx.brew(job.el, foe, 1.6, true), .45, [6]], }[job.kind];
     stand({ foes: A[2] }); [go, strike] = A; tail = .9;
   }
   times ??= [cast ? cast * .7 : null, strike - .08, strike, strike + .08, strike + .17, strike + .3, strike + .5, strike + .8, strike + 1.3, strike + tail].filter((t) => t != null && t > .03 && t <= strike + tail + 1e-6).sort((a, b) => a - b);

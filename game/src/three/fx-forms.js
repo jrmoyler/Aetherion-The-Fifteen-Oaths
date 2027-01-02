@@ -11,6 +11,8 @@ import {
 
 export const FORM = Object.freeze({ flame: 0, crystal: 1, bolt: 2, splash: 3, rock: 4, gust: 5, sprout: 6, bubble: 7, ray: 8, lens: 9, ink: 10, thread: 11, card: 12, dial: 13, hex: 14, star: 15, plus: 16, ghost: 17 });
 /** How a form faces: turned to the camera, standing along its axis from its base, or flat on the ground. */
+/** 1 over snow or dry sand by day, 0 elsewhere; shared by everything that turns deep in colour there. fx-layer.js sets it. */
+export const PALE = { value: 0 };
 /** Added to a form's kind: a body wears it, so the fight's rule does not clear it off that body. */
 export const WORN = 100;
 export const FACE = Object.freeze({ camera: 0, axis: 1, ground: 2 });
@@ -65,7 +67,7 @@ const FRAGMENT = /* glsl */`
     return mix(start, endWidth, u) - length(p - from - d * u);
   }
   void main() {
-    fightKeep = step(99.5, vS.x) * mix(.6, .9, uPale); int k = int(mod(vS.x + .5, 100.)); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
+    fightKeep = vS.x > 99.5 ? mix(.6, .95, uPale) : .35 * uPale; int k = int(mod(vS.x + .5, 100.)); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
     float y = p.y * 0.5 + 0.5, r = length(p), out_ = 1.0 - smoothstep(0.62, 1.0, t);
     vec3 c = vMid, ink = vMid * 0.16; float a = 0.0, e = 0.0; // colour, cover, added light
     if (k == 0) {            // fire: gusts climb the tongue, bend it and tear scraps from its tip; no edge is ever drawn
@@ -173,7 +175,7 @@ const FRAGMENT = /* glsl */`
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;
     // On snow or sand at noon a light shape has nothing to stand against: there its colour goes deep, white cores included.
-    c = mix(c, c * c * c * .13 * vMid / max(.01, max(vMid.r, max(vMid.g, vMid.b))), uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, 2.6), uPale);
+    c = mix(c, c * c * c * .13 * vMid / max(.01, max(vMid.r, max(vMid.g, vMid.b))), uPale); e *= 1. - .9 * uPale; a = mix(a, 1. - pow(1. - a, fightKeep > .5 ? 6. : 3.2), uPale);
     gl_FragColor = vec4(min(c * a + vMid * e, vec3(2.0)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -186,7 +188,7 @@ export function createFormField(root, tierName = 'high') {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]);
   ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((name, i) => geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = 0;
-  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 }, uPale: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 }, uPale: PALE }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     transparent: true, premultipliedAlpha: true, blending: NormalBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true });
   material.userData.fightWorn = true;
   const mesh = new Mesh(geometry, material); mesh.name = 'FxForms'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 6; root.add(mesh);

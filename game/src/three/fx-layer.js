@@ -22,7 +22,7 @@ import { createFxSystems } from './fx-systems.js';
 import { createStatusMark } from './fx-status.js';
 import { createVolumes } from './fx-volume.js';
 import { moveFacts } from './fx-facts.js';
-import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
+import { FACE, FORM, PALE, formRecipe, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
 import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
@@ -82,7 +82,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const calm = () => !!ctx.actors?.orbit?.reducedMotion, flashOf = () => ctx.flashScale ?? 1;
   /** Throw this element's shapes, scaled to the tier. Reduced motion keeps the shapes and thins the count. */
   const shapes = (c, at, o = {}) => throwForms(sys.forms, c.key, c.form, at, { ...o, amount: (o.amount ?? 1) * (.45 + .55 * tier.particles) * (calm() ? .7 : 1) });
-  const _eye = new Vector3();
+  const _eye = new Vector3(), _lamp = new Vector3();
   /** Where a blow on a body shows: on the side of it that faces the player. */
   function skin(x, y, z, r, to) { const cam = camera(); to.set(x, y, z); if (cam) { _eye.copy(cam.position).sub(to); const l = _eye.length(); if (l > .1) to.addScaledVector(_eye, Math.min(r, l * .4) / l); } return to; }
   const near = (p, d = 80) => { const c = camera(); return !c || c.position.distanceTo(p) < d; };
@@ -281,7 +281,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (lv.debris && kind !== 'droplet') debris(c, kind, at.x, lv.level === 'tick' ? hy : gy + 0.25 + (hy - gy) * 0.4, at.z, tierCount(lv.debris * (lead ? .7 : .3), tier), S * (lv.level === 'tick' ? 0.6 : 1), dir);
     if (lead && lv.level !== 'tick' && lv.level !== 'light') smoke(c, gx, gy + .05, gz, 3 * S, .8 * S, { dir, alpha: .8 });
     if (lv.decal && lead) decal(c, gx, gy, gz, (lv.level === 'heavy' ? 1.0 : 0.72) * S, lv.level === 'heavy' ? 9 : 6, n);
-    if (lv.light && lead) sys.light(c.light, at.x, hy + 0.4, at.z, 5 * S * (.5 + .5 * flashOf()), 4.5 * S, 0.13 + 0.05 * S);
+    // A lamp inside a body burns one white spot on it: it stands a stride off, on the player's side.
+    if (lv.light && lead) { skin(at.x, hy + .5, at.z, .7, _lamp); sys.light(c.light, _lamp.x, _lamp.y, _lamp.z, 6.5 * S * (.5 + .5 * flashOf()), 4.5 * S + .6, 0.13 + 0.05 * S); }
     if (lv.distort && lead && tier.distortion) distortion(at.x, hy, at.z, c.pal.haze ? 2.2 * S : 2.6 * S, c.pal.haze ? 0.6 : 0.26, c.pal.haze ? 1 : 0, c.pal.haze ? 0.4 : 0.42);
     if (hit) lastBlow = { dst: hit.dst, key: c.key, at: clock };
     return { level: lv.level, key: c.key, get done() { return true; }, stop() {} };
@@ -404,13 +405,18 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   /** A creature drawing its element in before a heavy blow: matter runs to it from the ground, faster and faster, until it falls. */
   function brew(key, a, wind, boss) {
     if (!a?.position) return null;
-    const c = colors(key), kind = c.pal.debris, take = new Emission(), tall = heightOf(a), R = Math.min(6, 1.4 + tall * .9); let age = 0, alive = true, beat = 0;
+    const c = colors(key), kind = c.pal.debris, take = new Emission(), drawn = new Emission(), form = formRecipe(c.key)[0], tall = heightOf(a), R = Math.min(6, 1.4 + tall * .9); let age = 0, alive = true, beat = 0;
     return add({
       update(dt) {
         age += dt; if (!alive || age >= wind || a.alive === false || a.disposed) { alive = false; return false; }
         const p = a.position, k = age / wind, n = take.take((boss ? 90 : 34) * tier.particles * (.35 + k), dt);
         for (let i = 0; i < n; i++) { const w = Math.random() * 6.283, r = R * rand(.55, 1.05), life = rand(.32, .5) * (1.2 - .5 * k), x = Math.sin(w) * r, z = Math.cos(w) * r, y0 = rand(.05, .5), to = tall * rand(.4, .75);
           sys.glow.store.spawn(p.x + x, p.y + y0, p.z + z, -x / life * .9, (to - y0) / life, -z / life * .9, { color: i % 3 ? c.glow : c.hot, life, size: rand(.06, .13) * (boss ? 1.5 : 1), sizeEnd: .03, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: 0, drag: 0 }); }
+        // The element's own shapes run in with the motes: from across a field, and on snow, they are what is seen.
+        for (let i = drawn.take((boss ? 20 : 11) * (.4 + .6 * tier.particles) * (calm() ? .5 : 1) * (.5 + k), dt); i-- > 0;) {
+          const w = Math.random() * 6.283, sx = Math.sin(w), sz = Math.cos(w), life = rand(.34, .46), to = tall * rand(.35, .7), s = (boss ? 1.5 : 1) * rand(.8, 1.2), axis = form.face === FACE.axis, up = (to - .2) / life;
+          sys.forms.spawn(form.kind, form.face, p.x + sx * R, p.y + .2, p.z + sz * R, -sx * R / life * .85, up, -sz * R / life * .85, axis ? -sx * R : rand(0, 6.28), axis ? to : 0, axis ? -sz * R : 0, Math.min(.5, form.w * 1.5) * s, Math.min(.8, form.h) * s, life, 0, form.tint === 'stone' ? c.form.stone : c.form.mid, c.form.core, 0, 0, form.spin, -.3, .08, 0, Math.random());
+        }
         if (boss && k > beat / 3 && beat < 3) { beat++; ring(c, p.x, p.y + .08, p.z, R * (.6 + beat * .2), .3, .05, groundNormal(ctx.world, p), 0); sys.light(c.light, p.x, p.y + tall * .6, p.z, 4 + beat * 2.5, 6 + tall, .3); }
         return true;
       },
@@ -568,7 +574,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     let left = dist + (lock ? mob ? 4 : 6 : 0);
     const owner = {}, ribbon = sys.projRibbons.claim(owner), paint = sig ? signs.paintOf(sig.element) : null;
     // An Oath's trail is in its own deep colours: the common ones go white over snow.
-    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else if (PALE.value > .5) ribbon.setColors(c.mid, c.rim, c.smoke, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
     const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), shed = new Emission(), ribbonLife = (opts.local ? .25 : .16) + (sig ? .06 : 0);
@@ -974,7 +980,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   function update(dt) {
     clock += dt; bodies.update(clock); traces.update(dt); signs.update(dt, camera());
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
-    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf()); sys.forms.material.uniforms.uPale.value = paleness();
+    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf()); PALE.value = paleness();
     volumes.update(dt, camera(), volumes.alive ? breathe() : undefined);
   }
   function stopAll() { traces.clear(); signs.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); volumes.clear(); others = 0; pending = lastBlow = null; packAt = popAt = -1; }

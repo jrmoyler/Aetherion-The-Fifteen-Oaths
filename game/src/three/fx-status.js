@@ -17,15 +17,15 @@ const LOOK = {
   chilled: { every: .2, do: (d, i, h, r) => { const t = i * 2.4; d(FORM.crystal, FACE.axis, Math.cos(t) * r * 1.35, 0, Math.sin(t) * r * 1.5, .28, .55, { ax: Math.cos(t) * .35, az: Math.sin(t) * .35, life: 1.1 }); } },
   frozen: { every: .13, do: (d, i, h, r) => { const t = i * 2.4; d(FORM.crystal, FACE.axis, Math.cos(t) * r * 1.1, 0, Math.sin(t) * r * 1.1, .28, h * rand(.55, .95), { ax: Math.cos(t) * .2, az: Math.sin(t) * .2, life: 1.2 }); } },
   rooted: { every: .2, do: (d, i, h, r) => { const t = i * 2.4; d(FORM.sprout, FACE.axis, Math.cos(t) * r * 1.5, 0, Math.sin(t) * r * 1.6, .5, .8, { ax: -Math.cos(t) * .5, az: -Math.sin(t) * .5, life: 1.3 }); } },
-  gravity: { every: .3, do: (d, i, h, r) => { if (i % 2) d(FORM.lens, FACE.ground, 0, .07, 0, r * 2.4, r * 2.4, { life: .6, grow: -.7 }); else { const t = i * 2.4; d(FORM.thread, FACE.axis, Math.cos(t) * r * 1.5, h * .8, Math.sin(t) * r * 1.7, .18, .9, { vy: -2.2, life: .45 }); } } },
+  gravity: { every: .3, do: (d, i, h, r) => { if (i % 2) d(FORM.lens, FACE.ground, 0, .07, 0, r * 2.4, r * 2.4, { life: .6, grow: -.7 }); else { const t = i * 2.4; d(FORM.thread, FACE.axis, Math.cos(t) * r * 1.5, h * .8, Math.sin(t) * r * 1.7, .34, 1.1, { vy: -2.2, life: .45 }); } } },
   haste: { every: .26, do: (d, i, h, r) => d(FORM.gust, FACE.ground, 0, .07, 0, r * 2.6, r * 2.6, { ax: i * 2.1, life: .45, spin: -6, grow: .35 }) },
   // jumps over it
-  shocked: { every: .12, do: (d, i, h, r) => { const t = rand(0, TAU); d(FORM.bolt, FACE.axis, Math.cos(t) * r * 1.3, h * rand(.05, .4), Math.sin(t) * r * 1.3, .5, h * .75, { ax: Math.cos(t) * .5, az: Math.sin(t) * .5, life: .2 }); } },
+  shocked: { every: .12, do: (d, i, h, r) => { const t = rand(0, TAU); d(FORM.bolt, FACE.axis, Math.cos(t) * r * 1.3, h * rand(.05, .4), Math.sin(t) * r * 1.3, .7, h * .85, { ax: Math.cos(t) * .5, az: Math.sin(t) * .5, life: .2 }); } },
   // hangs over its head, or goes round it
   hexed: { every: .5, do: (d, i, h) => d(FORM.hex, FACE.camera, 0, h + .5, 0, .46, .46, { ax: i * .35, life: .58, spin: .7 }) },
   slowed: { every: .5, do: (d, i, h) => d(FORM.dial, FACE.camera, 0, h + .5, 0, .48, .48, { life: .58 }) },
   blessed: { every: .25, do: (d, i, h, r) => { const t = i * 2.4; d(FORM.ray, FACE.axis, Math.cos(t) * r * 1.2, 0, Math.sin(t) * r * 1.5, .22, h * 1.15, { life: .8 }); } },
-  empowered: { every: .2, do: (d, i, h, r) => { const t = i * .9; d(FORM.star, FACE.camera, Math.cos(t) * r * 1.5, h * (.25 + .12 * (i % 5)), Math.sin(t) * r * 1.7, .3, .3, { vx: -Math.sin(t) * 1.1, vy: .5, vz: Math.cos(t) * 1.1, life: .6, spin: 2 }); } },
+  empowered: { every: .2, do: (d, i, h, r) => { const t = i * .9; d(FORM.star, FACE.camera, Math.cos(t) * r * 1.5, h * (.25 + .12 * (i % 5)), Math.sin(t) * r * 1.7, .44, .44, { vx: -Math.sin(t) * 1.1, vy: .5, vz: Math.cos(t) * 1.1, life: .6, spin: 2 }); } },
   shielded: { every: .24, do: (d, i, h, r) => { const t = i * 1.257; d(FORM.card, FACE.axis, Math.cos(t) * r * 1.9, h * .25, Math.sin(t) * r * 1.9, .42, h * .5, { life: .95, vx: -Math.sin(t) * .5, vz: Math.cos(t) * .5 }); } },
 };
 export const STATUS_LOOKS = Object.freeze(Object.keys(LOOK));
