@@ -19,6 +19,7 @@ import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
+import { hallsOf } from './household.js';
 import { barred, held as waveHeld, warLedger, warTag } from './wars.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
@@ -1317,6 +1318,7 @@ export function createSim(opts = {}) {
     startEvent: (kind, region) => startEvent(S, kind, region),
     bonds: () => partyBonds(S),
     wars: () => warLedger(S),
+    halls: () => hallsOf(S),
     timeOfDay: () => S.timeOfDay(),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging

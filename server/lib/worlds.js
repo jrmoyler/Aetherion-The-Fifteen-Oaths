@@ -72,14 +72,14 @@ export function createWorlds(cfg, log) {
     w.store ??= storeOf(w);
     const hour = Number(w.meta.hour);
     w.sim = createSim({
-      seed: cfg.seed, bots: cfg.bots, campaign: 'shared', bonds: w.meta.parties ?? [], wars: w.meta.wars ?? null, onWars: () => saveMeta(w), clock: () => Date.now(),
+      seed: cfg.seed, bots: cfg.bots, campaign: 'shared', bonds: w.meta.parties ?? [], wars: w.meta.wars ?? null, onWars: () => saveMeta(w), halls: w.meta.halls ?? null, onHalls: () => saveMeta(w), clock: () => Date.now(),
       ...(hour >= 0 && hour < 24 && { startHour: hour }),
       persistence: w.store, log, ...cfg.simOpts,
     });
     return w;
   }
   function saveMeta(w) {
-    if (w.sim) Object.assign(w.meta, { hour: w.sim.timeOfDay(), parties: w.sim.bonds(), wars: w.sim.wars() });
+    if (w.sim) Object.assign(w.meta, { hour: w.sim.timeOfDay(), parties: w.sim.bonds(), wars: w.sim.wars(), halls: w.sim.halls() });
     w.meta.lastUsed = Date.now();
     return disk.save(w.meta);
   }
