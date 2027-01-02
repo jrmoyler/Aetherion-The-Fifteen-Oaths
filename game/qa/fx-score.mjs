@@ -3,7 +3,7 @@
 // pale and busy green ground and measures what it changes in the picture: lit share of the view (area, %), strength of its
 // clearest quarter in OKLab (con), share blown to white, how long it stays visible (flight included), and how much of the foe
 // it hides: he is repainted, and what no longer changes on the screen is hidden. What only stands behind him does not count.
-// SETS=tech,strike,closer,shot,hit,crit,react,erupt,lane,cone,spit,claw,brew,status,finale,ult  ONLY=ids  Q=tier  W=240  CALM=1  FLASH=0..1  OTHER=1 (a teammate's)
+// SETS=tech,strike,closer,shot,hit,crit,react,erupt,lane,cone,spit,claw,brew,status,finale,ult,meet  ONLY=ids  Q=tier  W=240  CALM=1  FLASH=0..1  OTHER=1 (a teammate's)
 // FROM / TO cut the list into parts; results are merged into OUT.json by move. SHEET=file keeps pictures (KEEP=all: every moment).
 // CHROMIUM names the browser, VITE_CACHE_DIR the dev server's cache. `verdict()` is what "weak" means.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -36,6 +36,7 @@ if (process.argv[1]?.endsWith('fx-score.mjs')) {
     if (s === 'tech' || s === 'kit') { for (const [oath, l] of Object.entries(ABILITIES_BY_OATH)) for (const a of l) if (s === 'tech' || kit.has(a.id)) jobs.push({ kind: 'tech', id: a.id, key: a.id, el: a.element, cast: kit.get(a.id) || .35, oath }); }
     else if (s === 'status') for (const k of Object.keys(STATUS_FX)) jobs.push({ kind: s, el: k, key: `status/${k}` });
     else if (s === 'ult') { const { ULTIMATES } = await import('../../shared/ultimates.js'), { record } = await import('./ultimate-record.mjs'); for (const d of ULTIMATES) if (!words || words.split(',').some((w) => d.id.includes(w))) jobs.push({ kind: s, key: d.id, el: d.school, rec: record(d) }); }
+    else if (s === 'meet') { const { PLAN_KINDS } = await import('../src/three/meeting-fx.js'); for (const el of ELEMENTS) for (const answer of PLAN_KINDS) jobs.push({ kind: s, el, answer, key: `meet/${answer}/${el}` }); } // what woken matter does, and the three moments of a rite
     else for (const el of ELEMENTS) jobs.push({ kind: s, el, key: `${s}/${el}` });
   }
   const list = jobs.filter((j) => (!words || words.split(',').some((w) => j.key.includes(w))) && (!env.ONLY || env.ONLY.split(',').includes(j.key))).slice(+(env.FROM ?? 0), +(env.TO ?? 1e9));
