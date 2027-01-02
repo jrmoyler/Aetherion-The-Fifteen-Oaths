@@ -1,14 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "records": [
     {
       "id": "poi-01-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Cindervault",
       "region_id": "region-01",
@@ -30,11 +31,12 @@
     },
     {
       "id": "poi-01-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Ashbridge",
       "region_id": "region-01",
@@ -58,11 +60,12 @@
     },
     {
       "id": "p2-settlement-01-pumice-fold",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Pumice Fold",
       "region_id": "region-01",
@@ -87,11 +90,12 @@
     },
     {
       "id": "p2-settlement-01-ventward-lodge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Ventward Lodge",
       "region_id": "region-01",
@@ -116,11 +120,12 @@
     },
     {
       "id": "poi-02-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Stillfolio",
       "region_id": "region-02",
@@ -142,11 +147,12 @@
     },
     {
       "id": "poi-02-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Meltgate",
       "region_id": "region-02",
@@ -170,11 +176,12 @@
     },
     {
       "id": "p2-settlement-02-thawfield",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Thawfield",
       "region_id": "region-02",
@@ -199,11 +206,12 @@
     },
     {
       "id": "p2-settlement-02-blueflag-refuge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Blueflag Refuge",
       "region_id": "region-02",
@@ -228,11 +236,12 @@
     },
     {
       "id": "poi-03-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Crownspan",
       "region_id": "region-03",
@@ -254,11 +263,12 @@
     },
     {
       "id": "poi-03-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Grounding Reach",
       "region_id": "region-03",
@@ -282,11 +292,12 @@
     },
     {
       "id": "p2-settlement-03-copperwool",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Copperwool",
       "region_id": "region-03",
@@ -311,11 +322,12 @@
     },
     {
       "id": "p2-settlement-03-last-bell",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Last Bell",
       "region_id": "region-03",
@@ -340,11 +352,12 @@
     },
     {
       "id": "poi-04-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Confluence Quay",
       "region_id": "region-04",
@@ -366,11 +379,12 @@
     },
     {
       "id": "poi-04-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Brackensluice",
       "region_id": "region-04",
@@ -394,11 +408,12 @@
     },
     {
       "id": "p2-settlement-04-reedbasket",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Reedbasket",
       "region_id": "region-04",
@@ -423,11 +438,12 @@
     },
     {
       "id": "p2-settlement-04-outer-gauge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Outer Gauge",
       "region_id": "region-04",
@@ -452,11 +468,12 @@
     },
     {
       "id": "poi-05-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Keystone Hall",
       "region_id": "region-05",
@@ -478,11 +495,12 @@
     },
     {
       "id": "poi-05-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Talus Steps",
       "region_id": "region-05",
@@ -506,11 +524,12 @@
     },
     {
       "id": "p2-settlement-05-gravelgarden",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Gravelgarden",
       "region_id": "region-05",
@@ -535,11 +554,12 @@
     },
     {
       "id": "p2-settlement-05-splitmark-watch",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Splitmark Watch",
       "region_id": "region-05",
@@ -564,11 +584,12 @@
     },
     {
       "id": "poi-06-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Cantilever",
       "region_id": "region-06",
@@ -590,11 +611,12 @@
     },
     {
       "id": "poi-06-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Hush Vale",
       "region_id": "region-06",
@@ -618,11 +640,12 @@
     },
     {
       "id": "p2-settlement-06-flax-hollow",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Flax Hollow",
       "region_id": "region-06",
@@ -647,11 +670,12 @@
     },
     {
       "id": "p2-settlement-06-crosswind-hut",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Crosswind Hut",
       "region_id": "region-06",
@@ -676,11 +700,12 @@
     },
     {
       "id": "poi-07-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Rootmeet",
       "region_id": "region-07",
@@ -702,11 +727,12 @@
     },
     {
       "id": "poi-07-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Gleaning Margin",
       "region_id": "region-07",
@@ -730,11 +756,12 @@
     },
     {
       "id": "p2-settlement-07-cutting-patch",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Cutting Patch",
       "region_id": "region-07",
@@ -759,11 +786,12 @@
     },
     {
       "id": "p2-settlement-07-floodroot-lodge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Floodroot Lodge",
       "region_id": "region-07",
@@ -788,11 +816,12 @@
     },
     {
       "id": "poi-08-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Vitrial",
       "region_id": "region-08",
@@ -814,11 +843,12 @@
     },
     {
       "id": "poi-08-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Clearfen",
       "region_id": "region-08",
@@ -842,11 +872,12 @@
     },
     {
       "id": "p2-settlement-08-sedgehold",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Sedgehold",
       "region_id": "region-08",
@@ -871,11 +902,12 @@
     },
     {
       "id": "p2-settlement-08-whitepost-station",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Whitepost Station",
       "region_id": "region-08",
@@ -900,11 +932,12 @@
     },
     {
       "id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Aureate Steps",
       "region_id": "region-09",
@@ -926,11 +959,12 @@
     },
     {
       "id": "poi-09-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Lantern Ward",
       "region_id": "region-09",
@@ -954,11 +988,12 @@
     },
     {
       "id": "p2-settlement-09-wheatwatch",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Wheatwatch",
       "region_id": "region-09",
@@ -983,11 +1018,12 @@
     },
     {
       "id": "p2-settlement-09-open-lantern",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Open Lantern",
       "region_id": "region-09",
@@ -1012,11 +1048,12 @@
     },
     {
       "id": "poi-10-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Parallax Crown",
       "region_id": "region-10",
@@ -1038,11 +1075,12 @@
     },
     {
       "id": "poi-10-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Ballast Haven",
       "region_id": "region-10",
@@ -1066,11 +1104,12 @@
     },
     {
       "id": "p2-settlement-10-clearweather",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Clearweather",
       "region_id": "region-10",
@@ -1095,11 +1134,12 @@
     },
     {
       "id": "p2-settlement-10-fogmark-refuge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Fogmark Refuge",
       "region_id": "region-10",
@@ -1124,11 +1164,12 @@
     },
     {
       "id": "poi-11-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Absent Seat",
       "region_id": "region-11",
@@ -1150,11 +1191,12 @@
     },
     {
       "id": "poi-11-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Witness Ford",
       "region_id": "region-11",
@@ -1178,11 +1220,12 @@
     },
     {
       "id": "p2-settlement-11-limestone-rest",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Limestone Rest",
       "region_id": "region-11",
@@ -1207,11 +1250,12 @@
     },
     {
       "id": "p2-settlement-11-fixed-cairn",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Fixed Cairn",
       "region_id": "region-11",
@@ -1236,11 +1280,12 @@
     },
     {
       "id": "poi-12-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Kinhold",
       "region_id": "region-12",
@@ -1262,11 +1307,12 @@
     },
     {
       "id": "poi-12-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Open Hearth",
       "region_id": "region-12",
@@ -1290,11 +1336,12 @@
     },
     {
       "id": "p2-settlement-12-ironloam",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Ironloam",
       "region_id": "region-12",
@@ -1319,11 +1366,12 @@
     },
     {
       "id": "p2-settlement-12-restshield-lodge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Restshield Lodge",
       "region_id": "region-12",
@@ -1348,11 +1396,12 @@
     },
     {
       "id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Manydoor",
       "region_id": "region-13",
@@ -1374,11 +1423,12 @@
     },
     {
       "id": "poi-13-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Plainmarket",
       "region_id": "region-13",
@@ -1402,11 +1452,12 @@
     },
     {
       "id": "p2-settlement-13-canvasfield",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Canvasfield",
       "region_id": "region-13",
@@ -1431,11 +1482,12 @@
     },
     {
       "id": "p2-settlement-13-chalkpost",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Chalkpost",
       "region_id": "region-13",
@@ -1460,11 +1512,12 @@
     },
     {
       "id": "poi-14-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Wayclock",
       "region_id": "region-14",
@@ -1486,11 +1539,12 @@
     },
     {
       "id": "poi-14-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Restmile",
       "region_id": "region-14",
@@ -1514,11 +1568,12 @@
     },
     {
       "id": "p2-settlement-14-brakefield",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Brakefield",
       "region_id": "region-14",
@@ -1543,11 +1598,12 @@
     },
     {
       "id": "p2-settlement-14-long-pause",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Long Pause",
       "region_id": "region-14",
@@ -1572,11 +1628,12 @@
     },
     {
       "id": "poi-15-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Counterpoise",
       "region_id": "region-15",
@@ -1598,11 +1655,12 @@
     },
     {
       "id": "poi-15-settlement",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Handshift",
       "region_id": "region-15",
@@ -1626,11 +1684,12 @@
     },
     {
       "id": "p2-settlement-15-siltgarden",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Siltgarden",
       "region_id": "region-15",
@@ -1655,11 +1714,12 @@
     },
     {
       "id": "p2-settlement-15-breakwater-watch",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "name": "Breakwater Watch",
       "region_id": "region-15",

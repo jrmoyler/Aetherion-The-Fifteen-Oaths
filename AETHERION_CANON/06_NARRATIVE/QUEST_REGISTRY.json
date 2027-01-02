@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "state_model_note": "PROPOSED engine-agnostic narrative data. Regional arcs and independent civic reviews both produce service attestations, with distinct provenance. No binding or boss completion is required for the civic-review route.",
   "records": [
@@ -12,11 +13,12 @@
       "id": "quest-main-01",
       "title": "The Last Steps",
       "kind": "fixed_opening",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [],
       "required_flags": [],
@@ -45,11 +47,12 @@
       "id": "quest-main-02",
       "title": "An Open Road",
       "kind": "orientation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-01"
@@ -79,11 +82,12 @@
       "id": "quest-main-03",
       "title": "Terms of Power",
       "kind": "first_commitment",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -111,11 +115,12 @@
       "id": "quest-main-04",
       "title": "Reading the Break",
       "kind": "investigation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-03"
@@ -149,11 +154,12 @@
       "id": "quest-main-05",
       "title": "No Single Witness",
       "kind": "cross_examination",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-04"
@@ -183,11 +189,12 @@
       "id": "quest-main-06",
       "title": "Promises at the wardline",
       "kind": "political_pressure",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-05"
@@ -296,11 +303,12 @@
       "id": "quest-main-07",
       "title": "A Working Settlement",
       "kind": "final_plan",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-06"
@@ -362,11 +370,12 @@
       "id": "quest-main-08",
       "title": "The Covenant Decision",
       "kind": "finale",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-07"
@@ -402,11 +411,12 @@
       "id": "quest-main-09",
       "title": "The Work After",
       "kind": "aftermath",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-08"
@@ -434,11 +444,12 @@
       "id": "quest-initiation-01",
       "title": "The terms of KILN OATH",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -469,11 +480,12 @@
       "id": "quest-region-01",
       "title": "Cindervault: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -523,11 +535,12 @@
           "benefit": "Improves reconstruction and ordinary tool access.",
           "cost": "Reduces armament revenue and requires transition work for specialist crews.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -536,11 +549,12 @@
           "benefit": "Keeps defense capacity and funds safety through visible allocation.",
           "cost": "Creates recurring negotiation and a risk that emergencies expand military quotas.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -549,11 +563,12 @@
           "benefit": "Maintains rapid defense supply and existing jobs.",
           "cost": "Civilian orders wait longer; independent safety oversight and sunset review are mandatory.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -578,11 +593,12 @@
       "id": "quest-side-01",
       "title": "Ivo Serr: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -611,11 +627,12 @@
       "id": "quest-initiation-02",
       "title": "The terms of RIME ARCHIVE",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -646,11 +663,12 @@
       "id": "quest-region-02",
       "title": "Stillfolio: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -700,11 +718,12 @@
           "benefit": "Returns knowledge or willing patients to active life.",
           "cost": "Creates exposure and transfer costs; valid refusal still binds the plan.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -713,11 +732,12 @@
           "benefit": "Preserves fragile material and honors continued stasis choices.",
           "cost": "Delays public use and requires funded appeals and ongoing care.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -726,11 +746,12 @@
           "benefit": "Reduces monopoly over usable knowledge.",
           "cost": "Makes recall impossible and increases the burden of provenance and contextual warnings.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -755,11 +776,12 @@
       "id": "quest-side-02",
       "title": "Nemi Or: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -788,11 +810,12 @@
       "id": "quest-initiation-03",
       "title": "The terms of STORM RELAY",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -823,11 +846,12 @@
       "id": "quest-region-03",
       "title": "Crownspan: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -877,11 +901,12 @@
           "benefit": "Coordinates emergencies and redistributes access.",
           "cost": "Concentrates a valuable control point requiring independent review.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -890,11 +915,12 @@
           "benefit": "Improves local autonomy and resilience against capture.",
           "cost": "Coordination is slower and unequal maintenance capacity needs shared support.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -903,11 +929,12 @@
           "benefit": "Retains investment and specialist maintenance.",
           "cost": "Enforcement is costly and commercial incentives can undermine low-profit access.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -932,11 +959,12 @@
       "id": "quest-side-03",
       "title": "Oda Kesh: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -965,11 +993,12 @@
       "id": "quest-initiation-04",
       "title": "The terms of TIDAL COVENANT",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1000,11 +1029,12 @@
       "id": "quest-region-04",
       "title": "Confluence Quay: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1054,11 +1084,12 @@
           "benefit": "Removes coercive obligations and restores household choice.",
           "cost": "Current crews and barriers need a new funding source before cancellation takes effect.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1067,11 +1098,12 @@
           "benefit": "Preserves predictable service funding while limiting extraction.",
           "cost": "Some households remain obligated and oversight must prevent disguised fees.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1080,11 +1112,12 @@
           "benefit": "Makes contribution tangible and gives households a meaningful option.",
           "cost": "Service can become coercive unless refusal, hardship relief and fair valuation are protected.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1109,11 +1142,12 @@
       "id": "quest-side-04",
       "title": "Kavi Sen: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1142,11 +1176,12 @@
       "id": "quest-initiation-05",
       "title": "The terms of FAULT CHOIR",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1177,11 +1212,12 @@
       "id": "quest-region-05",
       "title": "Keystone Hall: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1231,11 +1267,12 @@
           "benefit": "Preserves homes, memory and concentrated services.",
           "cost": "Requires substantial materials and leaves residual geological risk under review.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1244,11 +1281,12 @@
           "benefit": "Reduces long-term exposure.",
           "cost": "Disrupts belonging and requires compensation, accessible transport and new services.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1257,11 +1295,12 @@
           "benefit": "Improves resilience and local access.",
           "cost": "Raises coordination and maintenance costs while changing the capital's civic identity.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1286,11 +1325,12 @@
       "id": "quest-side-05",
       "title": "Pella Ust: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1319,11 +1359,12 @@
       "id": "quest-initiation-06",
       "title": "The terms of REED RESONANCE",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1354,11 +1395,12 @@
       "id": "quest-region-06",
       "title": "Cantilever: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1408,11 +1450,12 @@
           "benefit": "Shares authority while retaining a clear safety role.",
           "cost": "Rotation can reduce continuity and needs training and independent end-condition review.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1421,11 +1464,12 @@
           "benefit": "Broadens expression and reduces cultural gatekeeping.",
           "cost": "Coordination during real danger becomes more demanding.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1434,11 +1478,12 @@
           "benefit": "Preserves experienced emergency coordination.",
           "cost": "Concentrated discretion remains risky and must be challengeable after the event.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1463,11 +1508,12 @@
       "id": "quest-side-06",
       "title": "Amri Fell: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1496,11 +1542,12 @@
       "id": "quest-initiation-07",
       "title": "The terms of GRAFT SANCTUARY",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1531,11 +1578,12 @@
       "id": "quest-region-07",
       "title": "Rootmeet: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1585,11 +1633,12 @@
           "benefit": "Protects exit and shared care for willing participants.",
           "cost": "Disconnected households need costly alternatives and transition support.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1598,11 +1647,12 @@
           "benefit": "Keeps reliable food and care distribution.",
           "cost": "Autonomy depends on meaningful oversight and enforceable consent renewal.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1611,11 +1661,12 @@
           "benefit": "Diversifies governance and ecological risk.",
           "cost": "Fragmentation increases coordination costs and cannot abandon households lacking resources.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1640,11 +1691,12 @@
       "id": "quest-side-07",
       "title": "Tovin Hale: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1673,11 +1725,12 @@
       "id": "quest-initiation-08",
       "title": "The terms of BITTERGLASS GUILD",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1708,11 +1761,12 @@
       "id": "quest-region-08",
       "title": "Vitrial: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1762,11 +1816,12 @@
           "benefit": "Reduces monopoly and broadens access.",
           "cost": "Requires replacement funding for testing, cleanup and reliable production.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1775,11 +1830,12 @@
           "benefit": "Shares gains and decisions with workers and affected residents.",
           "cost": "Transition can delay research and needs expertise as well as participation.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1788,11 +1844,12 @@
           "benefit": "Keeps investment and rapid experimentation.",
           "cost": "Regulatory capture remains possible and public remedies need enforceable access terms.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1817,11 +1874,12 @@
       "id": "quest-side-08",
       "title": "Bram Ilex: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1850,11 +1908,12 @@
       "id": "quest-initiation-09",
       "title": "The terms of OATH OF DAYBREAK",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1885,11 +1944,12 @@
       "id": "quest-region-09",
       "title": "Aureate Steps: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -1939,11 +1999,12 @@
           "benefit": "Makes protection challengeable without surrendering sanctuary.",
           "cost": "Slower decisions can expose real risks and require emergency safeguards.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1952,11 +2013,12 @@
           "benefit": "Improves legitimacy and local knowledge.",
           "cost": "Competing needs require sustained coordination and conflict resolution.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -1965,11 +2027,12 @@
           "benefit": "Provides clear responsibility under urgent threats.",
           "cost": "Discretion remains concentrated and needs sunset review and protected dissent.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -1994,11 +2057,12 @@
       "id": "quest-side-09",
       "title": "Sorin Kes: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2027,11 +2091,12 @@
       "id": "quest-initiation-10",
       "title": "The terms of TIDAL OBSERVATORY",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2062,11 +2127,12 @@
       "id": "quest-region-10",
       "title": "Parallax Crown: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2116,11 +2182,12 @@
           "benefit": "Makes experiments answerable to affected residents.",
           "cost": "Slows some research and requires decisions even when evidence remains incomplete.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2129,11 +2196,12 @@
           "benefit": "Reduces single-model capture and broadens expertise.",
           "cost": "Data integration and coordinated emergency action become harder.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2142,11 +2210,12 @@
           "benefit": "Speeds response to a credible continental threat.",
           "cost": "Power and uncertainty concentrate; public limits, compensation and expiry are essential.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -2171,11 +2240,12 @@
       "id": "quest-side-10",
       "title": "Cal Ro: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2204,11 +2274,12 @@
       "id": "quest-initiation-11",
       "title": "The terms of THE MISSING COURT",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2239,11 +2310,12 @@
       "id": "quest-region-11",
       "title": "Absent Seat: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2293,11 +2365,12 @@
           "benefit": "Protects identities while pursuing abuse.",
           "cost": "Oversight remains hard for the public to inspect and must earn trust.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2306,11 +2379,12 @@
           "benefit": "Reduces one office's ability to erase truth.",
           "cost": "More custodians increase leakage risk and coordination burdens.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2319,11 +2393,12 @@
           "benefit": "Improves public accountability.",
           "cost": "Redaction can still reveal patterns and requires careful consent and risk review.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -2348,11 +2423,12 @@
       "id": "quest-side-11",
       "title": "Rell An: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2381,11 +2457,12 @@
       "id": "quest-initiation-12",
       "title": "The terms of SANGUINE COVENANT",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2416,11 +2493,12 @@
       "id": "quest-region-12",
       "title": "Kinhold: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2470,11 +2548,12 @@
           "benefit": "Protects consent while preserving chosen mutual obligations.",
           "cost": "Contributors may leave; dependents need a funded continuity plan.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2483,11 +2562,12 @@
           "benefit": "Reduces dependence on kin status.",
           "cost": "Requires broad contribution and accountable administration beyond family networks.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2496,11 +2576,12 @@
           "benefit": "Preserves valued belonging and local care expertise.",
           "cost": "Powerful households may resist enforcement and exit costs must not become disguised coercion.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -2525,11 +2606,12 @@
       "id": "quest-side-12",
       "title": "Oren Sol: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2558,11 +2640,12 @@
       "id": "quest-initiation-13",
       "title": "The terms of FOLDED THEATRE",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2593,11 +2676,12 @@
       "id": "quest-region-13",
       "title": "Manydoor: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2647,11 +2731,12 @@
           "benefit": "Broadens whose futures and experiences are represented.",
           "cost": "Consensus may constrain challenging art and requires minority protections.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2660,11 +2745,12 @@
           "benefit": "Preserves artistic freedom with reliable consent and exits.",
           "cost": "Inspection can become conservative gatekeeping if its scope expands.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2673,11 +2759,12 @@
           "benefit": "Sustains useful work after profitable myths end.",
           "cost": "Requires ongoing public support and protection from political patronage.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -2702,11 +2789,12 @@
       "id": "quest-side-13",
       "title": "Seli Dorn: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2735,11 +2823,12 @@
       "id": "quest-initiation-14",
       "title": "The terms of ESCAPEMENT ROAD",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2770,11 +2859,12 @@
       "id": "quest-region-14",
       "title": "Wayclock: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2824,11 +2914,12 @@
           "benefit": "Improves humane access and long-term reliability.",
           "cost": "Some deliveries slow and urgent triage must be explicit.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2837,11 +2928,12 @@
           "benefit": "Gives communities control of local service.",
           "cost": "Long-distance coordination and unequal resources need shared agreements.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -2850,11 +2942,12 @@
           "benefit": "Keeps rapid transport and investment.",
           "cost": "Local stops need subsidy and commercial priorities require enforceable limits.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -2879,11 +2972,12 @@
       "id": "quest-side-14",
       "title": "Tessa Wren: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2912,11 +3006,12 @@
       "id": "quest-initiation-15",
       "title": "The terms of IMPULSE FOUNDRY",
       "kind": "optional_initiation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -2947,11 +3042,12 @@
       "id": "quest-region-15",
       "title": "Counterpoise: a covenant under review",
       "kind": "regional_arc",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3001,11 +3097,12 @@
           "benefit": "Shares productivity gains and safety control.",
           "cost": "Investment and technical decisions still require difficult collective tradeoffs.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -3014,11 +3111,12 @@
           "benefit": "Creates clear service duties and public accountability.",
           "cost": "Central administration can become rigid or captured.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -3027,11 +3125,12 @@
           "benefit": "Improves local agency and repair resilience.",
           "cost": "Some scale efficiencies and rapid large-project coordination are lost.",
           "service_continuity": "Essential access remains available through staged transition and a civic fallback.",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "SRC-USER-DIRECTIVE",
             "SRC-RECOVERED-LORE",
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ],
@@ -3056,11 +3155,12 @@
       "id": "quest-side-15",
       "title": "Una Brin: the everyday covenant",
       "kind": "civilian_side_story",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3089,11 +3189,12 @@
       "id": "quest-civic-review-01",
       "title": "Ashbridge: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3135,11 +3236,12 @@
       "id": "quest-civic-review-02",
       "title": "Meltgate: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3181,11 +3283,12 @@
       "id": "quest-civic-review-03",
       "title": "Grounding Reach: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3227,11 +3330,12 @@
       "id": "quest-civic-review-04",
       "title": "Brackensluice: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3273,11 +3377,12 @@
       "id": "quest-civic-review-05",
       "title": "Talus Steps: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3319,11 +3424,12 @@
       "id": "quest-civic-review-06",
       "title": "Hush Vale: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3365,11 +3471,12 @@
       "id": "quest-civic-review-07",
       "title": "Gleaning Margin: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3411,11 +3518,12 @@
       "id": "quest-civic-review-08",
       "title": "Clearfen: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3457,11 +3565,12 @@
       "id": "quest-civic-review-09",
       "title": "Lantern Ward: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3503,11 +3612,12 @@
       "id": "quest-civic-review-10",
       "title": "Ballast Haven: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3549,11 +3659,12 @@
       "id": "quest-civic-review-11",
       "title": "Witness Ford: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3595,11 +3706,12 @@
       "id": "quest-civic-review-12",
       "title": "Open Hearth: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3641,11 +3753,12 @@
       "id": "quest-civic-review-13",
       "title": "Plainmarket: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3687,11 +3800,12 @@
       "id": "quest-civic-review-14",
       "title": "Restmile: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3733,11 +3847,12 @@
       "id": "quest-civic-review-15",
       "title": "Handshift: an independent service review",
       "kind": "independent_civic_review",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3779,11 +3894,12 @@
       "id": "quest-evidence-independent-record",
       "title": "A record beyond the claim",
       "kind": "independent_evidence",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -3816,11 +3932,12 @@
       "id": "quest-alliance-daybreak-offer",
       "title": "A shelter with terms",
       "kind": "optional_alliance",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-03"
@@ -3881,9 +3998,10 @@
           "actor_actions": [
             "Helia states the limits publicly with Sorin as witness."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -3899,9 +4017,10 @@
           "actor_actions": [
             "Helia accepts refusal; Sorin confirms that public care remains available."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -3910,11 +4029,12 @@
       "id": "quest-alliance-daybreak-warning",
       "title": "A warning at the wardline",
       "kind": "alliance_warning",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-05",
@@ -3955,11 +4075,12 @@
       "id": "quest-alliance-daybreak-crossing",
       "title": "The ferry window",
       "kind": "alliance_choice",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-alliance-daybreak-warning"
@@ -4004,9 +4125,10 @@
             "Rell moves the witness to a less convenient protected staging point.",
             "Helia provides the agreed escort without claiming fragment custody."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4024,9 +4146,10 @@
             "Helia accepts a limited exception recorded by Sorin.",
             "Rell retains route secrecy but takes responsibility for reporting a safe arrival."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4044,9 +4167,10 @@
             "Rell conducts the urgent ferry movement without naming the witness.",
             "Sorin organizes temporary ward relief and records that the player withheld notice."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4055,11 +4179,12 @@
       "id": "quest-alliance-daybreak-recovery",
       "title": "Terms after the breach",
       "kind": "alliance_recovery",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-06"
@@ -4106,9 +4231,10 @@
             "Helia acknowledges the custody breach publicly.",
             "The player accepts a minimal notice process with a documented urgent exception."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4125,9 +4251,10 @@
             "Helia accepts the end of the private agreement.",
             "Sorin keeps public safeguards separate from personal alliance."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4136,9 +4263,10 @@
       "id": "quest-handler-dessa-assessment",
       "title": "The weight of a refusal",
       "kind": "supporting_handler",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -4183,9 +4311,10 @@
             "Dessa rests the hart and teaches the player how to record behavior without claiming to read its mind.",
             "Tovin selects the most vulnerable seed stock for the slower delivery."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4202,9 +4331,10 @@
             "Dessa permits a retest only after the animal can turn back safely.",
             "If it still refuses, the quest uses portage; the player is not rewarded for forcing compliance."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4213,9 +4343,10 @@
       "id": "quest-handler-dessa-charter",
       "title": "Care before speed",
       "kind": "supporting_handler",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-handler-dessa-assessment"
@@ -4262,9 +4393,10 @@
             "Dessa stays in the cooperative under a consent-and-care charter.",
             "Tovin accepts a higher transparent transport charge."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4281,9 +4413,10 @@
             "Dessa limits bookings to what the herd can sustain and refers excess work elsewhere.",
             "Yara keeps public trail care available despite the independent contract."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4460,9 +4593,10 @@
       "id": "quest-rival-oda-trial",
       "title": "A claim worth checking",
       "kind": "supporting_rival",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-03"
@@ -4505,9 +4639,10 @@
           "actor_actions": [
             "Oda accepts the player as a competent collaborator while reserving the right to disagree."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4523,9 +4658,10 @@
           "actor_actions": [
             "Oda remains a professional rival and publicly acknowledges where the player's measurements are sound."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4534,9 +4670,10 @@
       "id": "quest-rival-oda-record",
       "title": "The warning and the record",
       "kind": "supporting_rival",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-rival-oda-trial",
@@ -4583,9 +4720,10 @@
           "actor_actions": [
             "Oda records a principled disagreement about timing but helps state the evidence accurately."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4601,9 +4739,10 @@
           "actor_actions": [
             "Oda takes responsibility for the extra test and helps secure support for workers losing shifts."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4612,9 +4751,10 @@
       "id": "quest-rival-oda-final",
       "title": "An equal at the table",
       "kind": "supporting_rival",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-rival-oda-record",
@@ -4661,9 +4801,10 @@
           "actor_actions": [
             "Oda becomes an equal colleague who can publicly dissent from the player."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4679,9 +4820,10 @@
           "actor_actions": [
             "Oda remains a recurring professional rival and makes corrections available through the public service desk."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4690,9 +4832,10 @@
       "id": "quest-mentor-una-override",
       "title": "A tool you can stop",
       "kind": "supporting_mentor",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-main-02"
@@ -4735,9 +4878,10 @@
           "actor_actions": [
             "Una teaches a method and asks the player to explain its limits back to her."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4753,9 +4897,10 @@
           "actor_actions": [
             "Una welcomes the useful improvement and refuses to treat all manual work as sacred."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]
@@ -4764,9 +4909,10 @@
       "id": "quest-mentor-una-handback",
       "title": "The answer is yours to defend",
       "kind": "supporting_mentor",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "required_quest_ids": [
         "quest-mentor-una-override",
@@ -4813,9 +4959,10 @@
           "actor_actions": [
             "Una becomes an occasional adviser and explicitly accepts a defensible design different from her preference."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         },
         {
@@ -4831,9 +4978,10 @@
           "actor_actions": [
             "Una leads the workshop with published teaching materials and a right for residents to challenge its advice."
           ],
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
-            "SRC-WORLD-PROPOSAL"
+            "SRC-WORLD-PROPOSAL",
+            "SRC-FOUNDER-ALL-APPROVAL"
           ]
         }
       ]

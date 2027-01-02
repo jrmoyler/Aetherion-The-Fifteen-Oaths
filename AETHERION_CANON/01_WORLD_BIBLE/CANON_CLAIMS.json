@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -88,9 +89,10 @@
     },
     {
       "id": "claim-tidal-language",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "claim": "A shared navigational term developed distinct water-circulation and gravitational-attraction meanings.",
       "decision_id": "DEC-002",
@@ -113,9 +115,10 @@
     },
     {
       "id": "claim-chronology",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "claim": "All numerical historical dates are editorial relative-year proposals; character ages are not inferred.",
       "decision_id": "DEC-003",
@@ -125,9 +128,10 @@
     },
     {
       "id": "claim-geography",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "claim": "Relative realm placement, four drainage basins, all capitals, route names and political borders are new proposals.",
       "decision_id": "DEC-004",
@@ -138,9 +142,10 @@
     },
     {
       "id": "claim-characters",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "claim": "All named leaders and civic NPCs are new proposals, with identities and relationships in shared registries.",
       "decision_id": "DEC-005",
@@ -150,9 +155,10 @@
     },
     {
       "id": "claim-ending-design",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "claim": "Specific ending predicates, service attestations, costs, scope and irreversibility are new design proposals preserving locked directions.",
       "decision_id": "DEC-007",

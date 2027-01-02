@@ -1,9 +1,10 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
-    "SRC-GOVERNANCE-PROPOSAL"
+    "SRC-GOVERNANCE-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "policy": "Presence is a delivery integrity check only. Semantic review, source/runtime tests and founder approval are separate. Relative paths start at AETHERION_CANON.",
   "records": [
@@ -13,9 +14,10 @@
       "paths": [
         "00_GOVERNANCE/EXECUTIVE_CANON_OVERVIEW.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -25,9 +27,10 @@
       "paths": [
         "01_WORLD_BIBLE/AETHERION_WORLD_BIBLE.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -37,9 +40,10 @@
       "paths": [
         "04_OATH_DOSSIERS/OATH_DOSSIER_INDEX.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -52,9 +56,10 @@
         "03_GEOGRAPHY/WORLD_POI_REGISTRY.json",
         "03_GEOGRAPHY/WORLD_MAP_ART_DIRECTION.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -65,9 +70,10 @@
         "02_HISTORY_AND_COSMOLOGY/HISTORY_AND_CHRONOLOGY.md",
         "02_HISTORY_AND_COSMOLOGY/TIMELINE.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -79,9 +85,10 @@
         "06_NARRATIVE/QUEST_REGISTRY.json",
         "06_NARRATIVE/ENDING_PREREQUISITES.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -93,9 +100,10 @@
         "05_FACTIONS_AND_CHARACTERS/FACTION_REGISTRY.json",
         "05_FACTIONS_AND_CHARACTERS/RELATIONSHIP_GRAPH.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -106,9 +114,10 @@
         "08_ABILITY_MATRIX/ABILITY_MATRIX_AUDIT.md",
         "08_ABILITY_MATRIX/ABILITY_IMPLEMENTATION_GAP_ANALYSIS.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -121,9 +130,10 @@
         "../CASTABLE_MIGRATION_REPORT.md",
         "../CASTABLE_VALIDATION_REPORT.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -134,9 +144,10 @@
         "07_GAMEPLAY_SYSTEMS/ELEMENTAL_INTERACTION_MATRIX.md",
         "07_GAMEPLAY_SYSTEMS/INTERACTION_RULES.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -146,9 +157,10 @@
       "paths": [
         "07_GAMEPLAY_SYSTEMS/MULTI_OATH_PROGRESSION.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -158,9 +170,10 @@
       "paths": [
         "07_GAMEPLAY_SYSTEMS/HYBRID_COMBAT.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -170,9 +183,10 @@
       "paths": [
         "07_GAMEPLAY_SYSTEMS/CONSEQUENCE_FRAMEWORK.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -183,9 +197,10 @@
         "10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
         "10_ASSET_REGISTRY/ASSET_DEPENDENCIES.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -196,9 +211,10 @@
         "09_ART_DIRECTION/FIFTEEN_OATH_ART_GUIDE.json",
         "09_ART_DIRECTION/CROSS_OATH_COLLISION_AUDIT.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -209,9 +225,10 @@
         "11_REFERENCE_SHEETS/REFERENCE_PRODUCTION_HANDBOOK.md",
         "11_REFERENCE_SHEETS/REFERENCE_INDEX.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -221,9 +238,10 @@
       "paths": [
         "12_CREATURES_AND_MOUNTS/CREATURE_MOUNT_MORPH_REGISTRY.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -234,9 +252,10 @@
         "13_WORLD_EVENTS/LIVING_WORLD.md",
         "13_WORLD_EVENTS/WORLD_EVENT_REGISTRY.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -249,9 +268,10 @@
         "15_HOUSING/HOUSING.md",
         "15_HOUSING/HOUSING_PROFILES.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -261,9 +281,10 @@
       "paths": [
         "16_PVP_AND_TERRITORY/PVP_AND_TERRITORY.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -275,9 +296,10 @@
         "00_GOVERNANCE/schemas/interaction-rules.schema.json",
         "18_IMPLEMENTATION_CONTRACTS/schemas/implementation-contracts.schema.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -288,9 +310,10 @@
         "18_IMPLEMENTATION_CONTRACTS/IMPLEMENTATION_CONTRACTS.json",
         "18_IMPLEMENTATION_CONTRACTS/IMPLEMENTATION_CONTRACTS.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -302,9 +325,10 @@
         "00_GOVERNANCE/CANON_DECISION_LOG.md",
         "00_GOVERNANCE/OPEN_CANON_DECISIONS.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -315,9 +339,10 @@
         "10_ASSET_REGISTRY/ASSET_COVERAGE_REPORT.md",
         "19_VALIDATION/INDEPENDENT_REVIEW.md"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -328,9 +353,10 @@
         "20_PRODUCTION_ROADMAP/PRODUCTION_ROADMAP.md",
         "20_PRODUCTION_ROADMAP/IMPLEMENTATION_BACKLOG.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -342,9 +368,10 @@
         "00_GOVERNANCE/SOURCE_TRACEABILITY.json",
         "00_GOVERNANCE/SOURCE_INVENTORY.json"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -356,9 +383,10 @@
         "19_VALIDATION/VALIDATION_AND_CONSISTENCY_REPORT.md",
         "19_VALIDATION/validate_canon.py"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     },
@@ -370,9 +398,10 @@
         "19_VALIDATION/CANON_COVERAGE_DASHBOARD.md",
         "19_VALIDATION/CANON_COVERAGE_DASHBOARD.html"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "acceptance": "Accessible artifact, coherent cross references, honest evidence/approval boundaries; semantic findings recorded in independent review."
     }

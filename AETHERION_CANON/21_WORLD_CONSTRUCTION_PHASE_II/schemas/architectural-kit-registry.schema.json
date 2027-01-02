@@ -20,7 +20,7 @@
       "minLength": 1
     },
     "canon_status": {
-      "const": "PROPOSED"
+      "enum": ["PROPOSED", "LOCKED"]
     },
     "counting_policy": {
       "type": "string",
@@ -79,7 +79,7 @@
             "minLength": 1
           },
           "canon_status": {
-            "const": "PROPOSED"
+            "enum": ["PROPOSED", "LOCKED"]
           },
           "collision": {
             "type": "array",

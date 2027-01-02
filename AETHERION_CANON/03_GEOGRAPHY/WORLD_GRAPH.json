@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "edges": [
     {
@@ -12,11 +13,12 @@
       "from_region_id": "region-01",
       "to_region_id": "region-02",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-01-02"
     },
@@ -25,11 +27,12 @@
       "from_region_id": "region-01",
       "to_region_id": "region-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-01-05"
     },
@@ -38,11 +41,12 @@
       "from_region_id": "region-01",
       "to_region_id": "region-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-01-07"
     },
@@ -51,11 +55,12 @@
       "from_region_id": "region-02",
       "to_region_id": "region-03",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-02-03"
     },
@@ -64,11 +69,12 @@
       "from_region_id": "region-02",
       "to_region_id": "region-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-02-05"
     },
@@ -77,11 +83,12 @@
       "from_region_id": "region-03",
       "to_region_id": "region-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-03-05"
     },
@@ -90,11 +97,12 @@
       "from_region_id": "region-03",
       "to_region_id": "region-06",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-03-06"
     },
@@ -103,11 +111,12 @@
       "from_region_id": "region-03",
       "to_region_id": "region-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-03-09"
     },
@@ -116,11 +125,12 @@
       "from_region_id": "region-04",
       "to_region_id": "region-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-04-07"
     },
@@ -129,11 +139,12 @@
       "from_region_id": "region-04",
       "to_region_id": "region-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-04-08"
     },
@@ -142,11 +153,12 @@
       "from_region_id": "region-05",
       "to_region_id": "region-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-05-07"
     },
@@ -155,11 +167,12 @@
       "from_region_id": "region-05",
       "to_region_id": "region-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-05-08"
     },
@@ -168,11 +181,12 @@
       "from_region_id": "region-05",
       "to_region_id": "region-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-05-09"
     },
@@ -181,11 +195,12 @@
       "from_region_id": "region-06",
       "to_region_id": "region-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-06-09"
     },
@@ -194,11 +209,12 @@
       "from_region_id": "region-06",
       "to_region_id": "region-10",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-06-10"
     },
@@ -207,11 +223,12 @@
       "from_region_id": "region-06",
       "to_region_id": "region-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-06-13"
     },
@@ -220,11 +237,12 @@
       "from_region_id": "region-07",
       "to_region_id": "region-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-07-08"
     },
@@ -233,11 +251,12 @@
       "from_region_id": "region-08",
       "to_region_id": "region-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-08-09"
     },
@@ -246,11 +265,12 @@
       "from_region_id": "region-08",
       "to_region_id": "region-12",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-08-12"
     },
@@ -259,11 +279,12 @@
       "from_region_id": "region-09",
       "to_region_id": "region-12",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-09-12"
     },
@@ -272,11 +293,12 @@
       "from_region_id": "region-09",
       "to_region_id": "region-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-09-13"
     },
@@ -285,11 +307,12 @@
       "from_region_id": "region-10",
       "to_region_id": "region-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-10-13"
     },
@@ -298,11 +321,12 @@
       "from_region_id": "region-10",
       "to_region_id": "region-11",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-10-11"
     },
@@ -311,11 +335,12 @@
       "from_region_id": "region-11",
       "to_region_id": "region-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-11-13"
     },
@@ -324,11 +349,12 @@
       "from_region_id": "region-11",
       "to_region_id": "region-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-11-14"
     },
@@ -337,11 +363,12 @@
       "from_region_id": "region-11",
       "to_region_id": "region-15",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-11-15"
     },
@@ -350,11 +377,12 @@
       "from_region_id": "region-12",
       "to_region_id": "region-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-12-13"
     },
@@ -363,11 +391,12 @@
       "from_region_id": "region-12",
       "to_region_id": "region-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-12-14"
     },
@@ -376,11 +405,12 @@
       "from_region_id": "region-13",
       "to_region_id": "region-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-13-14"
     },
@@ -389,11 +419,12 @@
       "from_region_id": "region-14",
       "to_region_id": "region-15",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "route_id": "route-14-15"
     }
@@ -419,11 +450,12 @@
         "forest runoff",
         "salinity intrusion"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "hydrology_status": "Conceptual directed drainage, not a simulated heightfield or measured discharge."
     },
@@ -447,11 +479,12 @@
         "treatment saturation",
         "storm surge"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "hydrology_status": "Conceptual directed drainage, not a simulated heightfield or measured discharge."
     },
@@ -476,11 +509,12 @@
         "road embankment blockage",
         "industrial water demand"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "hydrology_status": "Conceptual directed drainage, not a simulated heightfield or measured discharge."
     },
@@ -504,11 +538,12 @@
         "concealed culvert blockage",
         "delta silt buildup"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "hydrology_status": "Conceptual directed drainage, not a simulated heightfield or measured discharge."
     }
@@ -526,11 +561,12 @@
         "region-07"
       ],
       "capital_id": "poi-01-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -543,11 +579,12 @@
         "region-05"
       ],
       "capital_id": "poi-02-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -561,11 +598,12 @@
         "region-09"
       ],
       "capital_id": "poi-03-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -577,11 +615,12 @@
         "region-08"
       ],
       "capital_id": "poi-04-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -597,11 +636,12 @@
         "region-09"
       ],
       "capital_id": "poi-05-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -615,11 +655,12 @@
         "region-13"
       ],
       "capital_id": "poi-06-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -633,11 +674,12 @@
         "region-08"
       ],
       "capital_id": "poi-07-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -652,11 +694,12 @@
         "region-12"
       ],
       "capital_id": "poi-08-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -672,11 +715,12 @@
         "region-13"
       ],
       "capital_id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -689,11 +733,12 @@
         "region-11"
       ],
       "capital_id": "poi-10-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -707,11 +752,12 @@
         "region-15"
       ],
       "capital_id": "poi-11-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -725,11 +771,12 @@
         "region-14"
       ],
       "capital_id": "poi-12-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -745,11 +792,12 @@
         "region-14"
       ],
       "capital_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -763,11 +811,12 @@
         "region-15"
       ],
       "capital_id": "poi-14-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -779,11 +828,12 @@
         "region-14"
       ],
       "capital_id": "poi-15-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     }
   ]

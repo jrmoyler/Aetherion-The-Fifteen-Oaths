@@ -11,6 +11,7 @@ Private-source locators are withheld from the public package. Full owner-side ev
 | SRC-TARIN-ESH-APPROVAL | Explicit owner approval, 2027-01-02 | Tarin Esh as a character and road companion only; not his arc, branch outcomes, quest or final art |
 | SRC-TARIN-ESH-FULL-APPROVAL | Explicit owner approval, 2027-01-02 | Everything written about Tarin Esh; not production validation, nor other characters |
 | SRC-TARIN-SHARED-APPROVAL | Explicit owner approval, 2027-01-02 | Four shared records and three passages that name Tarin Esh; not the records they link to |
+| SRC-FOUNDER-ALL-APPROVAL | Explicit owner approval, 2027-01-02 | All designs that stood as PROPOSED; not rights, measurements, or any claim that they are built |
 | REF-000 through REF-113 | Distinct recovered image identities | Original PNG bytes, inspected metadata and repository-relative copies; individual approval uncertainty retained |
 
 Assistant proposals in prior conversations do not become approved canon by repetition. Technical identifiers are stable local references; private conversation URLs, message IDs, Library file identifiers, private Library paths and retrieval metadata are deliberately excluded.

@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "scope_note": "Oath names and elements alone are LOCKED by SRC-USER-DIRECTIVE. Technical IDs and all new names are PROPOSED. Recovered artwork may supersede visual proposals only through explicit conflict review. A creature or mount descriptor is a concept request, not an existing asset.",
   "records": [
@@ -22,11 +23,12 @@
       "boss": "The Furnace Witness",
       "creature": "slag-backed burrower",
       "mount": "kiln-strider chassis",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -73,11 +75,12 @@
       "boss": "The Unthawing Custodian",
       "creature": "rime-antler grazer",
       "mount": "insulated archive sled",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -124,11 +127,12 @@
       "boss": "The Unanswered Circuit",
       "creature": "copper-wing kite",
       "mount": "grounded cable runner",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -176,11 +180,12 @@
       "boss": "The Debt Leviathan",
       "creature": "reedback estuary grazer",
       "mount": "tidal skimmer",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -226,11 +231,12 @@
       "boss": "The Buried Adjudicator",
       "creature": "resonance mole",
       "mount": "terrace ram",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -280,11 +286,12 @@
       "boss": "The Perfect Chorus",
       "creature": "sail-feather climber",
       "mount": "reedwing glider",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -332,11 +339,12 @@
       "boss": "The Unending Orchard",
       "creature": "seed-carrier browser",
       "mount": "rootpath hart",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -384,11 +392,12 @@
       "boss": "The Patient Still",
       "creature": "filter-shelled crawler",
       "mount": "sealed marsh walker",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -437,11 +446,12 @@
       "boss": "The Unblinking Witness",
       "creature": "prism-backed courser",
       "mount": "warded road courser",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -491,11 +501,12 @@
       "boss": "The Unmoored Atlas",
       "creature": "ballast-wing roostling",
       "mount": "ballast platform",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -542,11 +553,12 @@
       "boss": "The Nameless Bailiff",
       "creature": "dusk-window stalker",
       "mount": "shadow-trace courser",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -594,11 +606,12 @@
       "boss": "The First Creditor",
       "creature": "ironbrush herdbeast",
       "mount": "redland packhorn",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -646,11 +659,12 @@
       "boss": "The Audience of One",
       "creature": "mirror-mantled fox",
       "mount": "foldscreen litter",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -700,11 +714,12 @@
       "boss": "The Final Schedule",
       "creature": "steppe longrunner",
       "mount": "flywheel road mount",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",
@@ -752,11 +767,12 @@
       "boss": "The Perfect Executor",
       "creature": "scrap-nesting scavenger",
       "mount": "kinetic cargo crawler",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_fields": [
         "oath_name",

@@ -1,15 +1,17 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "interaction-01-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -92,9 +94,10 @@
     },
     {
       "id": "interaction-01-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -210,9 +213,10 @@
     },
     {
       "id": "interaction-01-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -328,9 +332,10 @@
     },
     {
       "id": "interaction-01-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -446,9 +451,10 @@
     },
     {
       "id": "interaction-01-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -564,9 +570,10 @@
     },
     {
       "id": "interaction-01-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -682,9 +689,10 @@
     },
     {
       "id": "interaction-01-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -800,9 +808,10 @@
     },
     {
       "id": "interaction-01-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -918,9 +927,10 @@
     },
     {
       "id": "interaction-01-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1036,9 +1046,10 @@
     },
     {
       "id": "interaction-01-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1154,9 +1165,10 @@
     },
     {
       "id": "interaction-01-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1272,9 +1284,10 @@
     },
     {
       "id": "interaction-01-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1390,9 +1403,10 @@
     },
     {
       "id": "interaction-01-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1508,9 +1522,10 @@
     },
     {
       "id": "interaction-01-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1626,9 +1641,10 @@
     },
     {
       "id": "interaction-01-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-01",
@@ -1744,9 +1760,10 @@
     },
     {
       "id": "interaction-02-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -1829,9 +1846,10 @@
     },
     {
       "id": "interaction-02-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -1947,9 +1965,10 @@
     },
     {
       "id": "interaction-02-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2065,9 +2084,10 @@
     },
     {
       "id": "interaction-02-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2183,9 +2203,10 @@
     },
     {
       "id": "interaction-02-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2301,9 +2322,10 @@
     },
     {
       "id": "interaction-02-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2419,9 +2441,10 @@
     },
     {
       "id": "interaction-02-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2537,9 +2560,10 @@
     },
     {
       "id": "interaction-02-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2655,9 +2679,10 @@
     },
     {
       "id": "interaction-02-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2773,9 +2798,10 @@
     },
     {
       "id": "interaction-02-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -2891,9 +2917,10 @@
     },
     {
       "id": "interaction-02-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -3009,9 +3036,10 @@
     },
     {
       "id": "interaction-02-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -3127,9 +3155,10 @@
     },
     {
       "id": "interaction-02-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -3245,9 +3274,10 @@
     },
     {
       "id": "interaction-02-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-02",
@@ -3363,9 +3393,10 @@
     },
     {
       "id": "interaction-03-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -3448,9 +3479,10 @@
     },
     {
       "id": "interaction-03-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -3566,9 +3598,10 @@
     },
     {
       "id": "interaction-03-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -3684,9 +3717,10 @@
     },
     {
       "id": "interaction-03-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -3802,9 +3836,10 @@
     },
     {
       "id": "interaction-03-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -3920,9 +3955,10 @@
     },
     {
       "id": "interaction-03-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4038,9 +4074,10 @@
     },
     {
       "id": "interaction-03-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4156,9 +4193,10 @@
     },
     {
       "id": "interaction-03-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4274,9 +4312,10 @@
     },
     {
       "id": "interaction-03-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4392,9 +4431,10 @@
     },
     {
       "id": "interaction-03-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4510,9 +4550,10 @@
     },
     {
       "id": "interaction-03-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4628,9 +4669,10 @@
     },
     {
       "id": "interaction-03-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4746,9 +4788,10 @@
     },
     {
       "id": "interaction-03-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-03",
@@ -4864,9 +4907,10 @@
     },
     {
       "id": "interaction-04-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -4949,9 +4993,10 @@
     },
     {
       "id": "interaction-04-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5067,9 +5112,10 @@
     },
     {
       "id": "interaction-04-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5185,9 +5231,10 @@
     },
     {
       "id": "interaction-04-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5303,9 +5350,10 @@
     },
     {
       "id": "interaction-04-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5421,9 +5469,10 @@
     },
     {
       "id": "interaction-04-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5539,9 +5588,10 @@
     },
     {
       "id": "interaction-04-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5657,9 +5707,10 @@
     },
     {
       "id": "interaction-04-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5775,9 +5826,10 @@
     },
     {
       "id": "interaction-04-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -5893,9 +5945,10 @@
     },
     {
       "id": "interaction-04-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -6011,9 +6064,10 @@
     },
     {
       "id": "interaction-04-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -6129,9 +6183,10 @@
     },
     {
       "id": "interaction-04-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-04",
@@ -6247,9 +6302,10 @@
     },
     {
       "id": "interaction-05-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6332,9 +6388,10 @@
     },
     {
       "id": "interaction-05-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6450,9 +6507,10 @@
     },
     {
       "id": "interaction-05-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6568,9 +6626,10 @@
     },
     {
       "id": "interaction-05-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6686,9 +6745,10 @@
     },
     {
       "id": "interaction-05-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6804,9 +6864,10 @@
     },
     {
       "id": "interaction-05-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -6922,9 +6983,10 @@
     },
     {
       "id": "interaction-05-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -7040,9 +7102,10 @@
     },
     {
       "id": "interaction-05-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -7158,9 +7221,10 @@
     },
     {
       "id": "interaction-05-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -7276,9 +7340,10 @@
     },
     {
       "id": "interaction-05-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -7394,9 +7459,10 @@
     },
     {
       "id": "interaction-05-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-05",
@@ -7512,9 +7578,10 @@
     },
     {
       "id": "interaction-06-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -7597,9 +7664,10 @@
     },
     {
       "id": "interaction-06-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -7715,9 +7783,10 @@
     },
     {
       "id": "interaction-06-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -7833,9 +7902,10 @@
     },
     {
       "id": "interaction-06-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -7951,9 +8021,10 @@
     },
     {
       "id": "interaction-06-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8069,9 +8140,10 @@
     },
     {
       "id": "interaction-06-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8187,9 +8259,10 @@
     },
     {
       "id": "interaction-06-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8305,9 +8378,10 @@
     },
     {
       "id": "interaction-06-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8423,9 +8497,10 @@
     },
     {
       "id": "interaction-06-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8541,9 +8616,10 @@
     },
     {
       "id": "interaction-06-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-06",
@@ -8659,9 +8735,10 @@
     },
     {
       "id": "interaction-07-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -8744,9 +8821,10 @@
     },
     {
       "id": "interaction-07-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -8862,9 +8940,10 @@
     },
     {
       "id": "interaction-07-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -8980,9 +9059,10 @@
     },
     {
       "id": "interaction-07-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9098,9 +9178,10 @@
     },
     {
       "id": "interaction-07-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9216,9 +9297,10 @@
     },
     {
       "id": "interaction-07-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9334,9 +9416,10 @@
     },
     {
       "id": "interaction-07-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9452,9 +9535,10 @@
     },
     {
       "id": "interaction-07-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9570,9 +9654,10 @@
     },
     {
       "id": "interaction-07-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-07",
@@ -9688,9 +9773,10 @@
     },
     {
       "id": "interaction-08-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -9773,9 +9859,10 @@
     },
     {
       "id": "interaction-08-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -9891,9 +9978,10 @@
     },
     {
       "id": "interaction-08-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10009,9 +10097,10 @@
     },
     {
       "id": "interaction-08-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10127,9 +10216,10 @@
     },
     {
       "id": "interaction-08-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10245,9 +10335,10 @@
     },
     {
       "id": "interaction-08-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10363,9 +10454,10 @@
     },
     {
       "id": "interaction-08-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10481,9 +10573,10 @@
     },
     {
       "id": "interaction-08-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-08",
@@ -10599,9 +10692,10 @@
     },
     {
       "id": "interaction-09-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -10684,9 +10778,10 @@
     },
     {
       "id": "interaction-09-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -10802,9 +10897,10 @@
     },
     {
       "id": "interaction-09-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -10920,9 +11016,10 @@
     },
     {
       "id": "interaction-09-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -11038,9 +11135,10 @@
     },
     {
       "id": "interaction-09-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -11156,9 +11254,10 @@
     },
     {
       "id": "interaction-09-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -11274,9 +11373,10 @@
     },
     {
       "id": "interaction-09-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-09",
@@ -11392,9 +11492,10 @@
     },
     {
       "id": "interaction-10-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -11477,9 +11578,10 @@
     },
     {
       "id": "interaction-10-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -11595,9 +11697,10 @@
     },
     {
       "id": "interaction-10-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -11713,9 +11816,10 @@
     },
     {
       "id": "interaction-10-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -11831,9 +11935,10 @@
     },
     {
       "id": "interaction-10-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -11949,9 +12054,10 @@
     },
     {
       "id": "interaction-10-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-10",
@@ -12067,9 +12173,10 @@
     },
     {
       "id": "interaction-11-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-11",
@@ -12152,9 +12259,10 @@
     },
     {
       "id": "interaction-11-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-11",
@@ -12270,9 +12378,10 @@
     },
     {
       "id": "interaction-11-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-11",
@@ -12388,9 +12497,10 @@
     },
     {
       "id": "interaction-11-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-11",
@@ -12506,9 +12616,10 @@
     },
     {
       "id": "interaction-11-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-11",
@@ -12624,9 +12735,10 @@
     },
     {
       "id": "interaction-12-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-12",
@@ -12709,9 +12821,10 @@
     },
     {
       "id": "interaction-12-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-12",
@@ -12827,9 +12940,10 @@
     },
     {
       "id": "interaction-12-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-12",
@@ -12945,9 +13059,10 @@
     },
     {
       "id": "interaction-12-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-12",
@@ -13063,9 +13178,10 @@
     },
     {
       "id": "interaction-13-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-13",
@@ -13148,9 +13264,10 @@
     },
     {
       "id": "interaction-13-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-13",
@@ -13266,9 +13383,10 @@
     },
     {
       "id": "interaction-13-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-13",
@@ -13384,9 +13502,10 @@
     },
     {
       "id": "interaction-14-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-14",
@@ -13469,9 +13588,10 @@
     },
     {
       "id": "interaction-14-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-14",
@@ -13587,9 +13707,10 @@
     },
     {
       "id": "interaction-15-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_ids": [
         "oath-15",

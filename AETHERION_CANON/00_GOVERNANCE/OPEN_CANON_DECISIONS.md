@@ -1,6 +1,8 @@
 # Open canon decisions
 
-All entries below are PROPOSED or UNRESOLVED. The package supplies concrete defaults where useful, but does not claim founder approval. A decision is not blocked merely because prose can be written; production gates below identify what must be approved before irreversible implementation.
+**Update, 2027-01-02 (LOG-012):** the owner approved the proposed handling of every decision below. What needs evidence rather than a yes stays open: rights (DEC-016), devices and measurements (DEC-010, DEC-011, DEC-018, and the tests named elsewhere), and per-image art (DEC-008, DEC-009).
+
+All entries below were PROPOSED or UNRESOLVED when written. The package supplies concrete defaults where useful, but does not claim founder approval. A decision is not blocked merely because prose can be written; production gates below identify what must be approved before irreversible implementation.
 
 | ID | Decision and proposed handling | Required approval / evidence | Dependent work |
 |---|---|---|---|

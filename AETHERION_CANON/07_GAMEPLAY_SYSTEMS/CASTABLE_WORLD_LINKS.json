@@ -1,16 +1,18 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "castable-world-linear-ice",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/ice",
       "source_name": "Frost Lance",
@@ -125,10 +127,11 @@
     },
     {
       "id": "castable-world-linear-thunder",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/thunder",
       "source_name": "Storm Lance",
@@ -243,10 +246,11 @@
     },
     {
       "id": "castable-world-linear-meteor",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/meteor",
       "source_name": "Cinder Fall",
@@ -363,10 +367,11 @@
     },
     {
       "id": "castable-world-linear-beam",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/beam",
       "source_name": "Nova Beam",
@@ -481,10 +486,11 @@
     },
     {
       "id": "castable-world-linear-snare",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/snare",
       "source_name": "Voltaic Snare",
@@ -599,10 +605,11 @@
     },
     {
       "id": "castable-world-linear-glacier",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear/glacier",
       "source_name": "Glacial Crown",
@@ -718,10 +725,11 @@
     },
     {
       "id": "castable-world-linear-ext-pyre",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/pyre",
       "source_name": "Pyre Crown",
@@ -836,10 +844,11 @@
     },
     {
       "id": "castable-world-linear-ext-kraken",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/kraken",
       "source_name": "Kraken Crown",
@@ -954,10 +963,11 @@
     },
     {
       "id": "castable-world-linear-ext-electrical",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/electrical",
       "source_name": "Electrical Sphere",
@@ -1073,10 +1083,11 @@
     },
     {
       "id": "castable-world-linear-ext-earth",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/earth",
       "source_name": "Earthen Spire",
@@ -1192,10 +1203,11 @@
     },
     {
       "id": "castable-world-linear-ext-portal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/portal",
       "source_name": "Verdant Gate",
@@ -1312,10 +1324,11 @@
     },
     {
       "id": "castable-world-linear-ext-aether",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/aether",
       "source_name": "Tidewrought Ring",
@@ -1432,10 +1445,11 @@
     },
     {
       "id": "castable-world-linear-ext-firePortal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/firePortal",
       "source_name": "Fire Portal",
@@ -1546,10 +1560,11 @@
     },
     {
       "id": "castable-world-linear-ext-boost",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/boost",
       "source_name": "Electric Boost",
@@ -1666,10 +1681,11 @@
     },
     {
       "id": "castable-world-linear-ext-magic",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/magic",
       "source_name": "Magic Boost",
@@ -1786,10 +1802,11 @@
     },
     {
       "id": "castable-world-linear-ext-fire",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-ext/fire",
       "source_name": "Fire Boost",
@@ -1907,10 +1924,11 @@
     },
     {
       "id": "castable-world-linear-extended-ward",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/ward",
       "source_name": "Volcanic Ward",
@@ -2027,10 +2045,11 @@
     },
     {
       "id": "castable-world-linear-extended-acid",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/acid",
       "source_name": "Caustic Bloom",
@@ -2145,10 +2164,11 @@
     },
     {
       "id": "castable-world-linear-extended-growth",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/growth",
       "source_name": "Arborist's Growth",
@@ -2266,10 +2286,11 @@
     },
     {
       "id": "castable-world-linear-extended-cyber",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/cyber",
       "source_name": "Cyber Serpent",
@@ -2386,10 +2407,11 @@
     },
     {
       "id": "castable-world-linear-extended-venom",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/venom",
       "source_name": "Venom Surge",
@@ -2508,10 +2530,11 @@
     },
     {
       "id": "castable-world-linear-extended-quake",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/quake",
       "source_name": "Monolith Rift",
@@ -2630,10 +2653,11 @@
     },
     {
       "id": "castable-world-linear-extended-ink",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/ink",
       "source_name": "Sumi Tide",
@@ -2749,10 +2773,11 @@
     },
     {
       "id": "castable-world-linear-extended-astral",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/astral",
       "source_name": "Astral Void Blast",
@@ -2869,10 +2894,11 @@
     },
     {
       "id": "castable-world-linear-extended-cascade",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/cascade",
       "source_name": "Baleful Cascade",
@@ -2989,10 +3015,11 @@
     },
     {
       "id": "castable-world-linear-extended-rend",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "linear-extended/rend",
       "source_name": "Celestial Rend",
@@ -3109,10 +3136,11 @@
     },
     {
       "id": "castable-world-handcast-flux",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/flux",
       "source_name": "Shimmering Flux",
@@ -3230,10 +3258,11 @@
     },
     {
       "id": "castable-world-handcast-voidslash",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/voidslash",
       "source_name": "Void Slash",
@@ -3346,10 +3375,11 @@
     },
     {
       "id": "castable-world-handcast-glacial",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/glacial",
       "source_name": "Glacial Shard Storm",
@@ -3463,10 +3493,11 @@
     },
     {
       "id": "castable-world-handcast-shard",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/shard",
       "source_name": "Corrupted Shard",
@@ -3586,10 +3617,11 @@
     },
     {
       "id": "castable-world-handcast-frost",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/frost",
       "source_name": "Glacial Prison",
@@ -3703,10 +3735,11 @@
     },
     {
       "id": "castable-world-handcast-toxic",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/toxic",
       "source_name": "Toxic Shield",
@@ -3821,10 +3854,11 @@
     },
     {
       "id": "castable-world-handcast-phoenix",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/phoenix",
       "source_name": "Serpent Tide Field",
@@ -3939,10 +3973,11 @@
     },
     {
       "id": "castable-world-handcast-monowheel",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/monowheel",
       "source_name": "Monowheel Bot",
@@ -4057,10 +4092,11 @@
     },
     {
       "id": "castable-world-handcast-drone",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "handcast/drone",
       "source_name": "Sentinel Drone",
@@ -4175,10 +4211,11 @@
     },
     {
       "id": "castable-world-casting-shark",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/shark",
       "source_name": "Abyssal Maw",
@@ -4294,10 +4331,11 @@
     },
     {
       "id": "castable-world-casting-chains",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/chains",
       "source_name": "Chains of Penance",
@@ -4411,10 +4449,11 @@
     },
     {
       "id": "castable-world-casting-dragon",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/dragon",
       "source_name": "Dragonfire Circle",
@@ -4530,10 +4569,11 @@
     },
     {
       "id": "castable-world-casting-gyro",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/gyro",
       "source_name": "Stormheart Gyroscope",
@@ -4649,10 +4689,11 @@
     },
     {
       "id": "castable-world-casting-amethyst",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/amethyst",
       "source_name": "Amethyst Verdict",
@@ -4766,10 +4807,11 @@
     },
     {
       "id": "castable-world-casting-tome",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/tome",
       "source_name": "Astral Tome",
@@ -4885,10 +4927,11 @@
     },
     {
       "id": "castable-world-casting-reliquary",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/reliquary",
       "source_name": "Wildroot Reliquary",
@@ -5003,10 +5046,11 @@
     },
     {
       "id": "castable-world-casting-lance",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/lance",
       "source_name": "Starbreaker Lance",
@@ -5121,10 +5165,11 @@
     },
     {
       "id": "castable-world-casting-wolf",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "casting/wolf",
       "source_name": "Astral Fang",
@@ -5238,10 +5283,11 @@
     },
     {
       "id": "castable-world-collective-tempest",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/tempest",
       "source_name": "Tempest Spiral",
@@ -5356,10 +5402,11 @@
     },
     {
       "id": "castable-world-collective-dune",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/dune",
       "source_name": "Dune Scourge",
@@ -5474,10 +5521,11 @@
     },
     {
       "id": "castable-world-collective-prism",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/prism",
       "source_name": "Sunfall Prism",
@@ -5592,10 +5640,11 @@
     },
     {
       "id": "castable-world-collective-chain",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/chain",
       "source_name": "Chain Arc",
@@ -5710,10 +5759,11 @@
     },
     {
       "id": "castable-world-collective-graviton",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/graviton",
       "source_name": "Graviton Collapse",
@@ -5828,10 +5878,11 @@
     },
     {
       "id": "castable-world-collective-blink",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/blink",
       "source_name": "Blink Step",
@@ -5946,10 +5997,11 @@
     },
     {
       "id": "castable-world-collective-sonic",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/sonic",
       "source_name": "Resonance Pulse",
@@ -6062,10 +6114,11 @@
     },
     {
       "id": "castable-world-collective-crimson",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/crimson",
       "source_name": "Crimson Rite",
@@ -6180,10 +6233,11 @@
     },
     {
       "id": "castable-world-collective-swarm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/swarm",
       "source_name": "Meteor Swarm",
@@ -6298,10 +6352,11 @@
     },
     {
       "id": "castable-world-collective-aegis",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/aegis",
       "source_name": "Aegis Bulwark",
@@ -6415,10 +6470,11 @@
     },
     {
       "id": "castable-world-collective-spore",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/spore",
       "source_name": "Spore Bloom",
@@ -6533,10 +6589,11 @@
     },
     {
       "id": "castable-world-collective-chrono",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "collective/chrono",
       "source_name": "Chrono Fracture",
@@ -6651,10 +6708,11 @@
     },
     {
       "id": "castable-world-matrix-new-gale",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/gale",
       "source_name": "Gale Sever",
@@ -6769,10 +6827,11 @@
     },
     {
       "id": "castable-world-matrix-new-emberveil",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/emberveil",
       "source_name": "Emberveil Lattice",
@@ -6887,10 +6946,11 @@
     },
     {
       "id": "castable-world-matrix-new-umbra",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/umbra",
       "source_name": "Umbra Grasp",
@@ -7005,10 +7065,11 @@
     },
     {
       "id": "castable-world-matrix-new-geode",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/geode",
       "source_name": "Geode Eruption",
@@ -7123,10 +7184,11 @@
     },
     {
       "id": "castable-world-matrix-new-aetherblade",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/aetherblade",
       "source_name": "Aetherblade Cascade",
@@ -7241,10 +7303,11 @@
     },
     {
       "id": "castable-world-matrix-new-mirage",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/mirage",
       "source_name": "Mirage Construct",
@@ -7360,10 +7423,11 @@
     },
     {
       "id": "castable-world-matrix-new-bloodroot",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/bloodroot",
       "source_name": "Bloodroot Thorns",
@@ -7478,10 +7542,11 @@
     },
     {
       "id": "castable-world-matrix-new-ionstorm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/ionstorm",
       "source_name": "Ion Storm Pillar",
@@ -7596,10 +7661,11 @@
     },
     {
       "id": "castable-world-matrix-new-obsidianwall",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/obsidianwall",
       "source_name": "Obsidian Wall",
@@ -7714,10 +7780,11 @@
     },
     {
       "id": "castable-world-matrix-new-starfall",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/starfall",
       "source_name": "Starfall Rite",
@@ -7832,10 +7899,11 @@
     },
     {
       "id": "castable-world-matrix-new-voidstep",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/voidstep",
       "source_name": "Voidstep Rift",
@@ -7950,10 +8018,11 @@
     },
     {
       "id": "castable-world-matrix-new-crystallineheart",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "matrix-new/crystallineheart",
       "source_name": "Crystalline Heart",
@@ -8069,10 +8138,11 @@
     },
     {
       "id": "castable-world-atlas-relay",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/relay",
       "source_name": "Arc Relay",
@@ -8187,10 +8257,11 @@
     },
     {
       "id": "castable-world-atlas-recall",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/recall",
       "source_name": "Chrono Recall",
@@ -8306,10 +8377,11 @@
     },
     {
       "id": "castable-world-atlas-parallax",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/parallax",
       "source_name": "Parallax Blink",
@@ -8425,10 +8497,11 @@
     },
     {
       "id": "castable-world-atlas-sanctuary",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/sanctuary",
       "source_name": "Dawn Sanctuary",
@@ -8543,10 +8616,11 @@
     },
     {
       "id": "castable-world-atlas-polarity",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/polarity",
       "source_name": "Polarity Garden",
@@ -8661,10 +8735,11 @@
     },
     {
       "id": "castable-world-atlas-echoes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/echoes",
       "source_name": "Hall of Echoes",
@@ -8780,10 +8855,11 @@
     },
     {
       "id": "castable-world-atlas-chakram",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/chakram",
       "source_name": "Vector Chakram",
@@ -8898,10 +8974,11 @@
     },
     {
       "id": "castable-world-atlas-reversal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/reversal",
       "source_name": "Aegis Reversal",
@@ -9016,10 +9093,11 @@
     },
     {
       "id": "castable-world-atlas-stillpoint",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/stillpoint",
       "source_name": "Stillpoint",
@@ -9134,10 +9212,11 @@
     },
     {
       "id": "castable-world-atlas-refractor",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "atlas/refractor",
       "source_name": "Prism Refractor",
@@ -9252,10 +9331,11 @@
     },
     {
       "id": "castable-world-codex-solarlash",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/solarlash",
       "source_name": "Solar Lash",
@@ -9370,10 +9450,11 @@
     },
     {
       "id": "castable-world-codex-permafrost",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/permafrost",
       "source_name": "Permafrost Bloom",
@@ -9488,10 +9569,11 @@
     },
     {
       "id": "castable-world-codex-avalanche",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/avalanche",
       "source_name": "Avalanche Wake",
@@ -9606,10 +9688,11 @@
     },
     {
       "id": "castable-world-codex-maelstrom",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/maelstrom",
       "source_name": "Maelstrom Vortex",
@@ -9724,10 +9807,11 @@
     },
     {
       "id": "castable-world-codex-riptide",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/riptide",
       "source_name": "Riptide Lash",
@@ -9841,10 +9925,11 @@
     },
     {
       "id": "castable-world-codex-zephyr",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/zephyr",
       "source_name": "Zephyr Shuriken",
@@ -9958,10 +10043,11 @@
     },
     {
       "id": "castable-world-codex-downburst",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/downburst",
       "source_name": "Downburst",
@@ -10076,10 +10162,11 @@
     },
     {
       "id": "castable-world-codex-pollen",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/pollen",
       "source_name": "Pollen Nova",
@@ -10193,10 +10280,11 @@
     },
     {
       "id": "castable-world-codex-seedstorm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/seedstorm",
       "source_name": "Seedstorm Volley",
@@ -10310,10 +10398,11 @@
     },
     {
       "id": "castable-world-codex-plague",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/plague",
       "source_name": "Plague Swarm",
@@ -10428,10 +10517,11 @@
     },
     {
       "id": "castable-world-codex-miasma",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/miasma",
       "source_name": "Miasma Spit",
@@ -10545,10 +10635,11 @@
     },
     {
       "id": "castable-world-codex-nebula",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/nebula",
       "source_name": "Nebula Collapse",
@@ -10663,10 +10754,11 @@
     },
     {
       "id": "castable-world-codex-nightfall",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/nightfall",
       "source_name": "Nightfall Scythe",
@@ -10780,10 +10872,11 @@
     },
     {
       "id": "castable-world-codex-wraiths",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/wraiths",
       "source_name": "Wraith Host",
@@ -10898,10 +10991,11 @@
     },
     {
       "id": "castable-world-codex-sanguine",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/sanguine",
       "source_name": "Sanguine Tide",
@@ -11015,10 +11109,11 @@
     },
     {
       "id": "castable-world-codex-glyphs",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/glyphs",
       "source_name": "Glyph Barrage",
@@ -11132,10 +11227,11 @@
     },
     {
       "id": "castable-world-codex-hourglass",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/hourglass",
       "source_name": "Hourglass Sunder",
@@ -11250,10 +11346,11 @@
     },
     {
       "id": "castable-world-codex-basalt",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/basalt",
       "source_name": "Basalt Columns",
@@ -11368,10 +11465,11 @@
     },
     {
       "id": "castable-world-codex-seraph",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/seraph",
       "source_name": "Seraphic Descent",
@@ -11486,10 +11584,11 @@
     },
     {
       "id": "castable-world-codex-balllightning",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/balllightning",
       "source_name": "Ball Lightning",
@@ -11604,10 +11703,11 @@
     },
     {
       "id": "castable-world-codex-railgun",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/railgun",
       "source_name": "Railgun Lance",
@@ -11722,10 +11822,11 @@
     },
     {
       "id": "castable-world-codex-orbital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "source_uid": "codex/orbital",
       "source_name": "Orbital Strike",

@@ -1,7 +1,7 @@
 {
   "scope": "Negative fixtures in disposable copy; PASS means the intended corruption was detected.",
   "counts": {
-    "PASS": 40,
+    "PASS": 42,
     "FAIL": 0
   },
   "fixtures": [
@@ -52,6 +52,18 @@
       "status": "PASS",
       "expected": "Invalid content is rejected",
       "observed": "record_metadata:WORLD_REGION_GRAPH.json"
+    },
+    {
+      "fixture": "approval_without_source",
+      "status": "PASS",
+      "expected": "Invalid content is rejected",
+      "observed": "record_metadata:WORLD_REGION_GRAPH.json"
+    },
+    {
+      "fixture": "renamed_baseline_poi",
+      "status": "PASS",
+      "expected": "Invalid content is rejected",
+      "observed": "baseline_63_pois_preserved"
     },
     {
       "fixture": "dependency_cycle",

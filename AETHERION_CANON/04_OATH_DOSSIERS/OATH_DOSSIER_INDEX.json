@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -55,11 +56,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-01"
@@ -112,11 +114,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-02"
@@ -169,11 +172,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-03"
@@ -226,11 +230,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-04"
@@ -283,11 +288,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-05"
@@ -340,11 +346,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-06"
@@ -397,11 +404,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-07"
@@ -454,11 +462,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-08"
@@ -511,11 +520,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-09"
@@ -568,11 +578,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-10"
@@ -625,11 +636,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-11"
@@ -682,11 +694,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-12"
@@ -739,11 +752,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-13"
@@ -796,11 +810,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-14"
@@ -853,11 +868,12 @@
         "Palette and materials",
         "Production assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "coverage": "Authored; requires human content approval and separate asset/runtime gates",
       "id": "dossier-15"

@@ -1,15 +1,17 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "pvp-castle-siege",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "name": "Scheduled castle siege",
       "participants": "Two declared teams; neutral civilians stay outside combat flags",
@@ -51,9 +53,10 @@
     },
     {
       "id": "pvp-node-war",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "name": "Regional node war",
       "participants": "Two opted-in teams with neutral service participation",
@@ -95,9 +98,10 @@
     },
     {
       "id": "pvp-three-way",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "name": "Three-way territorial conflict",
       "participants": "Three declared teams; neutral contracts cannot secretly flag participants",

@@ -1,17 +1,19 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-ASSET-PROPOSAL",
-    "SRC-ABILITY-MATRIX-4c4a1eb"
+    "SRC-ABILITY-MATRIX-4c4a1eb",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "coverage_policy": "Documentation, reference artwork, imported source implementations and approved/validated production assets are different measures. Shared silhouette sheets may appear under multiple Oaths; do not sum per-Oath reference counts to recover unique file count.",
   "records": [
     {
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 17,
@@ -328,9 +330,10 @@
     },
     {
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 13,
@@ -647,9 +650,10 @@
     },
     {
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 16,
@@ -966,9 +970,10 @@
     },
     {
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 13,
@@ -1285,9 +1290,10 @@
     },
     {
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 7,
@@ -1604,9 +1610,10 @@
     },
     {
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -1923,9 +1930,10 @@
     },
     {
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -2242,9 +2250,10 @@
     },
     {
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -2561,9 +2570,10 @@
     },
     {
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -2880,9 +2890,10 @@
     },
     {
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -3199,9 +3210,10 @@
     },
     {
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 7,
@@ -3518,9 +3530,10 @@
     },
     {
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 7,
@@ -3837,9 +3850,10 @@
     },
     {
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 8,
@@ -4156,9 +4170,10 @@
     },
     {
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 7,
@@ -4475,9 +4490,10 @@
     },
     {
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "production_requirement_families": 34,
       "reference_image_count": 7,

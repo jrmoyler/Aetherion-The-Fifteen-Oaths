@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-ASSET-PROPOSAL"
+    "SRC-ASSET-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -12,13 +13,14 @@
       "oath_id": "oath-01",
       "region_id": "region-01",
       "name": "KILN OATH",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-090",
         "REF-091",
-        "REF-113"
+        "REF-113",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-021",
@@ -85,13 +87,14 @@
       "oath_id": "oath-02",
       "region_id": "region-02",
       "name": "RIME ARCHIVE",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-088",
         "REF-089",
-        "REF-112"
+        "REF-112",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-015",
@@ -154,13 +157,14 @@
       "oath_id": "oath-03",
       "region_id": "region-03",
       "name": "STORM RELAY",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-085",
         "REF-087",
-        "REF-111"
+        "REF-111",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-006",
@@ -226,13 +230,14 @@
       "oath_id": "oath-04",
       "region_id": "region-04",
       "name": "TIDAL COVENANT",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-084",
         "REF-086",
-        "REF-110"
+        "REF-110",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-000",
@@ -296,13 +301,14 @@
       "oath_id": "oath-05",
       "region_id": "region-05",
       "name": "FAULT CHOIR",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-082",
         "REF-083",
-        "REF-109"
+        "REF-109",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-052",
@@ -360,13 +366,14 @@
       "oath_id": "oath-06",
       "region_id": "region-06",
       "name": "REED RESONANCE",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-080",
         "REF-081",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-050",
@@ -424,13 +431,14 @@
       "oath_id": "oath-07",
       "region_id": "region-07",
       "name": "GRAFT SANCTUARY",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-078",
         "REF-079",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-048",
@@ -489,13 +497,14 @@
       "oath_id": "oath-08",
       "region_id": "region-08",
       "name": "BITTERGLASS GUILD",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-076",
         "REF-077",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-045",
@@ -554,13 +563,14 @@
       "oath_id": "oath-09",
       "region_id": "region-09",
       "name": "OATH OF DAYBREAK",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-074",
         "REF-075",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-044",
@@ -618,13 +628,14 @@
       "oath_id": "oath-10",
       "region_id": "region-10",
       "name": "TIDAL OBSERVATORY",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-072",
         "REF-073",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-042",
@@ -684,13 +695,14 @@
       "oath_id": "oath-11",
       "region_id": "region-11",
       "name": "THE MISSING COURT",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-070",
         "REF-071",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-040",
@@ -748,13 +760,14 @@
       "oath_id": "oath-12",
       "region_id": "region-12",
       "name": "SANGUINE COVENANT",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-067",
         "REF-069",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-038",
@@ -812,13 +825,14 @@
       "oath_id": "oath-13",
       "region_id": "region-13",
       "name": "FOLDED THEATRE",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-066",
         "REF-068",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-035",
@@ -876,13 +890,14 @@
       "oath_id": "oath-14",
       "region_id": "region-14",
       "name": "ESCAPEMENT ROAD",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-064",
         "REF-065",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-033",
@@ -941,13 +956,14 @@
       "oath_id": "oath-15",
       "region_id": "region-15",
       "name": "IMPULSE FOUNDRY",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-ASSET-PROPOSAL",
         "REF-062",
         "REF-063",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "reference_ids": [
         "reference-031",

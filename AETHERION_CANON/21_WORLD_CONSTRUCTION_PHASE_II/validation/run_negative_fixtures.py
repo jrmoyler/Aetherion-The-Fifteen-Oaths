@@ -27,6 +27,8 @@ def main():
   mutation('mandatory_oath','TRANSPORT_ROUTE_REGISTRY.json',lambda d:d['records'][0].update(ordinary_oath_requirement='oath-01'),'ordinary_access:')
   mutation('unresolved_reference','WORLD_REGION_GRAPH.json',lambda d:d['records'][0]['baseline_poi_ids'].append('p2-poi-99-missing'),'cross_references_resolve')
   mutation('false_approval','WORLD_REGION_GRAPH.json',lambda d:d['records'][0].update(canon_status='APPROVED'),'record_metadata:')
+  mutation('approval_without_source','WORLD_REGION_GRAPH.json',lambda d:d['records'][0].update(canon_status='LOCKED',source_ids=['P2-SRC-PROPOSAL']),'record_metadata:')
+  mutation('renamed_baseline_poi','WORLD_POI_REGISTRY.json',lambda d:d['records'][0].update(name='Elsewhere'),'baseline_63_pois_preserved')
   def cycle(d):
    a,b=d['records'][:2];a['dependencies']=[b['id']];b['dependencies']=[a['id']]
   mutation('dependency_cycle','ENVIRONMENT_ASSET_REGISTRY.json',cycle,'dependency_graph_acyclic')

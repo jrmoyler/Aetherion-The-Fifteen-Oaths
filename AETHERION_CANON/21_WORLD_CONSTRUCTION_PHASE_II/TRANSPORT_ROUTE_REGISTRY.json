@@ -1,19 +1,21 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "records": [
     {
       "id": "p2-route-01-01-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-01-02",
       "name": "Moraine stair road",
@@ -71,11 +73,12 @@
     },
     {
       "id": "p2-route-01-01-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-01-05",
       "name": "Caldera saddle road",
@@ -132,11 +135,12 @@
     },
     {
       "id": "p2-route-01-01-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-01-07",
       "name": "Ash orchard descent",
@@ -193,11 +197,12 @@
     },
     {
       "id": "p2-route-02-02-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-02-03",
       "name": "Northern archive traverse",
@@ -254,11 +259,12 @@
     },
     {
       "id": "p2-route-02-02-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-02-05",
       "name": "Archive quarry descent",
@@ -315,11 +321,12 @@
     },
     {
       "id": "p2-route-03-03-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-03-05",
       "name": "Choir gorge shoulder",
@@ -376,11 +383,12 @@
     },
     {
       "id": "p2-route-03-03-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-03-06",
       "name": "Shared Saddle road",
@@ -438,11 +446,12 @@
     },
     {
       "id": "p2-route-03-03-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-03-09",
       "name": "Southern relay descent",
@@ -499,11 +508,12 @@
     },
     {
       "id": "p2-route-04-04-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-04-07",
       "name": "Root estuary causeway",
@@ -561,11 +571,12 @@
     },
     {
       "id": "p2-route-04-04-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-04-08",
       "name": "Treatment channel road",
@@ -624,11 +635,12 @@
     },
     {
       "id": "p2-route-05-05-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-05-07",
       "name": "Forest quarry road",
@@ -685,11 +697,12 @@
     },
     {
       "id": "p2-route-05-05-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-05-08",
       "name": "Choirwater towpath",
@@ -748,11 +761,12 @@
     },
     {
       "id": "p2-route-05-05-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-05-09",
       "name": "Divide survey pass",
@@ -810,11 +824,12 @@
     },
     {
       "id": "p2-route-06-06-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-06-09",
       "name": "Dawn escarpment road",
@@ -872,11 +887,12 @@
     },
     {
       "id": "p2-route-06-06-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-06-10",
       "name": "Headland ridge road",
@@ -933,11 +949,12 @@
     },
     {
       "id": "p2-route-06-06-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-06-13",
       "name": "Hush valley descent",
@@ -994,11 +1011,12 @@
     },
     {
       "id": "p2-route-07-07-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-07-08",
       "name": "Forest fen margin",
@@ -1056,11 +1074,12 @@
     },
     {
       "id": "p2-route-08-08-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-08-09",
       "name": "Clear terrace road",
@@ -1118,11 +1137,12 @@
     },
     {
       "id": "p2-route-08-08-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-08-12",
       "name": "Redland filter road",
@@ -1180,11 +1200,12 @@
     },
     {
       "id": "p2-route-09-09-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-09-12",
       "name": "Dawnrun upper highway",
@@ -1242,11 +1263,12 @@
     },
     {
       "id": "p2-route-09-09-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-09-13",
       "name": "Common valley road",
@@ -1303,11 +1325,12 @@
     },
     {
       "id": "p2-route-10-10-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-10-13",
       "name": "Veilwater headland descent",
@@ -1364,11 +1387,12 @@
     },
     {
       "id": "p2-route-10-10-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-10-11",
       "name": "Eastern cliff inland road",
@@ -1425,11 +1449,12 @@
     },
     {
       "id": "p2-route-11-11-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-11-13",
       "name": "Witness spring road",
@@ -1486,11 +1511,12 @@
     },
     {
       "id": "p2-route-11-11-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-11-14",
       "name": "Karst terrace road",
@@ -1547,11 +1573,12 @@
     },
     {
       "id": "p2-route-11-11-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-11-15",
       "name": "Veilwater lower road",
@@ -1609,11 +1636,12 @@
     },
     {
       "id": "p2-route-12-12-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-12-13",
       "name": "Red hill low pass",
@@ -1670,11 +1698,12 @@
     },
     {
       "id": "p2-route-12-12-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-12-14",
       "name": "Dawn terrace highway",
@@ -1732,11 +1761,12 @@
     },
     {
       "id": "p2-route-13-13-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-13-14",
       "name": "Manydoor freight road",
@@ -1794,11 +1824,12 @@
     },
     {
       "id": "p2-route-14-14-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "baseline_route_id": "route-14-15",
       "name": "Counterpoise freight crossing",
@@ -1859,11 +1890,12 @@
   "mode_catalog": [
     {
       "id": "p2-mode-09-walkable-routes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "walkable_routes",
       "name": "Ordinary walking",
@@ -1879,11 +1911,12 @@
     },
     {
       "id": "p2-mode-09-roads",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "roads",
       "name": "Ordinary roads",
@@ -1899,11 +1932,12 @@
     },
     {
       "id": "p2-mode-15-bridges",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "bridges",
       "name": "Bridges and causeways",
@@ -1919,11 +1953,12 @@
     },
     {
       "id": "p2-mode-03-mountain-passes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "mountain_passes",
       "name": "Mountain passes",
@@ -1939,11 +1974,12 @@
     },
     {
       "id": "p2-mode-06-climbing-paths",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "climbing_paths",
       "name": "Climbing paths",
@@ -1959,11 +1995,12 @@
     },
     {
       "id": "p2-mode-04-rivers",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "rivers",
       "name": "River ferries and barges",
@@ -1979,11 +2016,12 @@
     },
     {
       "id": "p2-mode-08-canals",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "canals",
       "name": "Canals and locks",
@@ -1999,11 +2037,12 @@
     },
     {
       "id": "p2-mode-04-maritime-routes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "maritime_routes",
       "name": "Coastal maritime routes",
@@ -2019,11 +2058,12 @@
     },
     {
       "id": "p2-mode-06-gliding-routes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "gliding_routes",
       "name": "Gliding routes",
@@ -2039,11 +2079,12 @@
     },
     {
       "id": "p2-mode-05-underground-passages",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "underground_passages",
       "name": "Underground passages",
@@ -2059,11 +2100,12 @@
     },
     {
       "id": "p2-mode-07-mount-paths",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "mount_paths",
       "name": "Mount and pack paths",
@@ -2079,11 +2121,12 @@
     },
     {
       "id": "p2-mode-09-trade-highways",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "trade_highways",
       "name": "Trade highways",
@@ -2099,11 +2142,12 @@
     },
     {
       "id": "p2-mode-09-teleportation-infrastructure",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "teleportation_infrastructure",
       "name": "Chartered teleportation",
@@ -2119,11 +2163,12 @@
     },
     {
       "id": "p2-mode-03-storm-relay-transportation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "storm_relay_transportation",
       "name": "Storm Relay grounded carriers",
@@ -2139,11 +2184,12 @@
     },
     {
       "id": "p2-mode-14-escapement-road-vehicles",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "escapement_road_vehicles",
       "name": "Escapement Road vehicles",
@@ -2159,11 +2205,12 @@
     },
     {
       "id": "p2-mode-10-observatory-gravity-traversal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "observatory_gravity_traversal",
       "name": "Observatory ballast platforms",
@@ -2179,11 +2226,12 @@
     },
     {
       "id": "p2-mode-11-hidden-court-void-passages",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "hidden_court_void_passages",
       "name": "The Missing Court threshold passages",
@@ -2199,11 +2247,12 @@
     },
     {
       "id": "p2-mode-04-swimming",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "swimming",
       "name": "Swimming and optional diving",
@@ -2219,11 +2268,12 @@
     },
     {
       "id": "p2-mode-06-local-cable-lifts",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "local_cable_lifts",
       "name": "Conventional cable lifts",
@@ -2239,11 +2289,12 @@
     },
     {
       "id": "p2-mode-11-morph-traversal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "mode_key": "morph_traversal",
       "name": "Bounded optional traversal morphs",
@@ -2260,11 +2311,12 @@
   ],
   "coastal_service": {
     "id": "p2-transport-04-southern-coastwise-service",
-    "canon_status": "PROPOSED",
+    "canon_status": "LOCKED",
     "source_ids": [
       "P2-SRC-FOUNDATION",
       "P2-SRC-DIRECTIVE",
-      "P2-SRC-PROPOSAL"
+      "P2-SRC-PROPOSAL",
+      "P2-SRC-APPROVAL"
     ],
     "endpoint_poi_ids": [
       "poi-04-capital",

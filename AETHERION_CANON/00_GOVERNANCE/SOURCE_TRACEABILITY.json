@@ -134,6 +134,16 @@
       "verification_status": "READ_IN_CURRENT_CONVERSATION",
       "canon_status": "LOCKED",
       "scope": "Records role-civilians, role-quest-givers, role-wandering-unbound and region-02, and the three passages on the supporting cast in the world bible and the character arcs. Records that these link to (other characters, places, quests) keep their own status"
+    },
+    {
+      "id": "SRC-FOUNDER-ALL-APPROVAL",
+      "title": "Owner approves everything proposed, and asks for it to be built",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Every design in this package that stood as PROPOSED on 2027-01-02. Design approval only: it does not settle UNRESOLVED entries, grant third-party rights, accept an individual image as final art, or show that anything is built, tested or measured"
     }
   ]
 }

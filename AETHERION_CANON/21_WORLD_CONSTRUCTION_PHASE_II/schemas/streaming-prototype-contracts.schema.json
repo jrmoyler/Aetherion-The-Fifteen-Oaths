@@ -13,7 +13,7 @@
       "const": "1.0.0"
     },
     "canon_status": {
-      "const": "PROPOSED"
+      "enum": ["PROPOSED", "LOCKED"]
     },
     "records": {
       "type": "array",
@@ -108,7 +108,7 @@
             "pattern": "^p2-streaming-09-[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
           "canon_status": {
-            "const": "PROPOSED"
+            "enum": ["PROPOSED", "LOCKED"]
           },
           "source_ids": {
             "type": "array",
@@ -118,7 +118,8 @@
               "enum": [
                 "P2-SRC-FOUNDATION",
                 "P2-SRC-DIRECTIVE",
-                "P2-SRC-PROPOSAL"
+                "P2-SRC-PROPOSAL",
+                "P2-SRC-APPROVAL"
               ]
             }
           },

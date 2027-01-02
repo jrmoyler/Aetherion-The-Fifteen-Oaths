@@ -67,7 +67,7 @@
                   "type": "string",
                   "minLength": 1,
                   "enum": [
-                    "PROPOSED"
+                    "PROPOSED", "LOCKED"
                   ]
                 },
                 "behavior_boundary": {

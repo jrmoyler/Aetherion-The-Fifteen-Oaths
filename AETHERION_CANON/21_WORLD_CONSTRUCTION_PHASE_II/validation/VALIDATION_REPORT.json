@@ -1,40 +1,40 @@
 {
-  "generated_at_utc": "2026-10-13T19:21:20.712562+00:00",
+  "generated_at_utc": "2027-01-02T03:25:41.353612+00:00",
   "input_sha256": {
-    "SOURCE_INVENTORY.json": "dbd06b2da3ba45ca90c7788951b44d4a7b38cc35b9fd9d778c82d99a0026ac26",
-    "ARCHITECTURAL_KIT_REGISTRY.json": "145f41ec58c34483362465fcc61f90455d471ed13f4cf39ea91f81c00386433e",
-    "REGION_BLUEPRINT_INDEX.json": "c53e5400d63e17823d75c8944f02d8d39ab76eea3274f267295ddc0a90b02999",
-    "REGIONAL_ECOLOGY_PROFILES.json": "a6874b23296b41d4acf970e77c76f7fbe7a052cfc83549ea9c77f5a31c2c3204",
-    "STREAMING_PROTOTYPE_CONTRACTS.json": "93848bc1e3d4b42fea6a8e3c647f59e8cf4a84473d452fb0ab48f70804bf498c",
+    "DELIVERABLE_MANIFEST.json": "35a497356b3f5d7d1d4125e3662013f96850f8912433c3f92a0cd1a3e4f1c45c",
+    "WORLD_POI_REGISTRY.json": "f7818db888117a332d0e7d3b76cabd35d003c75517171024ad6b49c31e061783",
     "ENVIRONMENT_REFERENCE_EVIDENCE.json": "69bd3edd696cafcd04dd24091fcb9d4958a3162b580e5a371e54f977fb3fdb93",
-    "WORLD_REGION_GRAPH.json": "25b086c36506a3dba47ce629684aedb3476e8d24567ee43a7b2f3ff94c53c96b",
-    "SETTLEMENT_REGISTRY.json": "7f92b8b3fbae272d40204e18bfdeddeb5cc3a3ded15f16f5587353aeca374466",
-    "WORLD_POI_REGISTRY.json": "920134133e69ee9aa56522981c989cc553969f9228581fb01c2e025db1267a48",
-    "CAPITAL_LAYOUT_REGISTRY.json": "3e78d1ff99d4ffecada096e027aeb22e219ec97dba4e3339f0935301fef9356c",
-    "WORLD_EVENT_REGISTRY.json": "f9daf537d4945b47a506033f63d7a94b79dc0138bc71551d84d995810df4502f",
-    "DELIVERABLE_MANIFEST.json": "07920f0a93a0a0b5ffc98c9dba038ad62d8df90e14a1897c82088012d1c0e928",
-    "TRANSPORT_ROUTE_REGISTRY.json": "86aff3bb0008dde11d343fadc8a465be9e52c521e473e408d3a20259a179a91a",
-    "ENVIRONMENT_ASSET_REGISTRY.json": "5cca3c25b0943aca297e8857d34fda8fdf9c5dc21396ced9f1e1178806f1ea8a",
-    "schemas/region-blueprint-index.schema.json": "000e42612f1a4e4e8199cb0474855a95ebdd5bb72ac256a57273fbc5a529b202",
-    "schemas/world_event_registry.schema.json": "751d850a12aa593071008922c39ac1d540deae91070177e695d634a4396708b6",
+    "ENVIRONMENT_ASSET_REGISTRY.json": "5e2059abd2216c7c2d401f40d171e278705a3cfa1cb4c394494bf636e425cbf9",
+    "SETTLEMENT_REGISTRY.json": "126fa6288a3794a15285645447e3a7674f8166abfc88fb928a5ce5be78c712b6",
+    "REGIONAL_ECOLOGY_PROFILES.json": "590fdca28e52adabef454e566dd9b5cb193af57ccdca83ebd6601e7af7e8ae51",
+    "WORLD_EVENT_REGISTRY.json": "89f6e5400c4f8b54ca3301c39f11e4ad63b3d7ecb473555235e34e11b0977737",
+    "REGION_BLUEPRINT_INDEX.json": "fe5d56e3473a0ca1a89877a6f95e77c65c1317bf9b35955f019541ba6bdcace2",
+    "CAPITAL_LAYOUT_REGISTRY.json": "f9c0181f952e33a27a465140a0ff38da507973f6f763e94ab395058fe5be1cb7",
+    "ARCHITECTURAL_KIT_REGISTRY.json": "2ce691b6e80c284b9d7829f52b54700619b66e3d3c192d86ea8bb3d1d9249c59",
+    "TRANSPORT_ROUTE_REGISTRY.json": "00f6fb28a34ed93f5891312069024154a4ff517cf5079105859230f94ad3efe6",
+    "STREAMING_PROTOTYPE_CONTRACTS.json": "ce5b89150924967f58b4255bf016609c049172c227cf02c3ef3cabde5da591a7",
+    "WORLD_REGION_GRAPH.json": "0b9c8793a4cfe9ccac340312a6b7e2accf819e931c062d20b8ff569c760dd42b",
+    "SOURCE_INVENTORY.json": "866aecf674612cb69f9c4165fd905920e7d1f314570308103d2dc90cd135818f",
+    "schemas/world-poi.schema.json": "38e6c37a9bd4bb2abb5a87acdafa992ee03bcd68ed9623aa768731c8ceb110cd",
+    "schemas/region-blueprint-index.schema.json": "3edce33bbf6cd607be6150533406d06bedcb25fc4e92e727cf639452874597b5",
+    "schemas/environment-asset-registry.schema.json": "15677b878442c1bddfd22c9aea7ea66fd44cd1d6dc31751df4f2cf185831fb30",
+    "schemas/world_event_registry.schema.json": "f99c702e6fe39b6be3141109fcb571395d64ae2b169a5e2e3e5ad33d68a551da",
+    "schemas/regional_ecology_profiles.schema.json": "178f9d4cde7fa4d4d295b6506e2f11ab8720e4ba5b5f828fcbd30ab6bc65c85d",
+    "schemas/transport-route-registry.schema.json": "4226000fd484dcdff5a3388bd47993ca785391069b5a0de455ddb21b0bfe5cae",
+    "schemas/streaming-prototype-contracts.schema.json": "17f31ae5eeb4479dbacaa23aacbf08566d7eebb10b2112f565ed6c15f118ad44",
+    "schemas/settlement.schema.json": "c8d09e79520706da394c0c0d9ac84091f3df6f8194541e5bec98758932587eda",
     "schemas/source-inventory.schema.json": "224a284fc10a76532b3e51422f84df433dae2e323ff00ee59a5b33686180fc42",
-    "schemas/transport-route-registry.schema.json": "b730aeebe41b835592be28abc9ab0c15107950dc076d6ed5bbd7faf26191900a",
-    "schemas/world-region-graph.schema.json": "9b151668b1519330a8f515562a956430087a5af19ec476cbe1dc7cd6e4bfa530",
-    "schemas/streaming-prototype-contracts.schema.json": "affae4368accc236543eb1d470980ff8722702a90f5d44e54e279aac5cd277ef",
-    "schemas/architectural-kit-registry.schema.json": "2400455abab3e12d0adff925e2bb9ee676d2ac0c62f5db59b7ac2ee8c50ebf81",
-    "schemas/settlement.schema.json": "ab29c22a5cbae80a25a6c6a17584ba8ad717ba53b0757ef2c4128ee1343c5772",
-    "schemas/environment-asset-registry.schema.json": "c5e0eacdf60616d20cc777a7879d9725f6c8c87f3bdbdf4a6dbf27b744534d8d",
-    "schemas/regional_ecology_profiles.schema.json": "152db5e3974f51aded3bbe5cc0f977d0a2a4ee2747771ce219fa1e6f37a7c049",
+    "schemas/architectural-kit-registry.schema.json": "7cd2e1e3d008da777cd22c3640a695e0c22c35c40998672b0bea6f4851fb39fb",
     "schemas/deliverable-manifest.schema.json": "41faad3830d304e605744614f30f590f8507e383f30739c507bb182966994d1d",
-    "schemas/world-poi.schema.json": "d92fe6b2653a27aab8088713d2878b1985a33986739b2781dc1b10d925e8b15b",
-    "schemas/environment-reference-evidence.schema.json": "19b79b82bbc957a2a3b2a1911beee0b888ff7bfbf0dea944e0d1c82d2c16093f",
-    "schemas/capital-layout.schema.json": "10fcfab573625745280bc256192aea44ddcec7149ce59d0a4d7e889f9becb7f1"
+    "schemas/environment-reference-evidence.schema.json": "d918c7dcbbbe47207fd658cff44e82657550eaf1efc22bf85e41719beb87c861",
+    "schemas/capital-layout.schema.json": "bdda5145c1dfb846f47ab5bf1329b0f70716bb6f94fa640267e666dafd77da45",
+    "schemas/world-region-graph.schema.json": "05e9c199a1664ab6565bb928ce22e74bc47a4777736a5b0b9c5be769897398f9"
   },
   "scope": "Static specification validation only; no implementation or founder approval implied.",
   "counts": {
-    "PASS": 450,
+    "PASS": 445,
     "FAIL": 0,
-    "SKIPPED": 0,
+    "SKIPPED": 5,
     "HUMAN_REVIEW": 5
   },
   "checks": [
@@ -149,82 +149,22 @@
       "detail": "15; expected 15"
     },
     {
+      "check": "schema_valid:schemas/world-poi.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/world-poi.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
       "check": "schema_valid:schemas/region-blueprint-index.schema.json",
       "status": "PASS",
       "detail": ""
     },
     {
       "check": "schema_strict:schemas/region-blueprint-index.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/world_event_registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/world_event_registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/source-inventory.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/source-inventory.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/transport-route-registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/transport-route-registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/world-region-graph.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/world-region-graph.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/streaming-prototype-contracts.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/streaming-prototype-contracts.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/architectural-kit-registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/architectural-kit-registry.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/settlement.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/settlement.schema.json",
       "status": "PASS",
       "detail": ""
     },
@@ -239,6 +179,16 @@
       "detail": ""
     },
     {
+      "check": "schema_valid:schemas/world_event_registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/world_event_registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
       "check": "schema_valid:schemas/regional_ecology_profiles.schema.json",
       "status": "PASS",
       "detail": ""
@@ -249,22 +199,62 @@
       "detail": ""
     },
     {
+      "check": "schema_valid:schemas/transport-route-registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/transport-route-registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_valid:schemas/streaming-prototype-contracts.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/streaming-prototype-contracts.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_valid:schemas/settlement.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/settlement.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_valid:schemas/source-inventory.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/source-inventory.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_valid:schemas/architectural-kit-registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_strict:schemas/architectural-kit-registry.schema.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
       "check": "schema_valid:schemas/deliverable-manifest.schema.json",
       "status": "PASS",
       "detail": ""
     },
     {
       "check": "schema_strict:schemas/deliverable-manifest.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_valid:schemas/world-poi.schema.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_strict:schemas/world-poi.schema.json",
       "status": "PASS",
       "detail": ""
     },
@@ -289,312 +279,12 @@
       "detail": ""
     },
     {
-      "check": "schema_present:SOURCE_INVENTORY.json",
-      "status": "PASS",
-      "detail": "schemas/source-inventory.schema.json"
-    },
-    {
-      "check": "schema_instance:SOURCE_INVENTORY.json",
+      "check": "schema_valid:schemas/world-region-graph.schema.json",
       "status": "PASS",
       "detail": ""
     },
     {
-      "check": "schema_present:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": "schemas/architectural-kit-registry.schema.json"
-    },
-    {
-      "check": "schema_instance:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": "schemas/region-blueprint-index.schema.json"
-    },
-    {
-      "check": "schema_instance:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": "schemas/regional_ecology_profiles.schema.json"
-    },
-    {
-      "check": "schema_instance:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": "schemas/streaming-prototype-contracts.schema.json"
-    },
-    {
-      "check": "schema_instance:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": "schemas/environment-reference-evidence.schema.json"
-    },
-    {
-      "check": "schema_instance:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": "schemas/world-region-graph.schema.json"
-    },
-    {
-      "check": "schema_instance:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": "schemas/settlement.schema.json"
-    },
-    {
-      "check": "schema_instance:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:SETTLEMENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": "schemas/world-poi.schema.json"
-    },
-    {
-      "check": "schema_instance:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:WORLD_POI_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": "schemas/capital-layout.schema.json"
-    },
-    {
-      "check": "schema_instance:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:CAPITAL_LAYOUT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "schema_present:WORLD_EVENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": "schemas/world_event_registry.schema.json"
-    },
-    {
-      "check": "schema_instance:WORLD_EVENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:WORLD_EVENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "records_nonempty:WORLD_EVENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "record_metadata:WORLD_EVENT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "unique_ids:WORLD_EVENT_REGISTRY.json",
+      "check": "schema_strict:schemas/world-region-graph.schema.json",
       "status": "PASS",
       "detail": ""
     },
@@ -629,32 +319,62 @@
       "detail": ""
     },
     {
-      "check": "schema_present:TRANSPORT_ROUTE_REGISTRY.json",
+      "check": "schema_present:WORLD_POI_REGISTRY.json",
       "status": "PASS",
-      "detail": "schemas/transport-route-registry.schema.json"
+      "detail": "schemas/world-poi.schema.json"
     },
     {
-      "check": "schema_instance:TRANSPORT_ROUTE_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "envelope:TRANSPORT_ROUTE_REGISTRY.json",
+      "check": "schema_instance:WORLD_POI_REGISTRY.json",
       "status": "PASS",
       "detail": ""
     },
     {
-      "check": "records_nonempty:TRANSPORT_ROUTE_REGISTRY.json",
+      "check": "envelope:WORLD_POI_REGISTRY.json",
       "status": "PASS",
       "detail": ""
     },
     {
-      "check": "record_metadata:TRANSPORT_ROUTE_REGISTRY.json",
+      "check": "records_nonempty:WORLD_POI_REGISTRY.json",
       "status": "PASS",
       "detail": ""
     },
     {
-      "check": "unique_ids:TRANSPORT_ROUTE_REGISTRY.json",
+      "check": "record_metadata:WORLD_POI_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:WORLD_POI_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": "schemas/environment-reference-evidence.schema.json"
+    },
+    {
+      "check": "schema_instance:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:ENVIRONMENT_REFERENCE_EVIDENCE.json",
       "status": "PASS",
       "detail": ""
     },
@@ -685,6 +405,286 @@
     },
     {
       "check": "unique_ids:ENVIRONMENT_ASSET_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": "schemas/settlement.schema.json"
+    },
+    {
+      "check": "schema_instance:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": "schemas/regional_ecology_profiles.schema.json"
+    },
+    {
+      "check": "schema_instance:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:REGIONAL_ECOLOGY_PROFILES.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": "schemas/world_event_registry.schema.json"
+    },
+    {
+      "check": "schema_instance:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:WORLD_EVENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": "schemas/region-blueprint-index.schema.json"
+    },
+    {
+      "check": "schema_instance:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": "schemas/capital-layout.schema.json"
+    },
+    {
+      "check": "schema_instance:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": "schemas/architectural-kit-registry.schema.json"
+    },
+    {
+      "check": "schema_instance:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:ARCHITECTURAL_KIT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": "schemas/transport-route-registry.schema.json"
+    },
+    {
+      "check": "schema_instance:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:TRANSPORT_ROUTE_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": "schemas/streaming-prototype-contracts.schema.json"
+    },
+    {
+      "check": "schema_instance:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": "schemas/world-region-graph.schema.json"
+    },
+    {
+      "check": "schema_instance:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "envelope:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "records_nonempty:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "record_metadata:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "unique_ids:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "schema_present:SOURCE_INVENTORY.json",
+      "status": "PASS",
+      "detail": "schemas/source-inventory.schema.json"
+    },
+    {
+      "check": "schema_instance:SOURCE_INVENTORY.json",
       "status": "PASS",
       "detail": ""
     },
@@ -1120,8 +1120,8 @@
     },
     {
       "check": "source_reference_paths",
-      "status": "PASS",
-      "detail": ""
+      "status": "SKIPPED",
+      "detail": "Supply --foundation to check baseline source paths."
     },
     {
       "check": "architecture_fifteen_oaths",
@@ -1165,13 +1165,13 @@
     },
     {
       "check": "reference_hashes_independently_verified",
-      "status": "PASS",
-      "detail": ""
+      "status": "SKIPPED",
+      "detail": "Supply baseline repository to recompute hashes."
     },
     {
       "check": "source_inventory_hashes_verified",
-      "status": "PASS",
-      "detail": ""
+      "status": "SKIPPED",
+      "detail": "Supply baseline repository to recompute hashes."
     },
     {
       "check": "capital_layout_coverage",
@@ -1719,42 +1719,7 @@
       "detail": ""
     },
     {
-      "check": "region_oath_alignment:SOURCE_INVENTORY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:ARCHITECTURAL_KIT_REGISTRY.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:REGION_BLUEPRINT_INDEX.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:REGIONAL_ECOLOGY_PROFILES.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:STREAMING_PROTOTYPE_CONTRACTS.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:ENVIRONMENT_REFERENCE_EVIDENCE.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:WORLD_REGION_GRAPH.json",
-      "status": "PASS",
-      "detail": ""
-    },
-    {
-      "check": "region_oath_alignment:SETTLEMENT_REGISTRY.json",
+      "check": "region_oath_alignment:DELIVERABLE_MANIFEST.json",
       "status": "PASS",
       "detail": ""
     },
@@ -1764,7 +1729,22 @@
       "detail": ""
     },
     {
-      "check": "region_oath_alignment:CAPITAL_LAYOUT_REGISTRY.json",
+      "check": "region_oath_alignment:ENVIRONMENT_REFERENCE_EVIDENCE.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:ENVIRONMENT_ASSET_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:SETTLEMENT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:REGIONAL_ECOLOGY_PROFILES.json",
       "status": "PASS",
       "detail": ""
     },
@@ -1774,7 +1754,17 @@
       "detail": ""
     },
     {
-      "check": "region_oath_alignment:DELIVERABLE_MANIFEST.json",
+      "check": "region_oath_alignment:REGION_BLUEPRINT_INDEX.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:CAPITAL_LAYOUT_REGISTRY.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:ARCHITECTURAL_KIT_REGISTRY.json",
       "status": "PASS",
       "detail": ""
     },
@@ -1784,7 +1774,17 @@
       "detail": ""
     },
     {
-      "check": "region_oath_alignment:ENVIRONMENT_ASSET_REGISTRY.json",
+      "check": "region_oath_alignment:STREAMING_PROTOTYPE_CONTRACTS.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:WORLD_REGION_GRAPH.json",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "region_oath_alignment:SOURCE_INVENTORY.json",
       "status": "PASS",
       "detail": ""
     },
@@ -2305,13 +2305,13 @@
     },
     {
       "check": "repository_unchanged:destination",
-      "status": "PASS",
-      "detail": "HEAD 5dce9edae0bb3587eb7c72433395e7d5a19857ea; worktree clean"
+      "status": "SKIPPED",
+      "detail": "Supply optional repository path to verify locally."
     },
     {
       "check": "repository_unchanged:source",
-      "status": "PASS",
-      "detail": "HEAD 4c4a1eb6de6b17fba94c6a074d28cb6b9f32d451; worktree clean"
+      "status": "SKIPPED",
+      "detail": "Supply optional repository path to verify locally."
     }
   ]
 }

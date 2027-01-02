@@ -1,9 +1,10 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
-    "SRC-GOVERNANCE-PROPOSAL"
+    "SRC-GOVERNANCE-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "scoring_order": [
     "dependency_importance",
@@ -33,9 +34,10 @@
         "Each selected reference has explicit approval evidence or remains unresolved",
         "Original bytes and supersession history retained"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -57,10 +59,11 @@
         "Applicable behavior evidence per castable",
         "GPU and device gates tested separately, no metadata-only VERIFIED status"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-ABILITY-MATRIX-4c4a1eb"
+        "SRC-ABILITY-MATRIX-4c4a1eb",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -81,9 +84,10 @@
         "DEC-001 and DEC-002 explicitly resolved",
         "Three ending directions preserve agency and meaningful costs"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -107,9 +111,10 @@
         "Watersheds and climate transitions reviewed",
         "Relative map not mistaken for final scale"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -134,9 +139,10 @@
         "Measured frame-time/memory/load evidence",
         "Prototype versus validated budgets distinguished"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -161,9 +167,10 @@
         "Replay gives same authoritative result",
         "Counterplay/recovery and accessible feedback tested"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -188,9 +195,10 @@
         "Sockets/articulation/collision validated",
         "No recolor substitution"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -217,10 +225,11 @@
         "Save/disconnect recovery tested",
         "Player understands obligations before accepting"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-WORLD-PROPOSAL",
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -245,9 +254,10 @@
         "Ownership survives reputation/territory changes",
         "No required repetitive punitive upkeep"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -273,9 +283,10 @@
         "Mount/morph access and counterplay bounded",
         "Navigation/animation/scale checks executed"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-ASSET-PROPOSAL"
+        "SRC-ASSET-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -301,9 +312,10 @@
         "Supply/CC/respawn and anti-grief limits tested",
         "World reconstruction reaches a safe baseline"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -325,10 +337,11 @@
         "Unknown rights retained as blocked",
         "Attributions shipped with affected assets"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ABILITY-MATRIX-4c4a1eb",
-        "SRC-USER-DIRECTIVE"
+        "SRC-USER-DIRECTIVE",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -353,10 +366,11 @@
         "Index the 69 source castables without a dedicated sheet in the recovered set; search again before commissioning replacements.",
         "Approve source-faithful layered phase references and accessible cues before treating them as atlases or runtime textures."
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-GOVERNANCE-PROPOSAL"
+        "SRC-GOVERNANCE-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -381,10 +395,11 @@
         "Document rights, attenuation, concurrency, captions and reduced-motion behavior; no source audio service was recovered.",
         "Test UI symbols at small size, grayscale, mono audio and mobile viewing distances."
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-GOVERNANCE-PROPOSAL"
+        "SRC-GOVERNANCE-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -406,10 +421,11 @@
         "Run source tests, migration/adapter tests, wrapper build, canon schemas and negative fixtures on the exact branch commit.",
         "Test origin checks, serialized async selection/casting, stale requests and teardown before allowing untrusted embedding."
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-GOVERNANCE-PROPOSAL"
+        "SRC-GOVERNANCE-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -434,10 +450,11 @@
         "Exercise all first-Oath routes against ending prerequisites; no deadlock from declining an initiation.",
         "Review consequences for civilians and antagonists rather than assigning whole realms moral alignment."
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-GOVERNANCE-PROPOSAL"
+        "SRC-GOVERNANCE-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -462,10 +479,11 @@
         "Test interrupted saves, incompatible schema versions, rollback and explicit narrative irreversible-choice warnings.",
         "Archive superseded proposals and affected asset/quest IDs with founder approval evidence."
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
-        "SRC-GOVERNANCE-PROPOSAL"
+        "SRC-GOVERNANCE-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     }
   ]
