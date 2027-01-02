@@ -76,7 +76,7 @@ function pickKind(S, p, holding) {
 }
 const crowded = (S, at) => S.lairs.some((l) => near2(l, at) < 90 * 90) || S.camps.some((c) => near2(c, at) < 34 * 34)
   || S.storyEncounters.some((s) => !s.resolved && near2(s, at) < 60 * 60) || S.rifts.list.some((r) => near2(r, at) < 60 * 60);
-const busy = (S, p) => p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
+const busy = (S, p) => p.match || p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
 /** On a walking leg of the opening: after the breach, while the story sends the hero to a person or a shrine. */
 const opening = (S, p) => S.roads.on && p.campaignStep >= 4 && !campaignFinished(p) && (p.road.met ?? 0) < OPENING.most
   && [...p.quests.values()].some((q) => q.chapter && !q.done && ['talk', 'discover', 'interact'].includes(q.kind));

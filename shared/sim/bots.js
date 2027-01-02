@@ -57,7 +57,7 @@ function findPrey(S, b, r) {
   return best;
 }
 
-function walk(S, b, tx, tz, dt, stop = 0.5, sprint = false) {
+export function walk(S, b, tx, tz, dt, stop = 0.5, sprint = false) {
   const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
   if (d <= stop) { b.anim = 'idle'; return d; }
   const sp = CLASSES[b.cls].moveSpeed * (sprint ? 1.35 : 1) * moveMul(b);
@@ -135,7 +135,39 @@ function runTodo(S, b) {
   }
 }
 
+/** An adventurer called to one side of a match (wars.js). It is not one of the realm's own wanderers and leaves with the match. */
+export function recruit(S, lvl, home, x, z) {
+  const id = S.nextId('p');
+  S.addPlayer(id, { t: 'hello', name: pickBotName(S), oath: S.rng.pick(OATHS).id, cls: S.rng() < 0.55 ? 'ninja' : 'sorcerer' }, null, { bot: true, lvl, home });
+  const b = S.players.get(id);
+  b.brain = { next: 0 }; b.x = x; b.z = z; b.y = S.groundY(x, z);
+  S.grid.move(b); S.pgrid.move(b);
+  return b;
+}
+
+/** Close with `t` and use the best technique that is ready. `go(x, z, stop)` walks. */
+export function strike(S, b, t, go) {
+  const want = b.cls === 'ninja' ? 2.4 : 15;
+  const d = Math.hypot(t.x - b.x, t.z - b.z);
+  if (d > want) { go(t.x, t.z, want * 0.85); return; }
+  b.anim = 'idle';
+  b.ry = Math.atan2(t.x - b.x, t.z - b.z);
+  if ((S.tickN + b.idn) % 4 !== 0) return;
+  // highest ready slot with mana, else basic
+  let slot = 0;
+  for (let s = 5; s >= 1; s--) {
+    const ab = b.hotbar[s];
+    if (!ab || b.cds[s] > S.t || b.mp < ab.mana) continue;
+    if (ab.range && d > ab.range + 1 && ab.shape !== 'self' && ab.shape !== 'summon') continue;
+    if (s === 5 && t.role === 'common' && t.hp < t.mhp * 0.5) continue;
+    slot = s; break;
+  }
+  if (slot === 0 && b.cds[0] > S.t) return;
+  S.castFor(b, { t: 'cast', slot, target: t.id, aim: { x: t.x, y: t.y, z: t.z } });
+}
+
 export function thinkBot(S, b, dt) {
+  if (b.match) return S.warThink(b, dt);
   const br = b.brain;
   runTodo(S, b);
   if (!b.alive) {
@@ -171,29 +203,7 @@ export function thinkBot(S, b, dt) {
     if (!t && !straggling && b.hp > b.mhp * 0.55) t = findPrey(S, b, br.dest?.kind === 'camp' ? 30 : 18);
     if (t) b.tgt = t.id;
   }
-  if (t) {
-    const want = b.cls === 'ninja' ? 2.4 : 15;
-    const d = Math.hypot(t.x - b.x, t.z - b.z);
-    if (d > want) walk(S, b, t.x, t.z, dt, want * 0.85);
-    else {
-      b.anim = 'idle';
-      b.ry = Math.atan2(t.x - b.x, t.z - b.z);
-      if ((S.tickN + b.idn) % 4 === 0) {
-        // highest ready slot with mana, else basic
-        let slot = 0;
-        for (let s = 5; s >= 1; s--) {
-          const ab = b.hotbar[s];
-          if (!ab || b.cds[s] > S.t || b.mp < ab.mana) continue;
-          if (ab.range && d > ab.range + 1 && ab.shape !== 'self' && ab.shape !== 'summon') continue;
-          if (s === 5 && t.role === 'common' && t.hp < t.mhp * 0.5) continue;
-          slot = s; break;
-        }
-        if (slot === 0 && b.cds[0] > S.t) return;
-        S.castFor(b, { t: 'cast', slot, target: t.id, aim: { x: t.x, y: t.y, z: t.z } });
-      }
-    }
-    return;
-  }
+  if (t) { strike(S, b, t, (x, z, stop) => walk(S, b, x, z, dt, stop)); return; }
   // low health: rest until recovered
   if (b.hp < b.mhp * 0.5 || (b.mp < b.mmp * 0.25)) {
     b.anim = 'idle';

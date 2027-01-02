@@ -25,6 +25,7 @@ export const UNLOCKS = Object.freeze([
   U(7, 'rift-3', 'road', 'Rifts of the third depth', 'Harder tears, and more shards inside.', 'Violet diamonds on the map. They open by themselves as you travel.', MAP),
   U(8, 'workings', 'power', 'Eteru Workings', 'Castings of the second size.', 'Put one in a slot from the Spellbook.', { label: 'Open the Spellbook', window: 'spellbook' }),
   U(8, 'roads', 'road', 'The roads wake', 'Ambushes and tolls wait for those who walk between towns.', 'Once the first story is told, go on foot. A mount rides past them.', MAP),
+  U(9, 'wars', 'mode', 'The war grounds', 'Sieges and field wars, side against side, for whoever wishes.', 'Sign up under War grounds. Adventurers fill the empty places, so you may go alone.', { label: 'See the war grounds', window: 'wars' }),
   U(10, 'trophy', 'space', 'Camp: Trophy Post', 'A mark for every lair you have emptied and every watch you have kept.', 'Raise it at a camp with a workbench. It fills as you do.', CAMP),
   U(10, 'hunters', 'road', 'Hunters on the road', 'Elites follow a name like yours, and veterans come in pairs.', 'Keep a draught on your belt when you walk.', MAP),
   U(12, 'foreign-2', 'power', 'A second foreign technique', 'Room in your hand for two arts of other Oaths.', 'Know your own element to its second step, then ask a trainer abroad.', { label: 'Open Covenant', window: 'covenant' }),

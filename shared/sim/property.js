@@ -54,6 +54,7 @@ const say = (S, op, e, src, el) => S.ev({ type: 'prop', op, id: e.id, sub: e.pub
 export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
   const P = S.property;
   if (!P || !(force > 0)) return;
+  S.warBlow?.(src, x, z, reach, force, covers, once); // a gate under siege (wars.js) takes the same blows
   for (const town of P.towns) {
     const span = SAFE_RADIUS + reach;
     if ((town.x - x) ** 2 + (town.z - z) ** 2 > span * span) continue;

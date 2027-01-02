@@ -69,3 +69,6 @@ SYSTEMS.push(rescue); // after records: a helped win is still marked when the re
 import * as gifts from './gifts.js'; // economy: what heroes give the towns
 import * as daily from './daily.js'; // daily loop: the day's board
 SYSTEMS.push(gifts, daily);
+
+import * as wars from './wars.js'; // matches over ground that can be held
+SYSTEMS.push(wars);
