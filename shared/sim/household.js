@@ -16,7 +16,7 @@ import { partyOf } from './social.js';
 import { count, give, lacking, learn, makeObject, removeObject, spend } from './wilds.js';
 import * as home from './home.js';
 
-const PLANS = 4, BANK_REACH = 4.5, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+const PLANS = 4, LINES_TAUGHT = 12 /* casts a day that teach: letting fish go is free, so it must not be a way to mastery */, BANK_REACH = 4.5, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v : []), whole = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 const near = (e, p, r) => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 < r * r;
 
@@ -60,7 +60,7 @@ function answer(S, p, m) {
     c.said = c.step === 2 ? 'Not that. The line complains, and you feel it in time. Look once more.' : 'Nothing comes to it. You wind in, and look again.'; return home.changed(S, p);
   }
   c.step++; c.out = []; c.said = ['A good place. Now what are they feeding on?', 'Something takes it. Now mind the line: there is no hurry.', ''][c.step - 1] ?? '';
-  if (c.step === 3) { const id = castPlan(c.oath, c.seed).fish, first = !p.home.fish[id]; c.fish = id; c.first = first; p.home.fish[id] = Math.min(9999, (p.home.fish[id] ?? 0) + 1); learn(S, p, 'gathering', c.clean ? 6 : 4); p.saveDirty = true; }
+  if (c.step === 3) { const id = castPlan(c.oath, c.seed).fish, first = !p.home.fish[id]; c.fish = id; c.first = first; p.home.fish[id] = Math.min(9999, (p.home.fish[id] ?? 0) + 1); if (p.home.lines[0] !== day(S)) p.home.lines = [day(S), 0]; if (p.home.lines[1]++ < LINES_TAUGHT) learn(S, p, 'gathering', c.clean ? 6 : 4); p.saveDirty = true; }
   home.changed(S, p);
 }
 /** In the net: n 1 to keep it, 0 to let it go. A water that is resting gives nothing to keep, and nobody is the poorer for it. */
@@ -164,8 +164,8 @@ export function readRec(S, oath, r) {
   return { plans: list(r.plans).slice(0, PLANS).map((q) => ({ pieces: readPieces(oath, obj(q).pieces).pieces })).filter((q) => q.pieces.length), herd: whole(h.n, HERD_MAX) ? { n: whole(h.n, HERD_MAX), at: t(h.at), fed: t(h.fed) } : null, hall: r.hall === true };
 }
 export const saveRec = (r) => ({ ...(r.plans.length && { plans: r.plans }), ...(r.herd && { herd: r.herd }), ...(r.hall && { hall: true }) });
-export const readOwn = (s) => ({ cast: null, fish: Object.fromEntries(Object.entries(obj(s.fish)).filter(([k, n]) => own(FISH, k) && whole(n, 9999)).map(([k, n]) => [k, whole(n, 9999)])), finish: Object.fromEntries(Object.entries(obj(s.finish)).filter(([k, f]) => own(HOMES, k) && own(FINISHES, f))) });
-export const saveOwn = (h) => ({ ...(Object.keys(h.fish).length && { fish: { ...h.fish } }), ...(Object.keys(h.finish).length && { finish: { ...h.finish } }) });
+export const readOwn = (s) => ({ cast: null, lines: [whole(list(s.lines)[0], 1e6), whole(list(s.lines)[1], 999)], fish: Object.fromEntries(Object.entries(obj(s.fish)).filter(([k, n]) => own(FISH, k) && whole(n, 9999)).map(([k, n]) => [k, whole(n, 9999)])), finish: Object.fromEntries(Object.entries(obj(s.finish)).filter(([k, f]) => own(HOMES, k) && own(FINISHES, f))) });
+export const saveOwn = (h) => ({ ...(Object.keys(h.fish).length && { fish: { ...h.fish }, lines: [...h.lines] }), ...(Object.keys(h.finish).length && { finish: { ...h.finish } }) });
 /** Joined: a room given to a hall that is gone, or that somebody else now leads, is an ordinary home again. */
 export function joined(S, p) { const s = seatOf(S, p); if (s) s.me.name = p.name; for (const [o, r] of Object.entries(p.home.homes)) r.hall = !!s && s.me.rank === 'founder' && s.h.oath === o; }
 export const planView = (rec, store) => rec.plans.map((q) => [q.pieces.length, shortOf(rec, store, q)]);

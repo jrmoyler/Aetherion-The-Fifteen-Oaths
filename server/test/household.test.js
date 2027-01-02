@@ -42,6 +42,7 @@ test('fishing is three readings and a choice; its water is shared, rests, and gr
   for (let i = 0; i < WATER_FULL + 3; i++) play(1); assert.equal(meat(), WATER_FULL, 'the water gives only what it can spare'); assert.equal(w.S.waters['oath-03'].left, 0); say(w, p, 'net', { n: 0 }); w.later(1800000); say(w, p, 'wind'); play(1); assert.equal(meat(), WATER_FULL + 1); assert.equal(w.S.waters['oath-03'].left, 2);
   say(w, p, 'cast'); const s = castPlan('oath-03', p.home.cast.seed).steps[0]; say(w, p, 'line', { n: (s.act + 1) % 3 }); assert.equal(p.home.cast.step, 0); assert.equal(p.home.cast.clean, false); put(w, p, x + 60, z); say(w, p, 'line', { n: s.act }); assert.equal(p.home.cast, null);
   assert.ok(Object.values(p.home.fish).reduce((a, b) => a + b, 0) > 10);
+  const xp = () => p.wilds.xp.gathering; put(w, p, x, z + .5); while (p.home.lines[1] < 12) play(0); const top = xp(); play(0); play(0); assert.equal(xp(), top, 'a day teaches only so much');
 });
 
 test('a finish moves worth about inside a piece and never adds any', () => {
