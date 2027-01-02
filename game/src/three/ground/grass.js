@@ -20,6 +20,9 @@ const RINGS = {
 };
 RINGS.ultra = [{ ...RINGS.high[0], per: 110, to: [16, 25] }, { ...RINGS.high[1], from: [14, 24], to: [50, 70] }, { ...RINGS.high[2], per: 7, from: [48, 68], to: [110, 165] }];
 
+/** How much of the ground a tier's blades hide, which is how much shade they may throw on it. */
+const COVER = { low: .25, medium: .6 };
+
 function block({ edge, per, seg, wide }, seed) {
   const r = rng(seed), blades = Math.round(edge * edge * per), rows = seg + 1, position = [], root = [], blade = [], index = [];
   let cx = 0, cz = 0;
@@ -73,8 +76,8 @@ const GROW = /* glsl */`
       vec2 q = vec2(dot(xz, WIND_WAY), dot(xz, vec2(-WIND_WAY.y, WIND_WAY.x)) + (tvn(xz * .19) - .5) * 7.); soil *= 1. + g.y * (tvn(q * vec2(.13, .62) + 3.) - .5) * .34;
     #endif
     // Its own green: brighter and a little warmer than the earth, every sixth tuft gone to straw.
-    float dry = smoothstep(.72, 1., blade.z + (n1 - .5) * .5) * (1. - .7 * far);
-    vec3 tip = soil * mix(vec3(1.62, 1.55, 1.12), vec3(1.14, 1.12, 1.02), far) * (1. + (blade.y - .5) * .3); tip = mix(tip, vec3(dot(soil, vec3(.36, .56, .08))) * vec3(2.05, 1.72, .84), dry * .5);
+    float plain = max(far, .8 * (1. - uGrassReach.z)), dry = smoothstep(.72, 1., blade.z + (n1 - .5) * .5) * (1. - .7 * far);
+    vec3 tip = soil * mix(vec3(1.62, 1.55, 1.12), vec3(1.14, 1.12, 1.02), plain) * (1. + (blade.y - .5) * .3); tip = mix(tip, vec3(dot(soil, vec3(.36, .56, .08))) * vec3(2.05, 1.72, .84), dry * .5);
     vec3 wet = vec3(1. - .36 * state.r * (1. - snow)); soil *= wet; tip *= wet;
     soil = mix(soil, vec3(.05, .045, .04), burnt * .92); tip = mix(tip, vec3(.075, .062, .05), burnt * .92); soil = mix(soil, vec3(.87, .9, .94), snow); tip = mix(tip, vec3(.8, .84, .88), snow * .6);
     vRoot = soil; vLit = tip; vShade = shadeDepth(g.y, away) * (1. - snow);
@@ -83,7 +86,7 @@ const GROW = /* glsl */`
 export function createGrass(ctx, atlas, wind) {
   const tier = ctx.quality?.name ?? 'high', rings = RINGS[tier] ?? RINGS.high, group = new THREE.Group(); group.name = 'Grass';
   const eye = { value: new THREE.Vector3() }, blow = { value: new THREE.Vector2(.5, .2) }, last = rings.at(-1).to;
-  growthUniforms.uGrassReach.value.set(last[0] * .25, last[1] * .85);
+  growthUniforms.uGrassReach.value.set(last[0] * .25, last[1] * .85, COVER[tier] ?? 1);
   const { uSurfaceMap, uSurfaceRect, uSurfaceAmbient } = surfaceUniforms;
   const material = (ring) => {
     const m = new THREE.MeshStandardMaterial({ name: 'grass', side: THREE.DoubleSide, roughness: .72, metalness: 0 }); m.envMapIntensity = .7;

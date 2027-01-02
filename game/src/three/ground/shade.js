@@ -1,14 +1,15 @@
 // The shade at the foot of growth: cool, lit by the sky and through the leaves, never grey. Blades, stems and the soil
 // between them take the same one, and lose it over the same distance, so that where the last blade ends the ground
 // already has the tone of the field. It is a tint by height: no shadow map, no pass.
-import { Vector2 } from 'three';
+import { Vector3 } from 'three';
 
 const ROOT = 'vec3(.28, .42, .48)';
-/** Metres over which shade and the brightness of tips ease off; grass.js sets it to where this tier's blades end. */
-export const growthUniforms = { uGrassReach: { value: new Vector2(10, 40) } };
+/** x, y: metres over which shade and the brightness of tips ease off, where this tier's blades end. z: how well its blades
+ * cover the ground (0..1); a thin sward throws less shade and shows brighter tips less. Set by grass.js. */
+export const growthUniforms = { uGrassReach: { value: new Vector3(10, 40, 1) } };
 export const SHADE_GLSL = /* glsl */`
-uniform vec2 uGrassReach; const vec3 ROOT_SHADE = ${ROOT};
-float shadeDepth(float growth, float away) { return smoothstep(.2, .85, growth) * (1. - .88 * smoothstep(uGrassReach.x, uGrassReach.y, away)); }`;
+uniform vec3 uGrassReach; const vec3 ROOT_SHADE = ${ROOT};
+float shadeDepth(float growth, float away) { return uGrassReach.z * smoothstep(.2, .85, growth) * (1. - .88 * smoothstep(uGrassReach.x, uGrassReach.y, away)); }`;
 /** Sun through standing growth, seen against the light. `share` (GLSL): how much of what is seen here is thin leaf. The
  * ground beyond the last blade takes it too, or a field against the sun would end in a dark line. */
 export const fieldGlow = (share) => /* glsl */`
