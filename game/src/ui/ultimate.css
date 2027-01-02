@@ -58,6 +58,13 @@
 #ui .ae-vow.is-full .ae-vow__pips:not(.ae-vow__stock) i.is-lit, #ui .ae-vow.is-loud .ae-vow__pips:not(.ae-vow__stock) i { box-shadow:0 0 7px 1px #ffd98a; }
 #ui .ae-vow.is-loud .ae-vow__label { color:#ffe2a0; }
 #ui.is-touch .ae-vow { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--touch-bottom) + var(--touch-grid-height) + 14px); }
+/* A short screen: it is always there now, so it stays off the hero, between the stick and the buttons, without its flourishes. */
+@media (orientation:landscape) and (max-height:500px) {
+  #ui.is-touch .ae-vow { bottom:84px; gap:6px; }
+  #ui.is-touch .ae-actionbar .ae-vow:not([hidden])::before, #ui.is-touch .ae-actionbar .ae-vow:not([hidden])::after { display:none; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__label { font-size:12px; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__pips:not(.ae-vow__stock) i { width:11px; height:13px; }
+}
 
 #ui.is-pad .ae-ult:has(> .ae-pglyph:not(:empty)) .ae-ult__key { display: none; }
 #ui.is-pad .ae-ult > .ae-pglyph { top: -4px; right: -4px; left: auto; }
