@@ -493,7 +493,7 @@ function waves(S, m, all) {
     const [x, z] = m.g.rallies[i][0], near = all.filter((p) => p.alive && p.match.side !== i && dist(p, m.g.x + x, m.g.z + z) < WARS.campR * (m.g.heart && i === 1 ? .8 : 1)).length, was = s.fallback;
     s.fallback = near >= WARS.campers;
     if (S.t < s.wave) return;
-    s.wave = S.t + WARS.waveMs * (i === 1 && m.phase === 'occupation' ? 1.5 : 1); let n = 0; // the wardens wake beside the courtyard, so they wake less often
+    s.wave = S.t + WARS.waveMs * (i === 1 && m.phase === 'occupation' ? WARS.lateWave : 1); let n = 0; // the wardens wake beside the courtyard, so they wake less often
     for (const p of all) if (!p.alive && p.match.side === i) { revive(S, m, p); n++; }
     if (n) for (const p of all) if (!p.bot && p.match.side === i) S.evTo(p, { type: 'war', op: 'wave', f: m.g.id, n, fallback: s.fallback, moved: was !== s.fallback });
   });
