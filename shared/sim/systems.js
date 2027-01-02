@@ -85,3 +85,5 @@ SYSTEMS.push(beasts); // after wilds: it uses its ground, its pouch limit and it
 import * as meetings from './meetings.js'; // elements that meet: what answering matter does when a technique covers it
 import * as rites from './rites.js'; // two ways into an Oath: by work and by trial
 SYSTEMS.push(meetings, rites);
+import * as wars from './wars.js'; // matches over ground that can be held
+SYSTEMS.push(wars);

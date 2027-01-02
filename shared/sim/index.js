@@ -19,6 +19,7 @@ import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
+import { barred, held as waveHeld, warLedger, warTag } from './wars.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
 import { makeRoom, payFor } from './bag.js';
@@ -433,7 +434,7 @@ class Sim {
       case 'interact': return tapped(this, p, msg, () => this.onInteract(p, msg));
       case 'dialog': return this.onDialog(p, msg);
       case 'travel': return this.onTravel(p, msg);
-      case 'respawn': if (!p.alive && this.t - p.deadAt > 1500) this.respawn(p, false, msg.at === 'shrine'); return;
+      case 'respawn': if (!p.alive && !waveHeld(this, p) && this.t - p.deadAt > 1500) this.respawn(p, false, msg.at === 'shrine'); return;
       case 'equip': return this.equip(p, msg.item, msg.slot);
       case 'swap': return swapWeapons(this, p); // arsenal-sim
       case 'unequip': return this.unequip(p, msg.slot);
@@ -508,7 +509,7 @@ class Sim {
     else if (y < h - 2.5) y = h;
     // motion: the old flat 120 m limit let a client hover anywhere below it and misfired off high
     // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
-    const refused = checkMove(this, p, x, y, z, d, elapsed);
+    const refused = checkMove(this, p, x, y, z, d, elapsed) || (barred(this, p, x, z) && 'wall');
     if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
     p.stride = remaining;
     p.x = x; p.y = y; p.z = z; noteMove(p);
@@ -878,6 +879,10 @@ class Sim {
   }
 
   place(p, x, z, reason, extra) {
+    if (reason === 'ability' && barred(this, p, x, z)) { // a blink or a dash stops short of a wall that stands for this hero
+      const x0 = p.x, z0 = p.z; let f = .9; while (f > 0 && barred(this, p, x0 + (x - x0) * f, z0 + (z - z0) * f)) f -= .1;
+      f = Math.max(0, f - .05); x = x0 + (x - x0) * f; z = z0 + (z - z0) * f;
+    }
     if (p.hall) { if (x < HALL_X) { if (reason === 'ability') ({ x, z } = within(p, x, z)); else leftHall(this, p); } else if (reason === 'ability') ({ x, z } = within(p, x, z)); }
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
@@ -1018,10 +1023,11 @@ class Sim {
     }
     if (dst.k === 'p') {
       this.stats.deaths++;
-      if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
+      const inMatch = this.warFell(dst, credit);
+      if (!inMatch && isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${dst.hall ? 'You will wake at the last place of rest.' : wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${inMatch ? 'You rise with the next wave.' : dst.hall ? 'You will wake at the last place of rest.' : wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }
@@ -1090,7 +1096,7 @@ class Sim {
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
       st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.air = e.air; st.ver = 1;
-      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
+      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; st.mw = warTag(e); }
       return st;
     }
     let d = null;
@@ -1106,6 +1112,7 @@ class Sim {
     if (st.fx !== e.fxVer) { (d ??= { id: e.id }).fx = e.st.map((s) => s.id); st.fx = e.fxVer; }
     if (st.air !== e.air) { (d ??= { id: e.id }).air = !!e.air; st.air = e.air; } // creature-sim: aloft, out of a blade's reach
     if (pl) {
+      if (st.mw !== warTag(e)) { (d ??= { id: e.id }).mw = st.mw = warTag(e); }
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
       if (st.duel !== e.duel) { (d ??= { id: e.id }).duel = e.duel; st.duel = e.duel; }
@@ -1127,7 +1134,7 @@ class Sim {
     if (e.pub) Object.assign(f, e.pub);
     if (e.air) f.air = true; // creature-sim
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
-    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
+    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mw) f.mw = st.mw; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
     return f;
   }
@@ -1136,7 +1143,7 @@ class Sim {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
     if (e.air != null) st.dyn.air = !!e.air; // creature-sim
-    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
+    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mw = st.mw ?? ''; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;
   }
@@ -1208,7 +1215,7 @@ class Sim {
         }
         if (p.bot) thinkBot(this, p, dt);
       } else if (p.bot) thinkBot(this, p, dt);
-      else if (this.t - p.deadAt > 60000) this.respawn(p);
+      else if (this.t - p.deadAt > 60000 && !waveHeld(this, p)) this.respawn(p);
     }
 
     for (let i = 0; i < this.mobs.length; i++) thinkMob(this, this.mobs[i], dt);
@@ -1258,7 +1265,7 @@ class Sim {
     this.nextBotCheck = this.t + 2000;
     const humans = [];
     let bots = 0;
-    for (const p of this.players.values()) { if (p.bot) bots++; else humans.push(p); }
+    for (const p of this.players.values()) { if (!p.bot) humans.push(p); else if (!p.match) bots++; } // adventurers called to a match are its own
     const want = Math.max(0, this.botTarget - humans.length);
     if (bots < want) {
       const n = Math.min(want - bots, bots < 6 ? 6 : 2);
@@ -1267,7 +1274,7 @@ class Sim {
         spawnBot(this, near ? this.regionOf(near.x, near.z) : null);
       }
     } else if (bots > want) {
-      for (const p of this.players.values()) if (p.bot && p.combatUntil < this.t) { this.removePlayer(p.id); break; }
+      for (const p of this.players.values()) if (p.bot && !p.match && p.combatUntil < this.t) { this.removePlayer(p.id); break; }
     }
   }
 
@@ -1308,6 +1315,7 @@ export function createSim(opts = {}) {
     setBots: (n) => { S.botTarget = Math.max(0, n | 0); S.nextBotCheck = 0; },
     startEvent: (kind, region) => startEvent(S, kind, region),
     bonds: () => partyBonds(S),
+    wars: () => warLedger(S),
     timeOfDay: () => S.timeOfDay(),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
