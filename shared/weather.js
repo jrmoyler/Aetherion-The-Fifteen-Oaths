@@ -31,6 +31,8 @@ const LEVEL = { clear: 0, rain: 1, storm: 2 };
 /** Snow, ash and mist never leave their realms: there the change worth telling is thin to thick and back. */
 const told = ([kind, k]) => (kind in LEVEL ? kind : k > HEAVY[kind] ? `heavy ${kind}` : kind);
 const HEAVY = { snow: .42, ash: .3, mist: .4 };
+/** The sky over a realm in a word or two: clear, rain, storm, or how thickly its snow, ash or mist is coming down. */
+export const skyOver = (seed, oath, t) => told(weatherAt(seed, oath, t));
 /** {now, next, in}: what the sky is, what it will be, and the ms until then; next is null when nothing changes for a while. */
 export function forecast(seed, oath, t) {
   const now = told(weatherAt(seed, oath, t));
@@ -49,7 +51,7 @@ export const GROUND = Object.freeze({
   'oath-03': { kind: 'ice', off: .04, name: 'ice on the ridges' },
   'oath-04': { kind: 'mud', off: .04, name: 'mud on the banks' },
   'oath-05': { kind: 'mud', off: .03, name: 'wet canyon floors' },
-  'oath-08': { kind: 'mud', off: .05, name: 'standing water' },
+  'oath-08': { kind: 'mud', off: .05, name: 'standing water', from: .4 },
   'oath-12': { kind: 'mud', off: .04, name: 'flooded pasture' },
   'oath-14': { kind: 'mud', off: .03, name: 'washed verges' },
 });
@@ -63,7 +65,7 @@ const FROM = { mud: .25, ash: .28, ice: .42 };
 /** What is left of a walker's pace on soft ground in this realm now, .95..1. Nothing is lost until the ground is well soaked. */
 export function paceOn(seed, oath, t) {
   const g = GROUND[oath]; if (!g) return 1;
-  return 1 - g.off * Math.max(0, Math.min(1, (soaked(seed, oath, t) - FROM[g.kind]) / .3));
+  return 1 - g.off * Math.max(0, Math.min(1, (soaked(seed, oath, t) - (g.from ?? FROM[g.kind])) / .3));
 }
 /** One line for the board and the field guide, or '' when the ground is firm. */
 export const underfoot = (seed, oath, t) => (paceOn(seed, oath, t) < .99 ? `There is ${GROUND[oath].name}: a little slower off the road, and firm on it.` : '');

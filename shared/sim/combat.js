@@ -1,5 +1,6 @@
 // Combat resolution: ability shapes, damage math, element reactions, statuses, threat.
 // Functions take the simulation instance `S` (see index.js) as their first argument.
+import { artAt } from './regional.js';
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
@@ -545,6 +546,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   if (!d) d = forward(c);
   if (Math.abs(d.x) + Math.abs(d.z) > 0.01) c.ry = Math.atan2(d.x, d.z);
   const ult = slot === 5;
+  if (slot && c.k === 'p') artAt(S, c, el, aim, target); // one job in a regional yard, for a technique of its element
   const range = ab.range ?? 10;
 
   const stance = hasStatus(c, 'stance');

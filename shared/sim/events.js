@@ -32,7 +32,9 @@ function pickRegion(S) {
 
 /** The first event a world sees, and every other one after it, is a regional event where somebody is there to answer it. */
 function nextUp(S) {
-  const W = S.world, region = pickRegion(S), turn = W.turn = (W.turn ?? 0) + 1;
+  const W = S.world, turn = W.turn = (W.turn ?? 0) + 1; let region = pickRegion(S);
+  // Where nobody is waiting for it, trouble starts under the sky its record blames.
+  if (turn % 2 && !regional.linked(S, region) && ![...S.players.values()].some((p) => !p.bot && S.regionOf(p.x, p.z) === region)) region = OATHS.map((o) => o.id).filter((o) => regional.linked(S, o) && !regional.settling(S, o))[S.regional.rng.int(0, 3)] ?? region;
   if (turn % 2 && !W.active.some((e) => e.kind === 'surge') && !regional.settling(S, region) && regional.siteOf(S, region)) return ['surge', region];
   return [S.rng.pick(KINDS.slice(0, 3)), region];
 }

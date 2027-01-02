@@ -11,6 +11,7 @@ import { ESTATES } from '../estates.js';
 import { MATERIALS } from '../crafting.js';
 import { CANON_EVENTS } from './data.js';
 import { REGIONAL, REGIONAL_BY_OATH, REGIONAL_EVENTS, PHASE_MS, UNITS, goalLines } from '../regional.js';
+import { skyOver } from '../weather.js';
 import { makeRng, clamp } from './util.js';
 import { SAFE_RADIUS, WAR_ZONES, WAR_ZONE_RADIUS } from './world.js';
 import { allow, give, lacking, makeObject, openGround, removeObject, spend } from './wilds.js';
@@ -150,13 +151,18 @@ function todo(ev) {
 }
 const tell = (S, ev, state) => S.ev({ type: 'world', kind: 'surge', region: ev.region, state, id: ev.id, until: wall(S, ev.until), x: Math.round(ev.x), z: Math.round(ev.z), mob: null, text: ev.text, ...facts(S, ev) }, 0, 0, true);
 
+/** True while the sky over a realm is the one its record blames. */
+export const linked = (S, oath) => REGIONAL_BY_OATH[oath].when.includes(skyOver(S.seed, oath, S.serverTime()));
+/** The crew's own pace: slower under the weather that made the trouble, and never stopped by it. */
+const crewPace = (S, ev, ms) => ms * (linked(S, ev.region) ? REGIONAL.foul : 1);
+
 /** Called by startEvent once the event has its id: everything a forecast shows. */
 export function begin(S, ev) {
   const def = REGIONAL_BY_OATH[ev.region], s = siteOf(S, ev.region), R = S.regional;
   const old = R.after.get(ev.region); if (old) settle(S, ev.region);
-  Object.assign(ev, { x: s.x, z: s.z, phase: 'forecast', until: S.t + PHASE_MS.forecast, mobs: [], jobs: [], read: [], helpers: new Map(), hands: 0, handAt: 0, helpAt: 0, waveAt: 0, waves: 0, tally: [0, 0, 0] });
+  Object.assign(ev, { x: s.x, z: s.z, phase: 'forecast', until: S.t + PHASE_MS.forecast, mobs: [], jobs: [], read: [], helpers: new Map(), arts: new Set(), hands: 0, handAt: 0, helpAt: 0, waveAt: 0, waves: 0, tally: [0, 0, 0] });
   heart(S, ev.region, 'failing');
-  S.system(`${the(ev.region).replace(/^t/, 'T')}: ${def.sign} ${def.lead} has posted a warning by the road to ${the(s.to)}. Two minutes.`);
+  S.system(`${the(ev.region).replace(/^t/, 'T')}: ${def.sign}${linked(S, ev.region) ? ` ${def.why}` : ''} ${def.lead} has posted a warning by the road to ${the(s.to)}. Two minutes.`);
 }
 function setPhase(S, ev, phase) {
   ev.phase = phase; ev.until = S.t + PHASE_MS[phase];
@@ -178,8 +184,8 @@ export function step(S, ev) {
   if (S.t >= ev.until) return false;
   const live = ev.mobs.filter((i) => S.ents.get(i)?.alive);
   // Freed hands work at their own pace; left quite alone, the crew still manages a job now and then while nothing stalks it.
-  if (ev.hands > 0 && S.t >= ev.handAt) { ev.handAt = S.t + REGIONAL.crew; if (crewJob(S, ev)) ev.hands--; }
-  if (S.t >= ev.helpAt) { ev.helpAt = S.t + REGIONAL.help; if (!live.length) crewJob(S, ev); }
+  if (ev.hands > 0 && S.t >= ev.handAt) { ev.handAt = S.t + crewPace(S, ev, REGIONAL.crew); if (crewJob(S, ev)) ev.hands--; }
+  if (S.t >= ev.helpAt) { ev.helpAt = S.t + crewPace(S, ev, REGIONAL.help); if (!live.length) crewJob(S, ev); }
   if (S.t >= ev.waveAt && live.length < REGIONAL.raiders) { ev.waveAt = S.t + REGIONAL.wave; raid(S, ev); }
   return undefined;
 }
@@ -236,6 +242,20 @@ function drop(S, p) {
   p.youDirty = true;
 }
 
+/**
+ * A technique of the realm's own element, let go beside a job for hands, does that job: one for each hero in each yard, so
+ * hands still do the rest. Carrying and choosing stay with people. True when it was spent on the work.
+ */
+export function artAt(S, p, element, aim, target) {
+  if (p.bot || target || p.mount || !p.alive || p.combatUntil > S.t || !p.regional) return false;
+  const ev = running(S).find((x) => near(x, p, 60) && OATH_BY_ID[x.region].element === element); if (!ev || ev.arts.has(keyOf(p))) return false;
+  const at = aim && near(aim, p, 12) ? aim : p, reach = REGIONAL.reach;
+  const hands = ev.jobs.some((x) => x.act === 'fix') ? 'fix' : 'carry'; // one yard is all carrying: there it moves a load
+  const j = ev.jobs.filter((x) => x.act === hands && x.state === 'open' && (near(x.e, at, reach) || near(x.e, p, reach))).sort((a, b) => Math.hypot(a.e.x - at.x, a.e.z - at.z) - Math.hypot(b.e.x - at.x, b.e.z - at.z))[0]; if (!j) return false;
+  ev.arts.add(keyOf(p)); finish(S, ev, j, p);
+  const def = REGIONAL_BY_OATH[ev.region], g = def.goals[j.goal]; S.sysTo(p, `Your technique does the work of two hands. ${g.say}: ${ev.tally[j.goal]} of ${g.n}. The rest wants people.`);
+  return true;
+}
 function useJob(S, p, ev, j) {
   const def = REGIONAL_BY_OATH[ev.region], g = def.goals[j.goal], R = p.regional;
   if (j.state !== 'open') return S.sysTo(p, j.state === 'done' ? 'That one is done.' : j.state === 'held' ? 'Somebody has that one.' : 'Not that one.');
@@ -309,7 +329,7 @@ export function talk(S, p, n) {
   if (!n.id.startsWith('n-reg-')) return null;
   const ev = S.world.active.find((x) => x.kind === 'surge' && x.region === n.oath); if (!ev) return null;
   const def = REGIONAL_BY_OATH[n.oath];
-  return { text: ev.phase === 'response' ? `"${goalLines(def, ev.tally).join('. ')}. If tools are not your trade, read us the posts out there, or keep the raiders busy. It all frees hands. Nobody is asked to do all of it."` : `"${def.sign} When I give the word there will be work for anyone. ${def.refuge.replace(/^t/, 'T')} is here, by me. If it goes badly the road has a way round, and we mend it."`, options: [{ id: 'bye', label: 'I will see what I can do' }] };
+  return { text: ev.phase === 'response' ? `"${goalLines(def, ev.tally).join('. ')}. If tools are not your trade, read us the posts out there, or keep the raiders busy. It all frees hands. Anyone who can work ${ELEMENT_WORD[OATH_BY_ID[n.oath].element]} may do one job with it. Nobody is asked to do all of it."` : `"${def.sign} When I give the word there will be work for anyone. ${def.refuge.replace(/^t/, 'T')} is here, by me. If it goes badly the road has a way round, and we mend it."`, options: [{ id: 'bye', label: 'I will see what I can do' }] };
 }
 export function kill(S, p, m) {
   if (!m.surge) return;
@@ -381,7 +401,7 @@ export function pack(S) {
     after: Object.fromEntries([...R.after].map(([o, a]) => [o, { ok: a.ok, mend: wall(S, a.mendUntil), rest: wall(S, a.restUntil), shut: !!a.route }])),
     owed: [...R.owed].map(([key, d]) => [key, { oath: d.oath, h: { units: d.h.units, job: d.h.job, post: d.h.post, raider: d.h.raider }, ok: d.ok, mark: d.mark }]),
     active: S.world.active.filter((e) => e.kind === 'surge').map((ev) => ({
-      oath: ev.region, phase: ev.phase, left: Math.max(0, Math.round(ev.until - S.t)), hands: ev.hands, waves: ev.waves,
+      oath: ev.region, phase: ev.phase, left: Math.max(0, Math.round(ev.until - S.t)), arts: [...ev.arts], hands: ev.hands, waves: ev.waves,
       helpers: [...ev.helpers].map(([key, h]) => [key, { units: h.units, job: h.job, post: h.post, raider: h.raider }]),
       ...(ev.postObj && { order: ev.order ?? {}, post: q(ev.post), jobs: ev.jobs.map((j) => ({ ...q(j.home ?? j.e), s: j.state === 'held' ? 'open' : j.state })), read: ev.read.map((r) => ({ ...q(r.e), done: r.done })) }),
     })),
@@ -413,7 +433,7 @@ export function unpack(S, raw) {
   for (const a of (Array.isArray(raw.active) ? raw.active : []).slice(0, 2)) {
     if (!isObj(a) || !known(a.oath) || !siteOf(S, a.oath) || !['forecast', 'ready', 'response'].includes(a.phase) || S.world.active.some((e) => e.region === a.oath)) continue;
     const def = REGIONAL_BY_OATH[a.oath], jobs = def.goals.reduce((n, g) => n + (g.k === 'judge' ? g.opts.length : g.n), 0), s = siteOf(S, a.oath);
-    const ev = { kind: 'surge', region: a.oath, start: S.t, id: S.nextId('w'), text: CANON_EVENTS[def.n - 1], x: s.x, z: s.z, phase: a.phase, mobs: [], jobs: [], read: [], helpers: new Map(helpersOf(a.helpers)), hands: num(a.hands, 0, 99) ? Math.floor(a.hands) : 0, handAt: 0, helpAt: S.t + REGIONAL.help, waveAt: S.t + 20000, waves: num(a.waves, 0, 999) ? a.waves : 0, tally: [0, 0, 0] };
+    const ev = { kind: 'surge', region: a.oath, start: S.t, id: S.nextId('w'), text: CANON_EVENTS[def.n - 1], x: s.x, z: s.z, phase: a.phase, mobs: [], jobs: [], read: [], helpers: new Map(helpersOf(a.helpers)), arts: new Set((Array.isArray(a.arts) ? a.arts : []).filter((k) => typeof k === 'string').slice(0, 500)), hands: num(a.hands, 0, 99) ? Math.floor(a.hands) : 0, handAt: 0, helpAt: S.t + REGIONAL.help, waveAt: S.t + 20000, waves: num(a.waves, 0, 999) ? a.waves : 0, tally: [0, 0, 0] };
     ev.until = S.t + (num(a.left, 0, PHASE_MS[a.phase]) ? a.left : PHASE_MS[a.phase]); heart(S, a.oath, 'failing'); S.world.active.push(ev);
     if (a.phase === 'forecast') continue;
     const order = {}; def.goals.forEach((g, i) => { const o = isObj(a.order) ? a.order[i] : null; if (g.k === 'judge' && Array.isArray(o) && o.length === g.opts.length && [...o].sort((x, y) => x - y).every((v, k) => v === k)) order[i] = o; });
@@ -430,6 +450,7 @@ export function unpack(S, raw) {
 }
 
 // ---------------------------------------------------------------------------------------------- saves and views
+const ELEMENT_WORD = { fire: 'fire', frost: 'frost', storm: 'lightning', water: 'water', earth: 'stone', wind: 'wind', nature: 'growing things', poison: 'venom', light: 'light', cosmic: 'the stars', shadow: 'shadow', blood: 'blood', arcane: 'illusion', time: 'time', tech: 'machines' };
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export function join(S, p, saved) {
   const from = isObj(saved?.regional) ? saved.regional : {}, r = p.regional = { marks: {}, helped: {}, load: [], read: [], work: null, hush: 0 };

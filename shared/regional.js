@@ -18,6 +18,7 @@ export const REGIONAL = Object.freeze({
   reach: 5.5, post: 7.5, work: 2600, carry: 2, posts: 3, // work: ms a hero stands at a job before it is done
   wave: 45000, raiders: 3, near: 130,                     // near: m from the site within which raiders come for the crew
   crew: 7000,                                             // ms the crew needs for a job once somebody has freed them
+  foul: 1.25,                                             // times slower the crew is under the weather that caused it
   help: 75000,                                            // ms after which the crew manages one job with no help at all
   mendCoins: 25, supply: 900000,                          // what setting a scar right costs; how long a good result feeds the market
 });
@@ -27,6 +28,25 @@ const fix = (n, say, verb, noun, look) => ({ k: 'fix', n, say, verb, noun, look 
 const carry = (n, say, verb, noun, look) => ({ k: 'carry', n, say, verb, noun, look });
 const judge = (say, verb, look, opts) => ({ k: 'judge', n: opts.filter((o) => o[2]).length, say, verb, noun: 'choice', look, opts });
 
+/** The weather each record blames (trigger.weather_link), in the words of shared/weather.js, and what people say of it. */
+const sky = (when, why) => ({ when, why });
+const SKY = [
+  sky(['heavy ash'], 'Ash has been coming down thick, and the cracks are choked with it.'),
+  sky(['heavy snow'], 'The whiteouts have kept the crews indoors.'),
+  sky(['heavy snow'], 'Ice is hanging on the wires.'),
+  sky(['rain', 'storm'], 'Rain has filled the upper pool.'),
+  sky(['rain'], 'There is rain running down the canyon.'),
+  sky(['rain', 'storm'], 'The front is pushing wind through the gap.'),
+  sky(['rain', 'storm'], 'It has rained, and everything is growing at once.'),
+  sky(['heavy mist'], 'The air is not moving, and the mist is sitting on the fen.'),
+  sky(['rain', 'storm'], 'In this murk the lamps burn twice as fast.'),
+  sky(['clear'], 'The sky is clear, so there is time to chart it.'),
+  sky(['mist'], 'Mist has come up out of the caves.'),
+  sky(['clear'], 'It is dry, and the wells are low.'),
+  sky(['rain', 'storm'], 'The damp has swollen the timbers.'),
+  sky(['rain'], 'Water is coming down the dry channels.'),
+  sky(['rain', 'storm'], 'Rain has got into the housings.'),
+];
 export const REGIONAL_EVENTS = [
   { name: 'The Ashbridge Vents', lead: 'Mara Venn', hand: 'Ivo Serr', refuge: 'the cool court',
     sign: 'Pressure is climbing in three service vents.',
@@ -125,7 +145,7 @@ export const REGIONAL_EVENTS = [
     goals: [fix(3, 'Inspect the modules', 'Inspect', 'module', 'valve'), carry(2, 'Bring the new parts', 'Lift', 'part', 'crate'), fix(1, 'Run it dry behind the barriers', 'Start', 'dry run', 'brake')],
     posts: ['a seized bearing', 'an oil trail', 'a bent rail'],
     ok: 'The engine turns. Industrial service is back.', bad: 'The engine is in pieces. The work is being done by hand, and the footpath is open.' },
-].map((e, i) => ({ n: i + 1, id: `world-event-${String(i + 1).padStart(2, '0')}`, oath: OATHS[i].id, ...e }));
+].map((e, i) => ({ ...SKY[i], n: i + 1, id: `world-event-${String(i + 1).padStart(2, '0')}`, oath: OATHS[i].id, ...e }));
 export const REGIONAL_BY_OATH = Object.fromEntries(REGIONAL_EVENTS.map((e) => [e.oath, e]));
 
 const plural = (w) => (/(s|folk)$/.test(w) ? w : /y$/.test(w) ? `${w.slice(0, -1)}ies` : /ch$/.test(w) ? `${w}es` : `${w}s`);

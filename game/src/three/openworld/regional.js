@@ -157,12 +157,35 @@ const HEART = {
     for (const [x, z, t] of s === 'scarred' ? [[-1.6, .4, .35], [1.7, -.3, -.5]] : []) for (let j = 0; j < 7; j++) k.block('ashlar', [1.45, .4, .3], { at: [x, -.1 + j * .41, z], rot: [0, t, 0], color: mix(c, '#5e5864', k.rnd() * .5), knock: .04 }); rocks(k, rk, 9, 3.1, .4); if (s === 'scarred') { roped(k, 3.9, 8, '#b79ae0', .2, 2.8); fallen(k, 5, 2.4, .4); }
     for (const [x, z, t] of [[-1.6, 1.3, .35], [1.7, .7, -.5]]) { const g = new THREE.PlaneGeometry(1.2, .22); k.add('glaze', g, { at: [x, .35, z], rot: [-.5, t, 0], color: '#d9cfe2' }); g.dispose(); }
   },
-  12(k, L, s, rk) { // one hearth and one long table
-    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, [x, , z] = polar(a, 1.05); k.block('ashlar', [.5, .5, .36], { at: [x, -.1, z - 1.6], rot: [0, -a + FLAT, 0], color: mix('#b58a78', '#8d6a5c', k.rnd() * .6), knock: .03 }); }
-    for (let i = 0; i < 6; i++) k.log({ r: .09, len: 1.1, color: s === 'scarred' ? '#3a332f' : '#7a5238', at: [Math.cos(i) * .3, .1 + (i % 3) * .1, -1.6 + Math.sin(i) * .3], rot: [1.2, i * 1.05, 0], knots: 0 }); if (s !== 'scarred') for (let i = 0; i < (s === 'mended' ? 22 : 9); i++) { const p = polar(i * 2.4, .14 * Math.sqrt(i)); k.add('glow', new THREE.DodecahedronGeometry(.07, 0), { at: [p[0], .18, p[2] - 1.6], color: i % 3 ? '#e85a24' : '#ffa048' }); }
-    for (const q of [-1, 1]) { post(k, [q * 1.3, -.2, -1.6], [q * 1.3, 1.9, -1.6], .07, L.dark); } post(k, [-1.45, 1.85, -1.6], [1.45, 1.85, -1.6], .05, L.dark); k.turned('metal', [[.001, 0], [.28, .05], [.36, .25], [.33, .45], [.38, .48]], { at: [0, .95, -1.6], color: '#4c4a48', seg: 16 }).cord([0, 1.85, -1.6], [0, 1.42, -1.6], 0, { r: .02, color: '#4c4a48' });
-    for (const z of [-.3, 0, .3]) k.plank({ len: 5, w: .3, h: .07, at: [0, .78, 1.3 + z], color: z ? L.wood : L.pale }); for (const x of [-2, 0, 2]) k.block('wood', [.14, .95, .7], { at: [x, -.17, 1.3], color: L.dark }); for (const z of [.35, 2.25]) { k.plank({ len: 4.6, w: .34, h: .06, at: [0, .42, z], color: L.wood }); for (const x of [-1.8, 1.8]) k.block('wood', [.12, .6, .3], { at: [x, -.17, z], color: L.dark }); }
-    for (let i = 0; i < 9; i++) { const x = -2.1 + i * .52, full = s !== 'failing' || i < 2; k.turned('glaze', [[.05, 0], [.12, .05], [.13, .08], [.11, .05], [.001, .03]], { at: [x, .85, 1.3 + (i % 2 ? .25 : -.25)], color: L.cream, seg: 12 }); if (full && i % 2) { const g = new THREE.SphereGeometry(.11, 10, 6, 0, TAU, 0, FLAT); k.add('glaze', g, { at: [x, .86, 1.3], scale: [1.3, 1, 1], color: '#b9793a' }); g.dispose(); } } if (s === 'mended') for (const x of [-1.5, 1.5]) lamp(k, [x, .85, 1.3], .8, true); rocks(k, rk, 4, 2.6, .25);
+  // One hearth and one long table. Trouble: nobody left to keep it, the awning torn and the table bare. Well: fire high, striped
+  // awning, a feast. Ended early, by choice: awning struck, hearth cold and roped, and the table still laid.
+  12(k, L, s, rk) {
+    const good = s === 'mended', bad = s === 'scarred', tired = s === 'failing', red = '#a8392e', put = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, [x, , z] = polar(a, 1.05); k.block('ashlar', [.5, .5, .36], { at: [x, -.1, z - 1.6], rot: [0, -a + FLAT, 0], color: bad ? mix('#5a4c46', '#3c3430', k.rnd()) : mix('#b58a78', '#8d6a5c', k.rnd() * .6), knock: .03 }); }
+    for (let i = 0; i < 6; i++) k.log({ r: .09, len: 1.1, color: good ? '#7a5238' : '#3a332f', at: [Math.cos(i) * .3, .1 + (i % 3) * .1, -1.6 + Math.sin(i) * .3], rot: [1.2, i * 1.05, 0], knots: 0 });
+    const coals = good ? 30 : bad ? 0 : 5; for (let i = 0; i < coals; i++) { const p = polar(i * 2.4, .14 * Math.sqrt(i)); k.add('glow', new THREE.DodecahedronGeometry(.07, 0), { at: [p[0], .18, p[2] - 1.6], color: good ? (i % 3 ? '#e85a24' : '#ffa048') : '#a8401c' }); }
+    if (good) for (let i = 0; i < 5; i++) { const a = i * 1.3, r = .1 + .09 * (i % 3), h = .6 + .22 * (i % 2); k.sheet((u, v) => [Math.cos(a) * r + (u - .5) * .22 * (1 - v) + .05 * Math.sin(v * 5 + i), .25 + v * h, -1.6 + Math.sin(a) * r + (u - .5) * .1], .2, h, { key: 'glow', color: i % 2 ? '#ffb057' : '#f0702c', nu: 3, nv: 6 }); }
+    const pot = [[.001, 0], [.28, .05], [.36, .25], [.33, .45], [.38, .48]], iron = { color: '#4c4a48', seg: 16 };
+    for (const q of [-1, 1]) post(k, [q * 1.3, -.2, -1.6], [q * 1.3, 1.9, -1.6], .07, L.dark); post(k, [-1.45, 1.85, -1.6], [1.45, 1.85, -1.6], .05, L.dark);
+    if (good) k.turned('metal', pot, { at: [0, .95, -1.6], ...iron }).cord([0, 1.85, -1.6], [0, 1.42, -1.6], 0, { r: .02, color: '#4c4a48' }); else k.turned('metal', pot, { at: tired ? [1.5, .3, -.45] : [1.55, 0, -.6], rot: tired ? [1.45, .5, 0] : [0, 0, 0], ...iron });
+    for (const z of [-.3, 0, .3]) k.plank({ len: 5, w: .3, h: .07, at: [0, .78, 1.3 + z], color: z ? L.wood : L.pale }); for (const x of [-2, 0, 2]) k.block('wood', [.14, .95, .7], { at: [x, -.17, 1.3], color: L.dark });
+    for (const z of [.35, 2.25]) { const down = tired && z > 1; k.plank({ len: 4.6, w: .34, h: .06, at: down ? [.3, .14, z + .5] : [0, .42, z], rot: down ? [1.35, .16, 0] : [0, 0, 0], color: L.wood }); if (!down) for (const x of [-1.8, 1.8]) k.block('wood', [.12, .6, .3], { at: [x, -.17, z], color: L.dark }); }
+    const bowl = (at, rot) => k.turned('glaze', [[.05, 0], [.12, .05], [.13, .08], [.11, .05], [.001, .03]], { at, rot, color: L.cream, seg: 12 });
+    if (!tired) for (let i = 0; i < 10; i++) { const x = -2.2 + i * .49; bowl([x, .85, 1.3 + (i % 2 ? .28 : -.28)]); if (bad && i % 3) continue; const g = new THREE.SphereGeometry(.12, 10, 6, 0, TAU, 0, FLAT); k.add('glaze', g, { at: [x, .86, 1.3], scale: [1.5, 1.1, 1], color: i % 3 ? '#9c3a30' : '#c9853e' }); g.dispose(); }
+    else for (let i = 0; i < 4; i++) { const [x, , z] = polar(i * 1.7, 1.5 + i * .3); bowl(i ? [x, .03, z + 1.5] : [-.6, .85, 1.2], [i % 2 ? Math.PI : .4, 0, 0]); }
+    const P = [[-2.9, 3.3, -.3], [2.9, 3.3, -.3], [2.9, 2.75, 2.9], [-2.9, 2.75, 2.9]];
+    P.forEach((p, i) => { if (tired && i === 2) { post(k, [p[0], -.35, p[2]], [p[0], .55, p[2]], .085, L.dark); post(k, [p[0] + .3, .1, p[2] + .5], [p[0] - 1.9, .14, p[2] + 1.1], .08, L.dark); } else post(k, [p[0], -.35, p[2]], p, .085, L.dark); });
+    if (good) {
+      const roof = (u, v) => { const e = put(put(P[0], P[1], u), put(P[3], P[2], u), v); e[1] -= .3 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI); return e; };
+      for (let i = 0; i < 6; i++) k.sheet((u, v) => roof((i + u) / 6, v), 1, 3.2, { color: i % 2 ? '#efe0c0' : red, nu: 4, nv: 10 });
+      k.sheet((u, v) => { const e = roof(u, 1); return [e[0], e[1] - v * (.2 + .16 * Math.abs(Math.sin(u * 18.85))), e[2] + .03]; }, 5.8, .36, { color: red, nu: 48, nv: 3 });
+      for (const x of [-1.7, 0, 1.7]) lamp(k, [x, 2.0, 2.7], .95, true);
+    } else if (tired) k.sheet((u, v) => { const back = put(P[0], P[1], u), e = put(back, [back[0] * .96, u < .2 ? 2.6 : 1.15 + .5 * Math.sin(u * 7), 1.5 + .5 * u], v); e[1] -= .5 * Math.sin(v * Math.PI) * (.4 + .6 * u); e[2] += .1 * Math.sin(u * 21) * v; return e; }, 5.8, 2.6, { color: '#8a5148', nu: 34, nv: 12 });
+    else { // the awning rolled along its back pole and tied; a cord round the cold stones
+      k.strut('cloth', [-2.7, 3.14, -.3], [2.7, 3.14, -.3], .17, { color: '#8f4a40', r2: .15 }); for (const x of [-2, 0, 2]) ring(k, 'cloth', .18, .025, [x, 3.14, -.3], [0, FLAT, 0], L.cream);
+      const c = Array.from({ length: 7 }, (_, i) => { const [x, , z] = polar(i / 6 * TAU, 1.75); return [x, z - 1.6]; }); c.forEach(([x, z], i) => { if (i < 6) k.pole([x, -.25, z], [x, .9, z], .032); if (i) k.cord([c[i - 1][0], .8, c[i - 1][1]], [x, .8, z], .1, { color: '#cdb98a', r: .016 }); });
+    }
+    rocks(k, rk, 4, 2.6, .25);
   },
   13(k, L, s) { // a stage whose rooms have wandered
     const down = s === 'scarred', wry = s === 'failing'; for (let i = 0; i < 8; i++) k.plank({ len: 5.4, w: .4, h: .08, at: [0, .55, -1.4 + i * .42], color: i % 2 ? L.pale : L.wood }); for (const x of [-2.5, 0, 2.5]) for (const z of [-1.3, 1.4]) k.block('wood', [.2, .9, .2], { at: [x, -.33, z], color: L.dark });
