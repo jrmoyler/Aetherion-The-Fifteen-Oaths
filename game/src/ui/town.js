@@ -14,7 +14,7 @@ const HELLO = ['Three cases are open on the lecterns. Say what you think, or say
 
 export function createTown(ui, { show, ask }) {
   const { ctx, gs } = ui, mine = () => gs.you?.town ?? null, send = (m) => ctx.net?.send?.({ t: 'town', ...m }), use = (k, v) => send({ op: 'use', k, ...(v != null && { v: String(v) }) });
-  const title = h('div', { class: 'dn-title' }), work = h('div', { class: 'dn-work', 'aria-live': 'polite' }), tell = h('div', { class: 'dn-tell' }), pips = h('div', { class: 'dn-pips', 'aria-hidden': 'true' }), tracker = h('div', { class: 'dn-tracker', hidden: true, role: 'status' }, title, work, tell, pips);
+  const title = h('div', { class: 'dn-title' }), work = h('div', { class: 'dn-work', 'aria-live': 'polite' }), tell = h('div', { class: 'dn-tell' }), pips = h('div', { class: 'dn-pips', 'aria-hidden': 'true' }), tracker = h('div', { class: 'dn-tracker is-out', hidden: true, role: 'status' }, title, work, tell, pips);
   let lead = null, hide = 0;
   function track(name, what, note, n, at, ms = 0) { clearTimeout(hide); tracker.hidden = false; title.textContent = name; work.textContent = what; tell.textContent = note; tell.hidden = !note; pips.replaceChildren(...Array.from({ length: n }, (_, i) => h('i', { class: i < at ? 'on' : i === at ? 'now' : '' }))); if (ms) hide = setTimeout(() => { tracker.hidden = true; }, ms); }
 
@@ -24,7 +24,7 @@ export function createTown(ui, { show, ask }) {
     const n = OATHS.findIndex((o) => Math.hypot(o.center[0] - p.x, o.center[1] - p.z) < 190) + 1, t = mine();
     if (n) {
       const S = TOWN_SPOTS[n]; for (let k = 0; k < 3; k++) near(S.doors[k * 4], S.doors[k * 4 + 2], 4.2, () => ({ id: `room:${n}.${k}`, label: `Go into the ${roomName(roomNo(n, k))}`, run: () => send({ op: 'enter', n: roomNo(n, k) }) }));
-      THINGS[n - 1].forEach((q, i) => near(S.things[i * 4], S.things[i * 4 + 2], 3, () => ({ id: `thing:${n}.${i}`, label: q.act, run: () => send({ op: 'thing', n, k: i }) })));
+      THINGS[n - 1].forEach((q, i) => near(S.things[i * 4], S.things[i * 4 + 2], 3.8, () => ({ id: `thing:${n}.${i}`, label: q.act, run: () => send({ op: 'thing', n, k: i }) })));
     }
     for (const [m, x, , z] of ctx.net?.welcome?.world?.yards ?? []) near(x, z, YARD_R - 1, () => {
       if (t?.drilling || gs.you?.duel) return null; let other = null; gs.forEachEntity((a) => { if (a.kind === 'player' && !gs.isSelf(a.id) && a.position && a.alive !== false && Math.hypot(a.position.x - x, a.position.z - z) < YARD_R) other = a; });

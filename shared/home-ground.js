@@ -1,6 +1,7 @@
 // The ground homes stand on, apart from everything else about them: the land asks this of every blade of grass.
 import { HOME_PLOTS } from './home-plots.generated.js';
 import { cultivated } from './estates.js';
+import { STANDING } from './standing.generated.js';
 export { HOME_PLOTS };
 export const FOOT = Object.freeze({ hw: 8, hd: 7, ramp: 4.5, rampW: 2.6 }); // the footing and the step-free ramp before it
 /** Inside the footing of a home. */
@@ -19,4 +20,8 @@ export function homeGround(x, z, m = 0) {
   return false;
 }
 /** Nothing wild grows here: gardens, wards, approaches, and the ground of homes. */
-export const cleared = (x, z) => cultivated(x, z) || homeGround(x, z, .8);
+const cell = (x, z) => Math.floor(x / 40) * 4096 + Math.floor(z / 40), STOOD = new Map(); // what stands in each forty metres
+for (const t of STANDING) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = cell(t[0] + i * 40, t[1] + j * 40); if (!STOOD.has(k)) STOOD.set(k, []); STOOD.get(k).push(t); }
+/** Under a town, a yard, a dungeon door or a post of the live world. */
+export const stoodOn = (x, z) => { const l = STOOD.get(cell(x, z)); if (l) for (const t of l) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < t[2] * t[2]) return true; return false; };
+export const cleared = (x, z) => cultivated(x, z) || stoodOn(x, z) || homeGround(x, z, .8);

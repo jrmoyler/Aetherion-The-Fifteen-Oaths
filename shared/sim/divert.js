@@ -38,16 +38,16 @@ function work(S, p, n) {
   if (roused(m)) return S.sysTo(p, 'It is fighting. It will not be led anywhere now.');
   const i = S.divertPosts[n - 1].findIndex((o) => near(o, p, K.work)); if (i < 0) return;
   if (i !== step) return S.sysTo(p, i < step ? 'This is ready.' : `First: ${DIVERT[n - 1].steps[step].toLowerCase()}.`);
-  const run = d ?? { n, step: 0, done: 0, who: new Map(), nextAt: S.t + 1600, mark: null }; S.diverts.set(n, run); run.who.set(p.id, S.t); tell(S, run, { state: 'work' });
+  const run = d ?? { n, step: 0, done: 0, who: new Map(), nextAt: S.t + 1600, mark: null }; S.diverts.set(n, run); m.led = true; run.who.set(p.id, S.t); tell(S, run, { state: 'work' });
 }
 export function tick(S, dt) {
   for (const d of [...S.diverts.values()]) {
     const m = S.lairs[d.n - 1].mob, post = S.divertPosts[d.n - 1][d.step], oath = OATHS[d.n - 1];
-    if (roused(m)) { tell(S, d, { state: 'broken' }); S.diverts.delete(d.n); continue; }
+    if (roused(m)) { tell(S, d, { state: 'broken' }); S.diverts.delete(d.n); m.led = false; continue; }
     const hands = [...d.who.keys()].map((k) => S.players.get(k)).filter((p) => p?.alive && !p.hall && near(post, p, K.work));
     for (const p of hands) d.who.set(p.id, S.t);
     if (d.mark && S.t >= d.mark.at) { for (const p of hands) if (near(d.mark, p, K.r + .2)) dealDamage(S, null, p, p.mhp * K.hurt, oath.element, 'What falls from it', { fixed: true, noStatus: true, noCrit: true }); d.mark = null; }
-    if (!hands.length) { if ([...d.who.values()].every((t) => S.t - t > K.idle * 1000)) { tell(S, d, { state: 'broken' }); S.diverts.delete(d.n); } continue; }
+    if (!hands.length) { if ([...d.who.values()].every((t) => S.t - t > K.idle * 1000)) { tell(S, d, { state: 'broken' }); S.diverts.delete(d.n); m.led = false; } continue; }
     if (S.t >= d.nextAt) { const p = hands[Math.floor(S.t / 1000) % hands.length]; d.nextAt = S.t + K.every * 1000; d.mark = { x: p.x, z: p.z, at: S.t + K.wind * 1000 }; markAt(S, p.x, p.z, K.r, K.wind, 'What falls from it', oath.id, m.id); }
     const was = Math.floor(d.done); d.done += dt; if (Math.floor(d.done) !== was && d.done < K.need) tell(S, d, { state: 'work' });
     if (d.done < K.need) continue;
@@ -64,7 +64,7 @@ function go(S, d, m) {
     S.evTo(p, { type: 'loot', id: p.id, src: m.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
     onKill(S, p, m); S.deed(p, { kind: 'story', oath: lair.oath, detail: { delta: 6, text: `You led ${m.name.replace(/^The /, 'the ')} away without a blow` } }); p.youDirty = true; p.saveDirty = true; S.persist(p);
   }
-  tell(S, d, { state: 'gone' }); S.diverts.delete(d.n);
+  tell(S, d, { state: 'gone' }); S.diverts.delete(d.n); m.led = false;
   m.alive = false; m.state = 'dead'; m.tgt = null; m.threat.clear(); m.credit.clear(); m.respawnAt = S.t + m.respawnMs; S.grid.remove(m); S.ents.delete(m.id); S.statused.delete(m);
 }
 /** Offline, with a chosen starting place only: /divert 3 1 stands at the second post round the third guardian. */

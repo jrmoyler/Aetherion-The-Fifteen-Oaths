@@ -133,7 +133,7 @@ function heroWall(hall, r, walls, fixed) {
  */
 export async function buildHall(n, { low = false, rest = async () => {} } = {}) {
   const realm = (n - 1) % 15, hall = hallOf(n), D = { ...DRESS[realm], ...LOOK[realm] }, M = hallMaterials(D, low), group = new THREE.Group(), fixed = fixtures(n), rule = puzzleOf(n);
-  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, lampC = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffe3bd'), .3), warm = lampC.r > lampC.b, amb = new THREE.Color(warm ? '#717b88' : '#857d73').multiplyScalar(.78), sky = new THREE.Color(warm ? '#cfe2f5' : '#ffe6c4'), up = (x, z) => floorAt(n, x, z);
+  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, lampC = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffe3bd'), .55), warm = new THREE.Color(D.lamp).r > new THREE.Color(D.lamp).b, amb = new THREE.Color(warm ? '#717b88' : '#857d73').multiplyScalar(.78), sky = new THREE.Color(warm ? '#cfe2f5' : '#ffe6c4'), up = (x, z) => floorAt(n, x, z);
   const own = (i, mesh) => { rooms[i].add(mesh); return mesh; };
   for (const r of hall.rooms) {
     const h = high(r), L = lie(n, r.i), walls = wallsOf(hall, r), here = fixed.filter((f) => f.room === r.i), lamps = [], piers = [], bays = [], boss = does(r, 'boss'), fight = boss || does(r, 'fight');

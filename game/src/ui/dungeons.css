@@ -21,6 +21,8 @@
 .dn-item { margin-top: 5px; font-weight: 600; font-size: 14px; }
 @media (max-height: 480px) { .dn-tracker { top: calc(62px + var(--sat, 0px)); width: min(230px, 28vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .dn-card.is-in { animation: none; } }
+/* Out of doors the small map has the corner: what is being done there goes under it. */
+.dn-tracker.is-out { top: calc(212px + var(--sat, 0px)); } @media (max-height: 480px) { .dn-tracker.is-out { top: calc(134px + var(--sat, 0px)); right: calc(14px + var(--sar, 0px)); } }
 /* Under a roof there is nothing for the small map to show. */
 #ui.is-under .ae-minimap, .is-under .ae-minimap { visibility: hidden; }
 .dn-book { margin: 22px 0 8px; } .dn-book__head { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--serif); font-size: 17px; color: var(--gold-2, #e6cd8e); }

@@ -25,3 +25,6 @@ for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's gr
   claims.forEach((a, i) => { for (const b of claims.slice(i + 1)) { if (a.what.startsWith('home') && b.what.startsWith('home')) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < a.r + b.r) over.push(`${a.what} and ${b.what}: ${d.toFixed(1)} m apart`); } });
   assert.deepEqual(over, []);
 });
+test('the list of what stands out of doors, which keeps trees and grass off it, is the live world\'s (if not: node tools/world/standing.mjs)', async () => {
+  const { standing } = await import('../../tools/world/standing.mjs'), { STANDING } = await import('../../shared/standing.generated.js'); assert.deepEqual(STANDING, standing());
+});
