@@ -319,6 +319,7 @@ export function objectAction(e, you, now = 0) {
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
   }
+  if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };

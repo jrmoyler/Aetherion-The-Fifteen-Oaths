@@ -13,6 +13,8 @@ import { CLASSES } from '../oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { windAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO, MOLTEN_THRESHOLD } from '../environment.js';
 import { STATUSES } from './data.js';
+import { rideOf, isShape, bestPace, SHAPE_REST_MS } from '../beasts.js';
+import { opens } from '../unlocks.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -223,8 +225,8 @@ export function landingKind(impact, groundSpeed, steering) {
 
 // ---------------------------------------------------------------------------------------- mount
 /** Advance a mount's ground speed and heading. st = {speed, yaw}; wish = {x,z} unit or zero, mag 0..1. */
-export function stepMount(st, wish, mag, sprint, dt, slow = 1) {
-  const M = MOUNT;
+export function stepMount(st, wish, mag, sprint, dt, slow = 1, ride = null) {
+  const M = ride ? { ...MOUNT, trot: ride.trot, gallop: ride.gallop, accel: ride.accel, turnSlow: ride.turnSlow, turnFast: ride.turnFast } : MOUNT;
   const top = (mag < 0.45 ? M.walk + (M.trot - M.walk) * (mag / 0.45) * 0.5 : sprint ? M.gallop : M.trot) * slow;
   const target = mag > 0.05 ? top : 0;
   const rate = target > st.speed ? M.accel : M.brake;
@@ -281,7 +283,7 @@ export const SPEED_SLACK = 1.1, SPEED_BURST = 6;
 export function modeSpeed(p) {
   const m = p.mo?.mode;
   if (m === 'glide') return GLIDE.maxSpeed + 5.6; // full dive with the strongest tail wind
-  if (m === 'ride') return MOUNT.gallop + 1.5;
+  if (m === 'ride') return bestPace(rideOf(p.mount)) + 1.5;
   return CLASSES[p.cls].moveSpeed * SPRINT;
 }
 
@@ -379,7 +381,13 @@ export function motionAnim(p, anim) {
  * body that hangs lower than lavaSkim for longer than lavaSkimMs is not clear, whatever holds it up.
  */
 export function clearOfLava(S, p) {
-  const m = mo(p);
+  const m = mo(p), crust = p.mount ? rideOf(p.mount).crust : 0;
+  // Ceramic feet and ember scales bear the crust for a while, and need as long again to cool.
+  if (crust && p.y <= p.h + 0.6) {
+    if (S.t - (m.crustSeen ?? -1e9) > 3000) m.crustAt = S.t;
+    m.crustSeen = S.t;
+    if (S.t - m.crustAt < crust) return true;
+  }
   if (p.y <= p.h + 0.25) { m.lowSeen = -1e9; return false; }
   if (p.y > p.h + BOUNDS.lavaSkim) { m.lowSeen = -1e9; return true; }
   if (S.t - m.lowSeen > 300) m.lowSince = S.t;
@@ -421,9 +429,12 @@ export function dodgeBlocks(S, src, dst, opts) {
 // ---- mount
 export function dismount(S, p, reason = 'self') {
   if (!p.mount) return;
-  p.mount = null;
-  const m = mo(p); m.mode = 'ground'; m.mountAt = S.t + MOUNT.summonMs;
+  const shape = isShape(p.mount), m = mo(p);
+  p.mount = null; m.mode = 'ground'; m.mountAt = S.t + MOUNT.summonMs;
+  if (shape && p.beasts) { p.beasts.restAt = S.t + SHAPE_REST_MS; p.beasts.v++; p.youDirty = true; }
   S.ev({ type: 'mount', id: p.id, on: false, reason }, p.x, p.z);
+  // Nobody is set down in the fire: back to the last cool ground they stood on.
+  if (m.cool && reason !== 'hit' && p.alive && p.lava >= MOLTEN_THRESHOLD && Math.hypot(m.cool.x - p.x, m.cool.z - p.z) < 200) S.place(p, m.cool.x, m.cool.z, 'footing');
 }
 
 export function onMount(S, p, msg) {
@@ -432,10 +443,14 @@ export function onMount(S, p, msg) {
   if (p.mount || !p.alive || p.casting || isHeld(p) || S.t < m.mountAt) return;
   if (!mountUnlocked(p)) return S.sysTo(p, 'No mount answers you yet. Finish the first chapter of your Oath\'s story.');
   if (p.combatUntil > S.t) return S.sysTo(p, 'You cannot call a mount in the middle of a fight.');
-  const h = heightAt(p.x, p.z);
-  if (waterLevelAt(p.x, p.z) - h > SWIM_DEPTH) return S.sysTo(p, 'A mount will not come into deep water.');
   if (m.mode === 'glide') return;
-  p.mount = MOUNT.id; m.mode = 'ride'; m.mountAt = S.t + MOUNT.summonMs;
+  // A borrowed shape when one is chosen and rested, otherwise the chosen mount, otherwise the stag.
+  const w = p.beasts, shape = w?.shape && opens('shape', p.lvl) && S.t >= w.restAt, kind = shape ? w.shape : w?.mount ?? MOUNT.id;
+  if (waterLevelAt(p.x, p.z) - heightAt(p.x, p.z) > SWIM_DEPTH) {
+    if (!rideOf(kind).float) return S.sysTo(p, 'A mount will not come into deep water.');
+    m.settle = true; // it lifts the swimmer out to stand on it
+  }
+  p.mount = kind; m.shapeUntil = shape ? S.t + rideOf(p.mount).seconds * 1000 : 0; m.cool = null; m.mode = 'ride'; m.mountAt = S.t + MOUNT.summonMs;
   S.ev({ type: 'mount', id: p.id, on: true, mt: p.mount }, p.x, p.z);
 }
 
@@ -450,7 +465,14 @@ export function onStruck(S, dst, amount) {
   const m = dst.mo;
   if (!m || amount <= 0) return;
   if (m.mode === 'glide') m.mode = 'ground';
-  if (dst.mount && (amount >= dst.mhp * MOUNT.heavyHit * (dst.company?.sound > S.t ? MOUNT.soundSeat : 1) || dst.hp - amount <= 0)) dismount(S, dst, 'hit');
+  if (dst.mount && (amount >= dst.mhp * rideOf(dst.mount).hit * (!m.shapeUntil && dst.company?.sound > S.t ? MOUNT.soundSeat : 1) || dst.hp - amount <= 0)) dismount(S, dst, 'hit');
+}
+
+/** Once a tick for a rider: remember cool ground, and hand a borrowed shape back when its moments are up. */
+export function rideTick(S, p) {
+  const m = mo(p); if (!p.mount) return;
+  if (!(p.lava > 0) && p.y <= p.h + 1) { m.cool ??= { x: 0, z: 0 }; m.cool.x = p.x; m.cool.z = p.z; }
+  if (m.shapeUntil && S.t >= m.shapeUntil) { m.shapeUntil = 0; dismount(S, p, 'spent'); }
 }
 
 // ---- abilities that move the caster

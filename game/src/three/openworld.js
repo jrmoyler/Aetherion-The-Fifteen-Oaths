@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
 import { InstancePool, hashId, openWorldMaterials } from './openworld/kit.js';
+import { careModel } from './openworld/care.js';
 import { CAMP_LAYOUT, FOUNDRY_FLUE, FOUNDRY_MOUTH, campModel, campShapes, elementHeat, foundryModel, nodeModel, realmTint } from './openworld/models.js';
 import { createChips, createFireLights, createHearth } from './openworld/fire.js';
 import { createWreckage, propModel } from './openworld/property.js';
@@ -16,7 +17,7 @@ import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, care: 4.6 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
 const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
@@ -88,6 +89,9 @@ export function initOpenWorld(ctx) {
       put('body', `prop:${e.sub}:${e.oath}:${e.stage}`, () => propModel(e.sub, e.oath, e.stage, detail), paved(e, .96 + (hashId(e.id) % 100) / 1100, 0));
       pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
       shaken.delete(e.id); if (!first) shake(e, .5);
+    } else if (e.obj === 'care') {
+      put('body', `care:${e.oath}:${e.stage}`, () => careModel(e.oath, e.stage, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: .2, span: .8 }), tint);
+      shade(e.id, e.x, e.z, 2.6); placed.push(`${e.id}:shade`);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
@@ -159,7 +163,7 @@ export function initOpenWorld(ctx) {
   // ---------- snapshots
   on('net:snap', (m) => {
     const here = new Set();
-    for (const e of m.ents ?? []) if (e.k === 'o' && e.obj) { here.add(e.id); if (seen.get(e.id)?.sig !== signature(e)) queue(e); else seen.get(e.id).e = seen.get(e.id).e.partsWere ? seen.get(e.id).e : e; }
+    for (const e of m.ents ?? []) if (e.k === 'o' && e.obj && e.obj !== 'beast') { here.add(e.id); if (seen.get(e.id)?.sig !== signature(e)) queue(e); else seen.get(e.id).e = seen.get(e.id).e.partsWere ? seen.get(e.id).e : e; }
     for (const id of [...seen.keys()]) if (!here.has(id)) forget(id);
     for (let i = waiting.length; i--;) if (!here.has(waiting[i].id)) waiting.splice(i, 1);
   });

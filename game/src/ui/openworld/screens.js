@@ -3,3 +3,4 @@ export { createCovenantScreen } from './covenantScreen.js';
 export { createCraftScreen } from './craftScreen.js';
 export { createCampScreen } from './campScreen.js';
 export { createPathScreen } from './pathScreen.js';
+export { createBeastScreen } from './beastScreen.js';
