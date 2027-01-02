@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSim } from '../../shared/sim/index.js';
-import { GROUND_BY_ID, GROUNDS, PHASES, WARS, WALLS, matchBlow, payFor, portal, ranking, sheltered, walled, wayPoint } from '../../shared/wars.js';
+import { GROUND_BY_ID, GROUNDS, PHASES, WARS, WALLS, STANDING, matchBlow, payFor, portal, ranking, sheltered, standingShift, walled, wayPoint } from '../../shared/wars.js';
 import { pvpHostile } from '../../shared/sim/social.js';
-import { dealDamage } from '../../shared/sim/combat.js';
+import * as wars from '../../shared/sim/wars.js';
+import { applyStatus, dealDamage } from '../../shared/sim/combat.js';
+import { CONTROL } from '../../shared/sim/control.js';
 import { WAR_FIELDS } from '../../shared/estates.js';
 import { validate } from '../lib/validate.js';
 
@@ -193,4 +195,54 @@ test('the ledger accounts for every match record and every contract, each once',
   const ids = ['16_PVP_AND_TERRITORY/PVP_MODE_CONTRACTS', '18_IMPLEMENTATION_CONTRACTS/IMPLEMENTATION_CONTRACTS'].flatMap((f) => { const d = JSON.parse(read(`AETHERION_CANON/${f}.json`)); return (d.records ?? d.contracts ?? d).map((r) => r.id); });
   assert.equal(ids.length, 23);
   for (const id of ids) { const mine = rows.filter((l) => l.startsWith(`| \`${id}\` |`)); assert.equal(mine.length, 1, id); assert.match(mine[0].split('|')[2].trim(), /^(IN|BUILT NOW|PART|MISSING|DIFFERS|NEEDS OWNER)$/, id); }
+});
+
+test('looking on: no side, no harm, no help, no secrets; and home again when it ends', () => {
+  const w = world({ campsPerRegion: 5 }), h = w.add('hero'), by = w.add('eye'); w.war('eye', { op: 'watch', id: 'keep' }); assert.equal(by.warWatch, null, 'nothing to see yet');
+  const m = begin(w, 'keep', [['hero', 0]]); still(w, m); w.war('eye', { op: 'watch', id: 'keep' }); assert.equal(by.warWatch, 'keep');
+  const d = Math.hypot(by.x - m.g.x, by.z - m.g.z); assert.ok(d > m.g.r && d < m.g.r + 30);
+  assert.ok(w.f('keep').look.clear > 40, `no camp at the lookout (${w.f('keep').look.clear | 0} m)`);
+  w.run(30); const v = wars.view(by, w.S); assert.equal(v.match, null); assert.equal(v.watch.phase, 'assault'); assert.equal(v.watch.sides[0].stock, undefined, 'supplies stay hidden'); assert.ok(!JSON.stringify(v.watch).includes('hero'));
+  assert.equal(wars.view(h, w.S).match.eyes, 1, 'those who fight see how many look on');
+  const warden = m.bots.map((b) => w.S.players.get(b)).find((b) => b.match.side === 1); assert.equal(pvpHostile(by, warden), false); assert.equal(pvpHostile(warden, by), false);
+  assert.equal(wars.alongside(by, h), false); assert.equal(wars.alongside(h, warden), false); assert.equal(wars.alongside(h, m.bots.map((b) => w.S.players.get(b)).find((b) => b.match.side === 0)), true);
+  m.until = w.S.t; w.run(10); m.until = w.S.t; w.run(10); assert.equal(by.warWatch, null); assert.ok(Math.hypot(by.x - 700, by.z + 700) < 5, 'set back where they stood');
+  // leaving early, and signing up instead
+  const n = (w.S.t += WARS.restMs, begin(w, 'keep', [['hero', 0]])); still(w, n); w.war('eye', { op: 'watch', id: 'keep' }); w.war('eye', { op: 'leave' }); assert.ok(Math.hypot(by.x - 700, by.z + 700) < 5);
+  w.war('eye', { op: 'watch', id: 'keep' }); w.war('eye', { op: 'join', id: 'keep', n: 1 }); assert.equal(by.warWatch, null); assert.equal(by.match.side, 1); w.war('eye', { op: 'leave' }); assert.ok(Math.hypot(by.x - 700, by.z + 700) < 5);
+});
+
+test('the book: results, who held what, one hero’s record; it pays nothing and survives a restart', () => {
+  const w = world(), h = w.add('hero'), o = w.add('other'), m = begin(w, 'fords', [['hero', 0], ['other', 1]]); still(w, m);
+  m.seats.get(h.token).deed = 80; m.seats.get(o.token).deed = 50; m.sides[0].score = m.g.goal; w.run(10); assert.equal(m.result.winner, 0);
+  assert.deepEqual(h.wars.by.fords, [1, 1]); assert.deepEqual(o.wars.by.fords, [1, 0]); assert.equal(h.wars.best, 80); assert.ok(h.wars.standing > STANDING.start && o.wars.standing < STANDING.start);
+  assert.equal(h.wars.standing - STANDING.start, STANDING.start - o.wars.standing, 'what one gains the other loses');
+  const L = w.S.wars.ledger; assert.equal(L.past.length, 1); assert.equal(L.past[0].holder, 'hero'); assert.deepEqual(L.seasons[0].f.fords, { m: 1, by: { hero: 1 } });
+  assert.deepEqual(payFor({ result: 'won', deed: 80, level: 12, today: 0 }), payFor({ result: 'won', deed: 80, level: 12, today: 0, standing: 1900 }), 'a standing is worth nothing');
+  const again = world({ wars: JSON.parse(JSON.stringify(w.sim.wars())) }); assert.deepEqual(again.S.wars.ledger.past, L.past); assert.deepEqual(again.S.wars.ledger.seasons, L.seasons);
+  // alone, the hero's own save carries the book
+  const solo = world({ wars: undefined }), p = solo.add('solo', { wars: { ...wars.save(h), book: { past: L.past, seasons: L.seasons } } }); assert.equal(solo.S.wars.ledger.past.length, 1); assert.equal(p.wars.standing, h.wars.standing); assert.equal(wars.save(p).book.past.length, 1);
+  const bad = world({ wars: undefined }), q = bad.add('bad', { wars: { standing: 1e9, by: { keep: 'x' }, season: 4, book: { past: [1, { f: 'nope' }], seasons: [{ n: 1, f: { keep: 3 } }, 'x'] } } }); assert.equal(q.wars.standing, STANDING.max); assert.deepEqual(q.wars.by.keep, [0, 0]); assert.equal(bad.S.wars.ledger.past.length, 0);
+  assert.equal(standingShift(1000, [1000, 1000], 0, 0), 12); assert.equal(standingShift(1000, [1000, 1000], 0, -1), 0); assert.ok(standingShift(1400, [1400, 1000], 0, 0) < 4, 'beating the weak teaches little');
+});
+
+test('a lease does one work for everybody, picked once by whoever did most', () => {
+  const w = world({ roads: true }), h = w.add('hero'), by = w.add('by'), m = begin(w, 'keep', [['hero', 0]]); still(w, m); m.seats.get(h.token).deed = 60; m.hold = m.g.heart.needS; breachNow(w, m); put(w, h, m.g.x + m.g.heart.x, m.g.z + m.g.heart.z); m.hold = m.g.heart.needS; w.run(20, () => m.settled); assert.equal(m.result?.winner, 0);
+  const town = { oath: 'oath-14' }, far = { oath: 'oath-01' }, near = [m.g.x + 300, m.g.z], price = (p, n) => w.S.price(p, n, 1000);
+  assert.ok(price(h, town) < price(by, town) && price(by, town) < price(by, far), 'the stalls come first: everybody saves a little, the holders more');
+  assert.equal(w.S.warWork('stalls', ...near), true); assert.equal(w.S.warWork('carts', ...near), false);
+  w.war('by', { op: 'work', id: 'keep', option: 'carts' }); assert.equal(w.S.wars.ledger.leases.keep.work, null, 'only the one who did most');
+  w.war('hero', { op: 'work', id: 'keep', option: 'towers' }); assert.equal(w.S.wars.ledger.leases.keep.work, null);
+  w.war('hero', { op: 'work', id: 'keep', option: 'carts' }); w.war('hero', { op: 'work', id: 'keep', option: 'watch' }); assert.equal(w.S.wars.ledger.leases.keep.work, 'carts', 'and only once');
+  assert.equal(price(by, town), price(by, far)); assert.ok(price(h, town) < price(h, far), 'the holders keep their twentieth');
+  assert.equal(w.S.warWork('carts', ...near), true); assert.equal(w.S.warWork('carts', m.g.x + 1000, m.g.z), false);
+  const again = world({ wars: JSON.parse(JSON.stringify(w.sim.wars())) }); assert.equal(again.S.warWork('carts', ...near), true, 'kept through a restart');
+  again.S.wars.ledger.leases.keep.until = 0; assert.equal(again.S.warWork('carts', ...near), false, 'and over when the lease is');
+});
+const breachNow = (w, m) => { w.sim.handle('hero', { t: 'chat', text: '/war breach' }); if (m.phase === 'assault') { m.pieces.gate.hp = .01; w.S.warBlow(w.S.players.get('hero'), m.g.x, m.g.z + 8, 6, 4, () => true, new Set()); } w.run(2); };
+
+test('a hold in a match is spent from the same shared budget as anywhere else', () => {
+  const w = world(), h = w.add('hero'), o = w.add('other'), m = begin(w, 'fords', [['hero', 0], ['other', 1]]); still(w, m); put(w, h, m.g.x, m.g.z + 20); put(w, o, m.g.x + 2, m.g.z + 20); w.run(1);
+  for (let i = 0; i < 12; i++) { applyStatus(w.S, o, i % 2 ? 'root' : 'shock', 1.5, 1, h); w.run(4); }
+  const spent = o.ctl.to.reduce((n, t, i) => n + t - o.ctl.from[i], 0); assert.ok(o.ctl.to.length >= 1); assert.ok(spent <= CONTROL.hero.cap * 1000 + 1, `${spent} ms`);
 });

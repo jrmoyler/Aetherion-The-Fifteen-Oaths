@@ -32,7 +32,7 @@
 .wr-stakes ul { margin: 6px 0 0; padding-left: 18px; font: 400 14px/1.5 var(--sans); color: #d8d2c4; }
 .wr-lease { padding: 10px 12px; border-left: 3px solid var(--gold); background: #c9a8661a; }
 
-#ui.has-war :is(.ae-story-objective, .ae-tale > .ae-quests, .ae-help-dock > .ae-quests, .ae-notes) { display: none; }
+#ui.has-war :is(.ae-story-objective, .ae-tale > .ae-quests, .ae-help-dock > .ae-quests, .ae-notes, .ae-war-strip) { display: none; }
 #ui .wr-track { position: relative; inset: auto; transform: none; flex: none; box-sizing: border-box; width: 100%; padding: 10px 12px 12px; color: #e9e3d4; font: 400 13px/1.35 var(--sans); pointer-events: none; }
 #ui .wr-track[hidden] { display: none; }
 .wr-track header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }

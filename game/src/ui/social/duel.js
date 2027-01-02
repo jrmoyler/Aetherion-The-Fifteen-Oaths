@@ -1,6 +1,7 @@
 // Duel countdown (3-2-1, Fight!), in-duel strip (opponent, distance to the ring edge, Forfeit) and the
-// result banner; plus the contested border (war zone) entry banner and persistent warning strip.
+// result banner; plus the old battlegrounds: a banner on entry and a strip that offers to raise or lower one's own.
 import { h, anim } from '../dom.js';
+import { borderView } from './borderView.js';
 
 export function createDuelUi(env) {
   const { ui, ctx, gs } = env;
@@ -11,8 +12,14 @@ export function createDuelUi(env) {
   const edge = h('span', { class: 'edge ae-num' }, '');
   const forfeit = h('button', { class: 'ae-btn ae-btn--sm', type: 'button', title: 'Yield the duel (/forfeit)' }, 'Forfeit');
   const strip = h('div', { class: 'ae-duel-strip', hidden: true, role: 'status' }, h('span', null, 'Duel'), vs, edge, forfeit);
-  const warName = h('span', null, '');
-  const warStrip = h('div', { class: 'ae-war-strip', hidden: true, role: 'status' }, h('i'), h('span', null, 'Contested border · '), warName, h('i'));
+  const warName = h('strong'), warLine = h('p'), warKey = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', tabindex: '-1' });
+  const warStrip = h('div', { class: 'ae-war-strip', hidden: true, role: 'status' }, h('div', null, h('i'), warName), warLine, warKey);
+  warKey.onclick = () => { const s = env.social()?.state; if (!zone || !s) return; ui.sfx('confirm'); env.send({ t: 'pvp', on: !s.pvp }); };
+  function drawBorder() {
+    const v = borderView(zone && { ...env.social()?.state, war: zone }, ctx.net?.serverTime?.() ?? Date.now()), set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    warStrip.hidden = !v; if (!v) return;
+    set(warName, v.name); set(warLine, v.line); set(warKey, v.label); warKey.disabled = v.wait; warStrip.classList.toggle('is-up', v.on);
+  }
   // big centre banner (shared .ae-banner look)
   const bKick = h('div', { class: 'ae-banner__kick' }, '');
   const bName = h('div', { class: 'ae-banner__name' }, '');
@@ -66,18 +73,18 @@ export function createDuelUi(env) {
   });
   // A border crossed in sight of a boss is announced after the fight, if the hero still stands in it.
   let zone = null, unsaid = false;
-  const border = (z) => { unsaid = ui.bossUp; if (!unsaid) { showBanner('Contested Border', z.name, 'Everyone here may attack you — and you them', 'war'); ui.sfx('region'); } };
+  const border = (z) => { unsaid = ui.bossUp; if (!unsaid) { showBanner('Old battleground', z.name, env.social()?.state?.pvp ? 'Your banner is raised here' : 'You may pass in peace', 'war'); ui.sfx('region'); } };
   env.bus.on('boss:up', (up) => { if (up && zone && !banner.hidden && banner.classList.contains('ae-banner--war')) { banner.hidden = true; unsaid = true; } else if (!up && zone && unsaid) border(zone); });
   env.bus.on('social:warzone', (z) => {
     zone = z || null;
-    warStrip.hidden = !z;
-    if (z) {
-      warName.textContent = z.name;
-      border(z);
-    } else ui.toast('You leave the contested border.', 'info', undefined, () => !zone);
+    drawBorder();
+    if (z) border(z); else ui.toast('You leave the old battleground.', 'info', undefined, () => !zone);
   });
+  env.bus.on('social:pvp', drawBorder);
+  let beat = 0;
 
-  function update() {
+  function update(dt = 0) {
+    if (zone && (beat += dt) > .5) { beat = 0; drawBorder(); }
     if (!duel || strip.hidden) return;
     const p = gs.pos();
     const d = duel.r - Math.hypot(p.x - duel.x, p.z - duel.z);

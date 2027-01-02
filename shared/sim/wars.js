@@ -2,16 +2,16 @@
 // and their rules). One match a ground at a time; the realm owns sides, score, clocks, stock and the settlement.
 //
 // Contract
-//   message  {t:'war', op:'join'|'ready'|'leave'|'aim'|'look', id:ground, n:side, pledge, practice, option}
+//   message  {t:'war', op:'join'|'ready'|'leave'|'aim'|'look'|'watch'|'work', id:ground, n:side, pledge, practice, option}
 //   entity   k 'o', pub {obj:'war', sub:'board'|'gate'|'wall'|'engine'|'store'|'depot'|'node'|'banner'|'heart', f:ground, stage, hp 0..100, side, n}
-//   you.wars {grounds:[...], match|null, won, fought}   see view()
-//   event    {type:'war', op, f, ...}: 'call' 'phase' 'act' 'shot' 'hit' 'breach' 'take' 'load' 'wave' 'end'
-//   ledger   {leases:{ground:{...}}, owed:[receipt], n}   kept with the world (sim.wars()); offline in the hero's own save
+//   you.wars {grounds:[...], match|null, watch|null, won, fought}   see view()
+//   event    {type:'war', op, f, ...}: 'call' 'phase' 'act' 'shot' 'hit' 'breach' 'take' 'load' 'wave' 'end'; 'book' (answer to 'look': past results, seasons, own record)
+//   ledger   {leases:{ground:{...}}, owed:[receipt], past:[result], seasons:[{n, f:{ground:{m, by:{holder:wins}}}}], n}   kept with the world (sim.wars()); offline in the hero's own save
 //
 // Nobody enters a match without asking. Whoever did not is never a target here, and every door is open to them.
 // A reward is a receipt with an id. It is paid when the hero's save takes that id, and a save takes an id once.
 import { OATHS, OATH_BY_ID, CLASSES, xpForLevel, wildXp } from '../oaths.js';
-import { GROUNDS, GROUND_BY_ID, LIVE, NODE, PHASES, STAKES, WALLS, WARS, groundAt, payFor, ranking, sheltered, stageOf, walled, wayPoint } from '../wars.js';
+import { GROUNDS, GROUND_BY_ID, LIVE, NODE, PHASES, STAKES, STANDING, WALLS, WARS, WORK, WORKS, groundAt, payFor, ranking, seasonOf, sheltered, stageOf, standingShift, walled, wayPoint } from '../wars.js';
 import { opens, UNLOCK_BY_ID } from '../unlocks.js';
 import { schedule, dealDamage, hostile, isStunned, creditOf } from './combat.js';
 import { allow, give, makeObject, spend } from './wilds.js';
@@ -19,6 +19,7 @@ import { dismount } from './motion.js';
 import { masteryEvent } from './rifts.js';
 import { recruit, walk, strike } from './bots.js';
 import { clamp, q2 } from './util.js';
+import { landOk } from './world.js';
 
 export const id = 'wars';
 const BEAT = 250, REACH = 4.6, TAU = Math.PI * 2;
@@ -57,19 +58,35 @@ export function init(S, opts) {
   S.warBlow = (src, x, z, reach, force, covers, once) => blow(S, src, x, z, reach, force, covers, once);
   S.warThink = (b, dt) => think(S, b, dt);
   S.warFell = (p, killer) => fell(S, p, killer);
+  S.warWork = (id, x, z) => worked(S, id, x, z);
 }
 function soundLedger(raw) {
-  const out = { leases: {}, owed: [], n: 0 };
+  const out = { leases: {}, owed: [], past: [], seasons: [], n: 0 };
   if (!raw || typeof raw !== 'object') return out;
   out.n = Number.isInteger(raw.n) && raw.n >= 0 ? raw.n : 0;
   for (const g of GROUNDS) { const l = raw.leases && own(raw.leases, g.id) ? soundLease(raw.leases[g.id], g.id) : null; if (l) out.leases[g.id] = l; }
   if (Array.isArray(raw.owed)) out.owed = raw.owed.filter((r) => r && typeof r.id === 'string' && typeof r.token === 'string' && own(GROUND_BY_ID, r.f) && ['won', 'draw', 'lost'].includes(r.result) && isNum(r.deed)).slice(-64);
-  return out;
+  return Object.assign(out, soundBook(raw));
+}
+const PAST = 24, SEASONS = 3, NAMES = 16, words = (v, n = 60) => String(v ?? '').slice(0, n), whole = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+/** The part of the ledger that is only there to be read. */
+function soundBook(raw) {
+  const past = (Array.isArray(raw?.past) ? raw.past : []).filter((r) => r && typeof r === 'object' && own(GROUND_BY_ID, r.f) && isNum(r.at) && Number.isInteger(r.winner)).slice(-PAST)
+    .map((r) => ({ f: r.f, at: r.at, season: whole(r.season), winner: clamp(r.winner, -1, 2), holder: r.holder ? words(r.holder) : null }));
+  const seasons = (Array.isArray(raw?.seasons) ? raw.seasons : []).filter((s) => s && Number.isInteger(s.n) && s.f && typeof s.f === 'object').slice(-SEASONS)
+    .map((s) => ({ n: s.n, f: Object.fromEntries(GROUNDS.filter((g) => own(s.f, g.id) && s.f[g.id]?.by && typeof s.f[g.id].by === 'object').map((g) => [g.id, { m: whole(s.f[g.id].m), by: Object.fromEntries(Object.entries(s.f[g.id].by).slice(0, NAMES).map(([k, v]) => [words(k, 40), whole(v)])) }])) }));
+  return { past, seasons };
+}
+function write(L, f, now, winner, holder, lead) {
+  const n = seasonOf(now); L.past.push({ f, at: now, season: n, winner, holder }); if (L.past.length > PAST) L.past.shift();
+  let s = L.seasons.find((q) => q.n === n); if (!s) { L.seasons.push(s = { n, f: {} }); if (L.seasons.length > SEASONS) L.seasons.shift(); }
+  const b = s.f[f] ??= { m: 0, by: {} }; b.m++;
+  if (lead && (own(b.by, lead) || Object.keys(b.by).length < NAMES)) b.by[lead] = (own(b.by, lead) ? b.by[lead] : 0) + 1;
 }
 function soundLease(l, f) {
   if (!l || typeof l !== 'object' || typeof l.id !== 'string' || !isNum(l.from) || !isNum(l.until) || !Array.isArray(l.tokens)) return null;
   return { id: l.id.slice(0, 64), f, season: Number.isInteger(l.season) ? l.season : 0, n: Number.isInteger(l.n) ? l.n : 0, from: l.from, until: Math.min(l.until, l.from + WARS.leaseMs),
-    oath: OATH_BY_ID[l.oath] ? l.oath : 'oath-09', holder: String(l.holder ?? 'Someone').slice(0, 60), tokens: l.tokens.filter((t) => typeof t === 'string').slice(0, 16) };
+    oath: OATH_BY_ID[l.oath] ? l.oath : 'oath-09', holder: String(l.holder ?? 'Someone').slice(0, 60), tokens: l.tokens.filter((t) => typeof t === 'string').slice(0, 16), work: WORKS.some((k) => k.id === l.work) ? l.work : null };
 }
 /** What the world keeps between runs. */
 export const warLedger = (S) => S.wars.ledger;
@@ -84,13 +101,19 @@ function kept(S) { S.wars.rev++; for (const p of S.players.values()) if (!p.bot)
 
 // ------------------------------------------------------------------------------------------------ the hero's side
 export function join(S, p, saved) {
-  const r = saved?.wars && typeof saved.wars === 'object' ? saved.wars : {}, count = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+  const r = saved?.wars && typeof saved.wars === 'object' ? saved.wars : {};
   const w = p.wars = {
-    paid: Array.isArray(r.paid) ? r.paid.filter((x) => typeof x === 'string').slice(-40) : [], won: count(r.won), fought: count(r.fought),
-    day: r.day && typeof r.day === 'object' && Number.isInteger(r.day.d) ? { d: r.day.d, n: count(r.day.n) } : { d: 0, n: 0 }, lease: null,
-    pledge: r.pledge && typeof r.pledge.id === 'string' && ['stone', 'timber'].includes(r.pledge.kind) && count(r.pledge.n) ? { id: r.pledge.id, kind: r.pledge.kind, n: Math.min(WARS.pledgeMax * WARS.perPledge, r.pledge.n) } : null,
+    paid: Array.isArray(r.paid) ? r.paid.filter((x) => typeof x === 'string').slice(-40) : [], won: whole(r.won), fought: whole(r.fought),
+    day: r.day && typeof r.day === 'object' && Number.isInteger(r.day.d) ? { d: r.day.d, n: whole(r.day.n) } : { d: 0, n: 0 }, lease: null,
+    pledge: r.pledge && typeof r.pledge.id === 'string' && ['stone', 'timber'].includes(r.pledge.kind) && whole(r.pledge.n) ? { id: r.pledge.id, kind: r.pledge.kind, n: Math.min(WARS.pledgeMax * WARS.perPledge, r.pledge.n) } : null,
     back: r.back && isNum(r.back.x) && isNum(r.back.z) ? { x: r.back.x, z: r.back.z } : null,
+    standing: isNum(r.standing) ? clamp(Math.round(r.standing), STANDING.min, STANDING.max) : STANDING.start, drawn: whole(r.drawn), best: Math.min(200, whole(r.best)),
+    by: Object.fromEntries(GROUNDS.map((g) => { const b = r.by && typeof r.by === 'object' && own(r.by, g.id) && Array.isArray(r.by[g.id]) ? r.by[g.id] : []; return [g.id, [whole(b[0]), whole(b[1])]]; })),
+    season: r.season && Number.isInteger(r.season.n) ? { n: r.season.n, fought: whole(r.season.fought), won: whole(r.season.won) } : { n: 0, fought: 0, won: 0 },
+    book: S.wars.shared ? null : S.wars.ledger, // alone, the book travels in the hero's save
   };
+  p.warWatch = null;
+  if (!S.wars.shared && r.book && !S.wars.ledger.past.length) Object.assign(S.wars.ledger, soundBook(r.book));
   // Alone, the hero's own save is the world's memory: what they hold is set back where the world has nothing newer.
   const l = !S.wars.shared && r.lease && own(GROUND_BY_ID, r.lease.f) ? soundLease(r.lease, r.lease.f) : null;
   if (l && l.until > wall(S) && !S.wars.ledger.leases[l.f]) { l.tokens = [p.token]; S.wars.ledger.leases[l.f] = l; hang(S, S.wars.grounds.get(l.f)); S.wars.rev++; }
@@ -102,10 +125,11 @@ export function join(S, p, saved) {
 }
 export function save(p) {
   const w = p.wars, held = w.lease;
-  return { paid: w.paid, won: w.won, fought: w.fought, day: w.day, ...(w.pledge && { pledge: w.pledge }), ...(w.back && { back: w.back }), ...(held && { lease: held }) };
+  return { paid: w.paid, won: w.won, fought: w.fought, drawn: w.drawn, best: w.best, standing: w.standing, by: w.by, season: w.season, day: w.day, ...(w.book?.past.length && { book: { past: w.book.past, seasons: w.book.seasons } }), ...(w.pledge && { pledge: w.pledge }), ...(w.back && { back: w.back }), ...(held && { lease: held }) };
 }
 function matchOf(S, token) { for (const f of S.wars.grounds.values()) { const s = f.match?.seats.get(token); if (s && !s.gone) return f.match; } return null; }
 export function leave(S, p) {
+  p.warWatch = null;
   const m = matchOf(S, p.token), s = m?.seats.get(p.token); if (!s) return;
   if (m.phase === 'registration') return drop(S, m, s);
   spill(S, p); s.pid = null; s.away = S.t; p.match = null; m.rev++;
@@ -118,22 +142,36 @@ function sit(S, p, m) {
   trim(S, m); m.rev++;
 }
 
-export const price = (S, p, n) => { for (const g of GROUNDS) if (g.between.includes(n.oath)) { const l = leaseOf(S, S.wars.grounds.get(g.id)); if (l?.tokens.includes(p.token)) return WARS.discount; } return 1; };
-export const sig = (p, S) => { const m = p.wars && (p.match ? S.wars.grounds.get(p.match.f)?.match : null); return `${S.wars.rev}|${m ? m.rev : ''}|${p.wars?.fought}`; };
+export const price = (S, p, n) => { let k = 1; for (const g of GROUNDS) if (g.between.includes(n.oath)) { const l = leaseOf(S, S.wars.grounds.get(g.id)); if (l) k = Math.min(k, l.tokens.includes(p.token) ? WARS.discount : workOf(l) === 'stalls' ? WORK.stalls : 1); } return k; };
+const workOf = (l) => l.work ?? WORKS[0].id;
+/** Is this work done for everybody at this place? Read by gathering (wilds.js) and the road (roads.js). */
+function worked(S, id, x, z) {
+  for (const g of GROUNDS) if ((g.x - x) ** 2 + (g.z - z) ** 2 < WORK.reach ** 2) { const l = leaseOf(S, S.wars.grounds.get(g.id)); if (l && workOf(l) === id) return true; }
+  return false;
+}
+export const sig = (p, S) => { const m = p.wars && (p.match || p.warWatch ? S.wars.grounds.get(p.match?.f ?? p.warWatch)?.match : null); return `${S.wars.rev}|${m ? m.rev : ''}|${p.wars?.fought}`; };
 export function view(p, S) {
   const grounds = [];
   for (const f of S.wars.grounds.values()) {
     const m = f.match, l = leaseOf(S, f);
     grounds.push({ id: f.g.id, phase: m?.phase ?? null, until: m ? wall(S, m.until) : null, rest: f.restUntil > S.t ? wall(S, f.restUntil) : null, practice: !!m?.practice,
       seats: m ? [...m.seats.values()].filter((s) => !s.gone).map((s) => ({ name: s.name, side: s.side, ready: s.ready, me: s.token === p.token })) : [],
-      lease: l ? { holder: l.holder, until: l.until, oath: l.oath, mine: l.tokens.includes(p.token) } : null });
+      lease: l ? { holder: l.holder, until: l.until, oath: l.oath, mine: l.tokens.includes(p.token), work: workOf(l), pick: !l.work && l.tokens[0] === p.token } : null });
   }
-  return { grounds, match: p.match ? matchView(S, p) : null, won: p.wars.won, fought: p.wars.fought, full: today(S, p) < WARS.fullPay, open: opens('wars', p.lvl) };
+  return { grounds, match: p.match ? matchView(S, p) : null, watch: p.warWatch && S.wars.grounds.get(p.warWatch).match ? openView(S, S.wars.grounds.get(p.warWatch).match) : null, won: p.wars.won, fought: p.wars.fought, full: today(S, p) < WARS.fullPay, open: opens('wars', p.lvl) };
+}
+/** What anybody may see of a match: the score, the clock and the walls. No names, no supplies, nothing either side would hide. */
+function openView(S, m) {
+  return {
+    f: m.f.g.id, side: null, phase: m.phase, until: wall(S, m.until), practice: m.practice, over: m.over, hold: m.g.heart ? q2(m.hold) : null, need: m.g.heart?.needS ?? null,
+    sides: m.sides.map((x) => ({ score: Math.floor(x.score), up: x.up, all: x.all, held: x.held })), pieces: m.pieces && Object.fromEntries(Object.entries(m.pieces).map(([k, v]) => [k, { hp: Math.ceil(v.hp / v.max * 100), stage: v.stage }])),
+    result: m.result && { winner: m.result.winner, why: m.result.why },
+  };
 }
 function matchView(S, p) {
   const m = S.wars.grounds.get(p.match.f).match, s = m.seats.get(p.token), me = s.side;
   return {
-    id: m.id, f: m.f.g.id, side: me, phase: m.phase, until: wall(S, m.until), practice: m.practice, over: m.over,
+    id: m.id, f: m.f.g.id, side: me, phase: m.phase, until: wall(S, m.until), practice: m.practice, over: m.over, eyes: m.eyes ?? 0,
     sides: m.sides.map((x) => ({ score: Math.floor(x.score), up: x.up, all: x.all, stock: x.stock ?? null, held: x.held })),
     hold: m.g.heart ? q2(m.hold) : null, need: m.g.heart?.needS ?? null, pieces: m.pieces && Object.fromEntries(Object.entries(m.pieces).map(([k, v]) => [k, { hp: Math.ceil(v.hp / v.max * 100), stage: v.stage, left: Math.max(0, Math.round((MEND_CAP - v.mended) / MEND)) }])),
     aim: m.aim ?? null, load: !!p.warLoad, deed: Math.round(s.deed), wave: p.alive ? null : wall(S, m.sides[me].wave), fallback: !!m.sides[me].fallback,
@@ -147,15 +185,53 @@ export const messages = {
     if (!allow(S, p)) return;
     const f = typeof msg.id === 'string' && own(GROUND_BY_ID, msg.id) ? S.wars.grounds.get(msg.id) : null;
     switch (msg.op) {
-      case 'look': p.sentSystems && delete p.sentSystems.wars; p.youDirty = true; return;
+      case 'look': p.sentSystems && delete p.sentSystems.wars; p.youDirty = true; return S.evTo(p, book(S, p));
+      case 'watch': if (f) watch(S, p, f); return;
+      case 'work': if (f) pick(S, p, f, msg.option); return;
       case 'join': if (f) enlist(S, p, f, msg); return;
       case 'ready': { const m = matchOf(S, p.token), s = m?.seats.get(p.token); if (s && m.phase === 'registration') { s.ready = true; m.rev++; S.wars.rev++; dirty(S); } return; }
-      case 'leave': return withdraw(S, p);
+      case 'leave': return p.warWatch ? unwatch(S, p) : withdraw(S, p);
       case 'aim': { const m = live(S, p); if (m?.pieces && p.match.side === 0 && own(m.pieces, String(msg.option)) && m.pieces[msg.option].stage !== 'breached') { m.aim = msg.option; m.rev++; } return; }
       default:
     }
   },
 };
+function book(S, p) {
+  const L = S.wars.ledger, w = p.wars, n = seasonOf(wall(S));
+  return { type: 'war', op: 'book', season: n, ends: (n + 1) * WARS.seasonMs, past: L.past.slice(-8).reverse(), seasons: [...L.seasons].reverse(),
+    me: { standing: w.standing, fought: w.fought, won: w.won, drawn: w.drawn, best: w.best, by: w.by, season: w.season.n === n ? w.season : { n, fought: 0, won: 0 } } };
+}
+/** The one who did most for the winners picks what the lease does for everybody, once. */
+function pick(S, p, f, k) {
+  const l = leaseOf(S, f); if (!l || l.tokens[0] !== p.token || !WORKS.some((q) => q.id === k)) return;
+  if (l.work) return S.sysTo(p, 'The work is chosen already.');
+  l.work = k; p.saveDirty = true; kept(S); S.evTo(p, book(S, p));
+  S.system(`${p.name} has chosen for ${f.g.name}: ${WORKS.find((q) => q.id === k).name.toLowerCase()}.`);
+}
+// ---------- looking on: from a place outside the ring, where nobody can touch the match or be touched by it
+/** A spot on the rim, on dry ground, as far from any camp and creature as the rim allows. */
+function lookout(S, f) {
+  const { g } = f; if (f.look) return f.look;
+  let best = { x: g.x, z: g.z + g.r + 9 }, bd = -1;
+  for (let i = 0; i < 24; i++) {
+    const a = i / 24 * TAU, x = g.x + Math.sin(a) * (g.r + 9), z = g.z + Math.cos(a) * (g.r + 9); if (landOk(x, z) == null) continue;
+    let d = 1e9; for (const c of S.camps) d = Math.min(d, Math.hypot(c.x - x, c.z - z)); for (const c of S.mobs) { const h = c.home ?? c; d = Math.min(d, Math.hypot(h.x - x, h.z - z)); }
+    if (d > bd) { bd = d; best = { x, z, clear: d }; }
+  }
+  return (f.look = best);
+}
+function watch(S, p, f) {
+  const m = f.match, no = refusal(S, p); if (p.warWatch || matchOf(S, p.token)) return;
+  if (no) return S.sysTo(p, no);
+  if (!m || m.phase === 'registration' || m.over) return S.sysTo(p, 'There is no match to watch there now.');
+  if (p.mount) dismount(S, p, 'war'); if (p.casting) S.interrupt(p, 'travel');
+  p.wars.back = { x: q2(p.x), z: q2(p.z) }; p.warWatch = f.g.id;
+  const at = lookout(S, f); S.place(p, at.x, at.z, 'travel'); p.ry = Math.atan2(f.g.x - p.x, f.g.z - p.z); p.youDirty = p.saveDirty = true;
+  S.sysTo(p, `You look on at ${f.g.name}. Both sides can see how many are watching.`);
+}
+function unwatch(S, p, home = true) {
+  const b = p.wars.back; p.warWatch = null; p.wars.back = null; if (home && b) S.place(p, b.x, b.z, 'travel'); p.youDirty = p.saveDirty = true;
+}
 const dirty = (S) => { for (const q of S.players.values()) if (!q.bot) q.youDirty = true; };
 const live = (S, p) => { const m = p.match ? S.wars.grounds.get(p.match.f)?.match : null; return m && m.id === p.match.id ? m : null; };
 function refusal(S, p) {
@@ -173,6 +249,7 @@ function enlist(S, p, f, msg) {
   let m = f.match;
   const side = Number.isInteger(msg.n) && msg.n >= 0 && msg.n < g.sides.length ? msg.n : null;
   if (side == null) return S.sysTo(p, 'Choose a side.');
+  if (p.warWatch) unwatch(S, p);
   if (!m) {
     if (f.restUntil > S.t) return S.sysTo(p, `${g.name} is being set right. Try again in ${Math.ceil((f.restUntil - S.t) / 1000)} s.`);
     m = f.match = {
@@ -241,7 +318,7 @@ function release(S, p, home) {
   p.youDirty = true; p.saveDirty = true;
 }
 function bring(S, p, m) {
-  const s = m.seats.get(p.token), at = rally(S, m, s.side);
+  const s = m.seats.get(p.token), at = rally(S, m, s.side); s.standing = p.wars.standing;
   p.wars.back = { x: q2(p.x), z: q2(p.z) };
   if (p.mount) dismount(S, p, 'war'); if (p.casting) S.interrupt(p, 'travel');
   p.match = { id: m.id, f: m.g.id, side: s.side }; p.warLoad = false; p.warAct = null; p.warShield = 0;
@@ -318,10 +395,12 @@ function settle(S, m, winner) {
   if (won.length) {
     won.sort((a, b) => b.deed - a.deed);
     const lead = won[0];
-    L.leases[m.g.id] = { id: m.id, f: m.g.id, season: Math.floor(now / (28 * 864e5)), n: L.n, from: now, until: now + WARS.leaseMs, oath: lead.oath, holder: won.length > 1 ? `${lead.name} and ${won.length - 1} more` : lead.name, tokens: won.map((s) => s.token) };
+    L.leases[m.g.id] = { id: m.id, f: m.g.id, season: seasonOf(now), work: null, n: L.n, from: now, until: now + WARS.leaseMs, oath: lead.oath, holder: won.length > 1 ? `${lead.name} and ${won.length - 1} more` : lead.name, tokens: won.map((s) => s.token) };
   }
+  if (list.length) write(L, m.g.id, now, winner, L.leases[m.g.id]?.holder ?? null, won[0]?.name ?? null);
+  const means = m.sides.map((_, i) => { const came = list.filter((s) => s.side === i), places = Math.max(m.g.team, came.length); return (came.reduce((n, s) => n + (s.standing ?? STANDING.start), 0) + (places - came.length) * STANDING.start) / places; });
   for (const s of list) {
-    const o = { id: m.id, token: s.token, f: m.g.id, result: winner < 0 ? 'draw' : s.side === winner ? 'won' : 'lost', deed: Math.round(s.deed), at: now };
+    const o = { id: m.id, token: s.token, f: m.g.id, result: winner < 0 ? 'draw' : s.side === winner ? 'won' : 'lost', deed: Math.round(s.deed), at: now, shift: standingShift(s.standing ?? STANDING.start, means, s.side, winner) };
     if (!L.owed.some((q) => q.id === o.id && q.token === o.token)) L.owed.push(o);
   }
   L.owed = L.owed.filter((o) => now - o.at < 14 * 864e5).slice(-64);
@@ -335,7 +414,10 @@ export function pay(S, p, o) {
   if (p.token !== o.token) return null;
   if (p.wars.paid.includes(o.id)) { clear(); return null; } // the save already has it
   const n = today(S, p), due = payFor({ result: o.result, deed: o.deed, level: p.lvl, today: n }), lease = L.leases[o.f];
-  p.wars.paid = [...p.wars.paid, o.id].slice(-40); p.wars.fought++; if (o.result === 'won') p.wars.won++;
+  p.wars.paid = [...p.wars.paid, o.id].slice(-40); p.wars.fought++; if (o.result === 'won') p.wars.won++; else if (o.result === 'draw') p.wars.drawn++;
+  const w = p.wars, by = w.by[o.f], sn = seasonOf(isNum(o.at) ? o.at : wall(S)); by[0]++; if (o.result === 'won') by[1]++; w.best = Math.max(w.best, Math.min(200, o.deed));
+  if (w.season.n !== sn && !(w.season.n > sn)) w.season = { n: sn, fought: 0, won: 0 }; if (w.season.n === sn) { w.season.fought++; if (o.result === 'won') w.season.won++; }
+  const shift = Number.isInteger(o.shift) ? clamp(o.shift, -STANDING.k, STANDING.k) : 0; w.standing = clamp(w.standing + shift, STANDING.min, STANDING.max);
   p.wars.day = { d: Math.floor((wall(S) + (Number.isInteger(p.tz) ? p.tz : 0) * 60000) / 864e5), n: n + 1 };
   if (lease?.id === o.id && lease.tokens.includes(p.token)) p.wars.lease = lease;
   p.gold += due.gold; if (due.shards) { p.mastery.shards += due.shards; S.evTo(p, masteryEvent(p)); }
@@ -343,7 +425,7 @@ export function pay(S, p, o) {
   S.evTo(p, { type: 'loot', id: p.id, gold: due.gold, items: [] });
   S.sysTo(p, `${GROUND_BY_ID[o.f].name}: ${o.result === 'won' ? 'your side won' : o.result === 'draw' ? 'nobody won' : 'your side lost'}. ${due.gold} gold, ${due.shards} Weave Shards.`);
   p.youDirty = true; p.saveDirty = true; S.persist(p); clear();
-  return { ...due, xp, result: o.result };
+  return { ...due, xp, result: o.result, standing: w.standing, shift };
 }
 function rebuild(S, m) {
   for (const k of Object.keys(m.pieces ?? {})) { m.pieces[k].stage = 'repaired'; }
@@ -353,6 +435,7 @@ function close(S, f) {
   const m = f.match; f.match = null; f.restUntil = S.t + WARS.restMs;
   for (const b of m.bots) S.removePlayer(b);
   for (const s of m.seats.values()) { const p = s.pid && S.players.get(s.pid); if (p?.match?.id === m.id) release(S, p, true); }
+  for (const p of S.players.values()) if (p.warWatch === f.g.id) unwatch(S, p);
   show(S, m, true); S.wars.rev++; dirty(S);
 }
 const tell = (S, m, e) => S.ev({ type: 'war', f: m.g.id, ...e }, m.g.x, m.g.z);
@@ -381,6 +464,10 @@ function beat(S, f, m, sec) {
     return;
   }
   m.beats = (m.beats ?? 0) + 1;
+  if (m.beats % 4 === 0) {
+    m.eyes = 0;
+    for (const p of S.players.values()) if (p.warWatch === m.g.id) { if (Math.hypot(p.x - m.g.x, p.z - m.g.z) > WARS.farOut) unwatch(S, p, false); else { m.eyes++; p.youDirty = true; } }
+  }
   for (const s of m.seats.values()) {
     const p = s.pid && S.players.get(s.pid); if (!p || s.gone) continue;
     if (Math.hypot(p.x - m.g.x, p.z - m.g.z) > WARS.farOut) { withdraw(S, p, false); continue; } // walking away is leaving
@@ -416,6 +503,8 @@ function revive(S, m, p) {
   p.warWave = true; S.respawn(p); p.warWave = false;
   p.hp = p.mhp; p.mp = p.mmp; p.invuln = true; p.invulnUntil = S.t + WARS.shieldMs; p.warShield = S.t + WARS.shieldMs; p.warGcd = p.gcd; p.warSwing = Math.max(S.t, p.cds[0]); p.brainless = 0;
 }
+/** May one mend or shield the other? In a match, their own side only; and nobody from outside helps either. */
+export const alongside = (a, b) => (!a.match && !b.match) || (!!a.match && !!b.match && a.match.id === b.match.id && a.match.side === b.match.side);
 /** What others see of a fighter: their side, and '+' while they carry a load. */
 export const warTag = (p) => (p.match ? `${p.match.side}${p.warLoad ? '+' : ''}` : '');
 /** The fallen of a match wake with their side, never at a shrine. */

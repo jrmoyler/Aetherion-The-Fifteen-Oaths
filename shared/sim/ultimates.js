@@ -25,6 +25,7 @@
 //     damage, so two ultimates cannot feed each other without bound.
 import { BOSS_WEIGHT, BOSS_WORTH, MENDS, ultimateReach, ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNIT, ULT_UNLOCK_LEVEL, ULT_UNLOCK_STEP, ultimateFor } from '../ultimates.js';
 import { STATUSES } from './data.js';
+import { alongside } from './wars.js';
 import { applyStatus, dealDamage, hasStatus, heal, hostile, isStunned, removeStatus, statusKind } from './combat.js';
 import { speak } from './identity.js';
 import { rider } from './path.js';
@@ -103,7 +104,7 @@ export const messages = { ult: onMessage };
 
 // ---------------------------------------------------------------------------------------------- helpers
 const foes = (S, p, x, z, r) => S.grid.query(x, z, r + 3, [], (e) => e.alive && e.k !== 'n' && e.k !== 'o' && hostile(p, e) && d2(e, x, z) <= (r + (e.radius ?? 0.5)) ** 2);
-const allies = (S, p, x, z, r) => S.pgrid.query(x, z, r, [], (e) => e.alive && (e === p || !hostile(p, e)));
+const allies = (S, p, x, z, r) => S.pgrid.query(x, z, r, [], (e) => e.alive && (e === p || (!hostile(p, e) && alongside(p, e))));
 const onSeg = (S, p, x0, z0, x1, z1, w) => S.grid.query((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2 + w + 3, [],
   (e) => e.alive && e.k !== 'n' && e.k !== 'o' && hostile(p, e) && segDist2(e.x, e.z, x0, z0, x1, z1) <= (w + (e.radius ?? 0.5)) ** 2);
 const byDist = (x, z) => (a, b) => d2(a, x, z) - d2(b, x, z) || (a.idn ?? 0) - (b.idn ?? 0);
