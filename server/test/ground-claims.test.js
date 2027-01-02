@@ -9,8 +9,9 @@ import { WAR_FIELDS } from '../../shared/estates.js';
 import { OATHS } from '../../shared/oaths.js';
 
 // In worlds 15030 and 15241 a watch house once found no ground at all, and the world could not be made.
-for (const seed of [15015, 7, 20260, 15030, 15241]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
-  const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
+// The live worlds run with the story's encounters in them, which moves some places: those are checked as they are played.
+for (const [seed, campaign] of [[15015, 'shared'], [15015], [7], [20260], [15030], [15241], [15030, 'shared']]) test(`nothing stands on anything else's ground (world ${seed}${campaign ? ', with the story' : ''})`, () => {
+  const sim = createSim({ seed, campaign, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
   const claim = (what, x, z, r) => { assert.ok(Number.isFinite(x) && Number.isFinite(z), what); claims.push({ what, x, z, r }); };
   for (const o of OATHS) {
     const { yard, plots } = HOME_PLOTS[o.id]; claim(`home yard ${o.id}`, yard[0], yard[1], 6); plots.forEach((p, i) => claim(`home plot ${o.id}.${i}`, p[0], p[1], 10));

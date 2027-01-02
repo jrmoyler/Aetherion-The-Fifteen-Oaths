@@ -60,7 +60,6 @@ test('a place is seen from the road: it stands beside one and turns its face to 
   for (const t of make()._S.places) { const d = Math.hypot(t.wx - t.x, t.wz - t.z); assert.ok(d < 125, `${t.name} is ${Math.round(d)} m from a road`); assert.ok(roadInfo(t.wx, t.wz).d < 8); assert.ok(Math.sin(t.ry) * (t.wx - t.x) + Math.cos(t.ry) * (t.wz - t.z) > d * .7, `${t.name} looks away`); }
 });
 test('a place can be walked to from its road: none at the foot of a cliff', () => {
-  const S = make()._S;
-  for (const t of S.places) { const d = Math.hypot(t.wx - t.x, t.wz - t.z), n = Math.ceil(d / 2), y0 = S.groundY(t.wx, t.wz); let last = y0; assert.ok(Math.abs(t.y - y0) <= 18, `${t.name} is ${Math.round(t.y - y0)} m above its road`);
+  for (const S of [make()._S, createSim({ seed: 15015, bots: 0, campaign: true })._S]) for (const t of S.places) { const d = Math.hypot(t.wx - t.x, t.wz - t.z), n = Math.ceil(d / 2), y0 = S.groundY(t.wx, t.wz); let last = y0; assert.ok(Math.abs(t.y - y0) <= 18, `${t.name} is ${Math.round(t.y - y0)} m above its road`);
     for (let i = 1; i < n; i++) { const y = S.groundY(t.wx + (t.x - t.wx) * i / n, t.wz + (t.z - t.wz) * i / n); assert.ok(Math.abs(y - last) < d / n * 1.3, `${t.name}: a wall across the way`); last = y; } }
 });
