@@ -146,7 +146,7 @@ This says what is in the code and has been played by test. It does not claim any
 | character-15-civilian | BUILT NOW | `shared/sim/data.js`, `shared/saga/company.js` | Chronicler since before; the teaching and the handing back are new. |
 | character-archivist | IN | `shared/sim/campaign.js`; `shared/saga/acts.js` m2-1 | Dies in the opening; the desk and the record are read later. Why the player was chosen stays open. |
 | character-player | IN | `shared/sim/index.js` | Named successor, not a prophet. |
-| character-07-handler | BUILT NOW | `shared/sim/services.js`, `shared/saga/company.js` | Was told of in graft-1 and the hart road; now stands in the Graft Sanctuary. A shared townsfolk body in moss green. Her animal is narrated, not modelled. |
+| character-07-handler | BUILT NOW | `shared/sim/services.js`, `shared/saga/company.js` | Was told of in graft-1 and the hart road; now stands in the Graft Sanctuary. A shared townsfolk body: no weather cape, no harness apron. Her animal is narrated, not modelled. |
 | character-02-wayfarer | BUILT NOW | `shared/sim/services.js`, `shared/saga/company.js`, `game/src/ui/companion-memory.js` | Was only a voice; now stands by the arrival stone of every town, has his tales and his desk, and remembers the choices aloud. No art of his own: a shared townsfolk body in his colours, without staff or document case. |
 
 ## Relationships (43)
