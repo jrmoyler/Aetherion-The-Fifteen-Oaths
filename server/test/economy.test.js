@@ -2,7 +2,7 @@
 // somewhere to go, work on gear is capped, trade moves coin and never makes it, and a beginner can afford a beginner's things.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runEconomy, runCircles, band } from '../economy.mjs';
+import { runEconomy, runCircles, runWorkshops, band } from '../economy.mjs';
 import { createSim } from '../../shared/sim/index.js';
 import { gearValue } from '../../shared/sim/items.js';
 import { CONSUMABLES } from '../../shared/sim/data.js';
@@ -65,6 +65,10 @@ test('trade moves coin from one purse to the other and makes none', () => {
 test('no round with the carts makes coin, on any road, at the kindest prices there are', () => {
   const c = runCircles(); assert.ok(c.best <= 0, `a round leaves ${c.best} more`); assert.ok(c.worst > -60, 'and it is no ruin either');
   assert.ok((runs.heavy.ledger.in['goods by cart road'] ?? 0) <= runs.heavy.ledger.out['goods by cart road']);
+});
+
+test('nor does a workshop: goods bought, worked into more and sold again never bring back what they cost', () => {
+  const w = runWorkshops(); assert.ok(w.best <= 0, `a batch leaves ${w.best}`); assert.ok(w.worst > -20);
 });
 
 test('every town has floor for every gift, clear of what already stands there', () => {

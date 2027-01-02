@@ -2,9 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OATHS } from '../../../shared/oaths.js';
-import { INSTITUTIONS, hoursOf, opensIn, shift, staffed, working } from '../../../shared/institutions.js';
+import { INSTITUTIONS, choosePosts, hoursOf, round, opensIn, shift, staffed, working } from '../../../shared/institutions.js';
 import { WORK_SUBS } from './openworld/regional.js';
-import { choosePosts, round } from './workposts.js';
 
 test('every town has its own institution and three posts, none of them named after a person', () => {
   assert.equal(INSTITUTIONS.length, 15); assert.equal(new Set(INSTITUTIONS.map((x) => x.name)).size, 15); assert.equal(new Set(INSTITUTIONS.flatMap((x) => x.posts.map((p) => p.name))).size, 45);
@@ -24,7 +23,7 @@ test('one shift at a time, every post staffed some hours of the day, and everybo
   }
 });
 test('posts stand apart, off the way to the shrine, and the watch goes round all three', () => {
-  const city = { spawn: { x: 0, z: 0, ry: 0 }, shrine: { x: 0, z: -14 }, npcs: [{ x: 8, z: -8 }] };
+  const city = { oathId: 'oath-01', spawn: { x: 0, z: 0, ry: 0 }, shrine: { x: 0, z: -14 }, npcs: [{ x: 8, z: -8 }] };
   for (const free of [() => true, (x, z) => (Math.floor(x / 5) + Math.floor(z / 5)) % 3 !== 0]) {
     const p = choosePosts(city, free); assert.equal(p.length, 3); for (const a of p) { assert.ok(free(a.x, a.z)); for (const b of p) assert.ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 11); }
     const met = new Set(); let last = round(p, 0); for (let t = 0; t < 400; t += .5) { const at = round(p, t), d = Math.hypot(at.x - last.x, at.z - last.z); assert.ok(d < .7, `${d}`); last = at; p.forEach((q, i) => { if (Math.hypot(q.x - at.x, q.z - at.z) < .1) met.add(i); }); } assert.equal(met.size, 3);

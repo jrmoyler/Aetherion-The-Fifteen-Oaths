@@ -6,7 +6,10 @@ import { createSim } from '../../shared/sim/index.js';
 import { siteOf } from '../../shared/sim/regional.js';
 import { HOME_PLOTS } from '../../shared/home-ground.js';
 import { WAR_FIELDS } from '../../shared/estates.js';
-import { OATHS } from '../../shared/oaths.js';
+import { OATHS, SANCTUARY } from '../../shared/oaths.js';
+import { propertyOf } from '../../shared/property.js';
+import { GIFTS, piecesOf } from '../../shared/gifts.js';
+import { choosePosts } from '../../shared/institutions.js';
 
 for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
   const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
@@ -19,6 +22,14 @@ for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's gr
   for (const p of S.places) claim(`place ${p.key}`, p.x, p.z, 15);
   for (const d of S.dungeonDoors) claim(`dungeon door ${d.n}`, d.x, d.z, 6);
   for (const [x, z, r] of WAR_FIELDS) claim('war ground', x, z, r);
+  // The posts of a town's work stand inside its walls, among what the town owns and may be given.
+  for (const c of S.sanctuaries) {
+    const posts = choosePosts(c, () => true); assert.equal(posts.length, 3, c.oathId);
+    for (const [i, p] of posts.entries()) {
+      assert.ok(Math.hypot(p.x - c.center[0], p.z - c.center[1]) < SANCTUARY.cityRadius, c.oathId); claim(`work post ${c.oathId}.${i}`, p.x, p.z, 2);
+      for (const e of [...propertyOf(c.oathId), ...GIFTS.flatMap((g) => piecesOf(c.oathId, g.id))]) assert.ok(Math.hypot(e.x - p.x, e.z - p.z) > 3.5, `${c.oathId} post ${i} and ${e.name}`);
+    }
+  }
   const over = [];
   claims.forEach((a, i) => { for (const b of claims.slice(i + 1)) { if (a.what.startsWith('home') && b.what.startsWith('home')) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < a.r + b.r) over.push(`${a.what} and ${b.what}: ${d.toFixed(1)} m apart`); } });
   assert.deepEqual(over, []);

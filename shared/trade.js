@@ -12,9 +12,10 @@ const num = (oath) => OATH_BY_ID[oath].index;
 export const GATE = 140, PACE = 2.1, CARTS = 2, UNLOAD = 90000, CITY = 60000; // m from a town's heart; m/s; carts a flow; ms
 /**
  * Coins for one, at an even price. The dearest sale anywhere (wanted at 1.2) is never above the cheapest purchase anywhere
- * (own at .8), so no round of buying and selling can make coin. What hauling earns is the thanks of the town that waited.
+ * (own at .8), so no round of buying and selling can make coin. Nor can a workshop: a batch turns two
+ * bought goods into four (shared/trades.js), and four at the dearest bring less than two at the cheapest cost. What hauling earns is the thanks of the town that waited.
  */
-export const COIN = Object.freeze({ own: 6, far: 12, wanted: 4, passing: 3, home: 2, cart: 9 });
+export const COIN = Object.freeze({ own: 6, far: 12, wanted: 2, passing: 2, home: 2, cart: 9 });
 export const KINDNESSES = 3; // how often in one watch the roads thank the same traveller
 export const WATCH = 600000, LOTS = 8; // a hero may buy this many and sell this many from the roads in one watch
 

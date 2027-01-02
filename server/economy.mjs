@@ -14,7 +14,8 @@ import { startEvent, tickEvents } from '../shared/sim/events.js';
 import { finish as finishJob } from '../shared/sim/regional.js';
 import { REGIONAL } from '../shared/regional.js';
 import { FLOWS, LOTS, WATCH } from '../shared/trade.js';
-import { choose as goodsChoose } from '../shared/sim/trade.js';
+import { batchOf } from '../shared/trades.js';
+import { choose as goodsChoose, shelf } from '../shared/sim/trade.js';
 import { CREATURES } from '../shared/creatures.js';
 import { OATHS, OATH_BY_ID } from '../shared/oaths.js';
 import { choose as giftChoose } from '../shared/sim/gifts.js';
@@ -60,6 +61,29 @@ export function runCircles({ seed = 15015, rounds = 3 } = {}) {
     const back = FLOWS.find((x) => x.from === f.to && x.to === f.from); p.gold = 1000;
     for (let i = 0; i < rounds; i++) for (const leg of [f, back]) { S.t += WATCH; S.trade.stock.set(leg.n, 0); S.feedMarket(leg.from, WATCH); haul(S, p, leg); S.evq.length = S.out.length = 0; }
     made.push((p.gold - 1000) / rounds);
+  }
+  return { best: Math.max(...made), worst: Math.min(...made) };
+}
+
+/**
+ * Or on a workshop? For every realm's batch: the two goods from abroad bought through the counter wherever they are cheapest,
+ * worked by hand into four, and sold wherever they are dearest. The realm's own bundles are counted as free, which they are
+ * not. {best, worst}: coins one batch leaves.
+ */
+export function runWorkshops({ seed = 15015 } = {}) {
+  const S = createSim({ seed, bots: 0, now: () => 1.7e12, clock: () => 1.7e12 })._S; S.addPlayer('c', { name: 'Maker', oath: HOME, cls: 'ninja' });
+  const p = S.players.get('c'), made = [], bag = p.wilds.materials, one = (oath, side, good) => goodsChoose(S, p, keeper(S, oath), `goods:${side}:${good}`);
+  for (const o of OATHS) {
+    const b = batchOf(o.id); p.gold = 1000; S.t += WATCH; for (const k of Object.keys(bag)) delete bag[k];
+    for (const mat of b.imports) { // at its maker's while the sheds are full, or off the realm's own shelf when that is cheaper
+      const good = Number(mat.slice(4)), maker = OATHS[good - 1].id, road = FLOWS.find((f) => f.from === maker && f.to === o.id); S.feedMarket(maker, WATCH); if (road) S.trade.stock.set(road.n, 2);
+      const from = [maker, ...(road ? [o.id] : [])].sort((x, y) => shelf(S, x).find((r) => r.good === good).buy - shelf(S, y).find((r) => r.good === good).buy)[0]; one(from, 'b', good);
+    }
+    if (!b.imports.every((m) => bag[m] >= 1)) throw new Error(`no goods for ${o.id}`);
+    for (const m of b.imports) bag[m]--; bag[b.out] = (bag[b.out] ?? 0) + b.n;
+    const out = FLOWS.filter((f) => f.from === o.id); for (const f of out) S.trade.stock.set(f.n, 0);
+    const to = out.sort((x, y) => shelf(S, y.to).find((r) => r.good === o.index).sell - shelf(S, x.to).find((r) => r.good === o.index).sell)[0].to; one(to, 's', o.index);
+    made.push(p.gold - 1000); S.evq.length = S.out.length = 0;
   }
   return { best: Math.max(...made), worst: Math.min(...made) };
 }
@@ -264,5 +288,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const [a, b] of [[1, 3], [4, 7], [8, 14], [15, 21], [22, 30]]) { const x = band(r, a, b), d = r.daily[b - 1]; console.log(`  days ${a} to ${b}: ${x.perHour.toFixed(0)} an hour, ${(x.share * 100).toFixed(0)}% spent, then level ${d.lvl} with ${d.purse}`); }
   }
   const c = runCircles(); console.log(`\na round of any road with the carts, at the best prices there are: ${c.best.toFixed(1)} to ${c.worst.toFixed(1)} coins`);
+  const w = runWorkshops(); console.log(`a batch worked from bought goods and sold, at the same: ${w.best} to ${w.worst} coins`);
   console.log(`\n${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }

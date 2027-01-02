@@ -319,4 +319,4 @@ export function createWreckage(scene, { low = false, reduced = () => false } = {
     dispose() { for (const o of [mesh, dust]) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } mesh.dispose(); },
   };
 }
-export { boards, crate, jar, look }; // the same joinery for the yards of the regional events (regional.js)
+export { boards }; // the same joinery for the yards of the regional events (regional.js)
