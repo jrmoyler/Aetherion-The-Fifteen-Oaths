@@ -21,8 +21,12 @@ export const CITIES = {
 };
 const ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'], home = (oath) => CITIES[oath] ?? CITIES['oath-01'];
 
+/** The two of the company of the road with no desk of their own (shared/sim/services.js): one body and one coat wherever they stand. */
+const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'goodwife', dyes: ['#55663f', '#6a5138', .75] } };
 /** The body a quest giver wears. */
-export const castRole = (role, oath) => home(oath).givers[Math.max(0, ROLES.indexOf(role))];
+export const castRole = (role, oath) => ROAD[role]?.body ?? home(oath).givers[Math.max(0, ROLES.indexOf(role))];
+/** What is dyed into a quest giver's clothes. */
+export const roleDyes = (role, oath, palette) => ROAD[role]?.dyes ?? dyesOf(oath, castRole(role, oath), palette);
 /** Two dyes and how strongly they take. Watchmen wear the city's uniform outright. */
 export function dyesOf(oath, body, palette) { const city = home(oath); return [city.cloth ?? palette.accent, palette.secondary, /^(guard|janissary)/.test(body) ? .92 : city.dye]; }
 /** The light body a passer-by wears. `variety` bounds how many different people one city may load. */

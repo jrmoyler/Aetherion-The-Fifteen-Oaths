@@ -63,6 +63,7 @@ export const MOUNT = Object.freeze({
   saddle: 1.26,                        // m: rider's seat above the ground
   summonMs: 1000,                      // between two calls
   heavyHit: 0.08,                      // share of max HP in one blow that throws the rider
+  soundSeat: 1.75,                     // times heavier a blow must be while the mount is freshly looked over (sim/services.js)
   unlockStep: 3,                       // campaign step from which the stable answers
 });
 
@@ -449,7 +450,7 @@ export function onStruck(S, dst, amount) {
   const m = dst.mo;
   if (!m || amount <= 0) return;
   if (m.mode === 'glide') m.mode = 'ground';
-  if (dst.mount && (amount >= dst.mhp * MOUNT.heavyHit || dst.hp - amount <= 0)) dismount(S, dst, 'hit');
+  if (dst.mount && (amount >= dst.mhp * MOUNT.heavyHit * (dst.company?.sound > S.t ? MOUNT.soundSeat : 1) || dst.hp - amount <= 0)) dismount(S, dst, 'hit');
 }
 
 // ---- abilities that move the caster

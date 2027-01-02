@@ -71,7 +71,7 @@ test('the real saga reads as books with a level, and a decision names who and wh
 test('every quest has a book of its own kind; roads are not filed as reviews', () => {
   const { S, p, saga } = traveller(); p.saga.offers = lore.QUESTS.map((q) => q.id);
   const v = sagaView(saga(), { level: 16 }), of = Object.groupBy(v.books, (b) => b.kind);
-  assert.equal(of.arc.length, 15); assert.equal(of.road.length, 15); assert.equal(of.review.length, 1); assert.equal(of.clan.length, 1);
+  assert.equal(of.arc.length, 15); assert.equal(of.road.length, 15); assert.equal(of.company.length, 4); assert.equal(of.review.length, 1); assert.equal(of.clan.length, 1);
   assert.equal(of.road.flatMap((b) => b.quests).length, 75); assert.ok(of.main.length >= 3); assert.ok(S);
   assert.doesNotMatch(JSON.stringify(v), /\u2014/);
 });

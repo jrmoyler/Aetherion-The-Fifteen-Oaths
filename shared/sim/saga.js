@@ -5,7 +5,7 @@ import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
-import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
+import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, COMPANY, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
 import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
@@ -140,7 +140,9 @@ function refresh(S, p) {
 
 // ---------- steps ----------
 const goalOf = (step) => step.n ?? step.secs ?? (step.need ? Object.values(step.need).reduce((a, b) => a + b, 0) : 1);
-const npcIn = (S, oath, role) => S.ents.get(`n-${oath}-${role}`);
+const ROVER = 'wayfarer'; // Tarin Esh walks behind the player: he is spoken to in whichever town they are in, and every mark for him is the nearest
+const npcIn = (S, oath, role, near = null) => (role === ROVER && near ? S.npcs.filter((n) => n.role === ROVER).reduce((a, b) => (near2(b, near) < near2(a, near) ? b : a)) : S.ents.get(`n-${oath}-${role}`));
+const isFor = (npc, role, realm) => npc.role === role && (role === ROVER || npc.oath === realm);
 const nameOf = (S, oath, role) => (role === 'oathkeeper' ? OATH_LEADERS : role === 'chronicler' ? OATH_CIVICS : null)?.[OATH_BY_ID[oath].index - 1] ?? npcIn(S, oath, role)?.name ?? role;
 const stepRealm = (p, q, step) => realmOf(p, step.realm ?? q.realm);
 const siteFor = (S, p, q, step) => (step.site ? S.sagaSites.get(siteOf(q, step.site, p.oath).key) : null);
@@ -177,7 +179,7 @@ function waypointOf(S, p, q, step, a) {
   else if (step.site) at = siteFor(S, p, q, step);
   else if (step.do === 'attest') at = nextUnsettled(S, p);
   else if (step.do === 'kill' || step.do === 'help') at = a.camp;
-  else if (step.npc && !(step.do === 'bring' && progressOf(p, step, a) < goalOf(step) && a.camp)) at = npcIn(S, oath, step.npc);
+  else if (step.npc && !(step.do === 'bring' && progressOf(p, step, a) < goalOf(step) && a.camp)) at = npcIn(S, oath, step.npc, p);
   else at = a.camp;
   return at ? { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100 } : null;
 }
@@ -192,7 +194,7 @@ function objectiveOf(S, p, q, step, a, ctx) {
 }
 const choiceNear = (S, p, q, step) => {
   if (step.do !== 'choose') return false;
-  const n = npcIn(S, stepRealm(p, q, step), step.npc);
+  const n = npcIn(S, stepRealm(p, q, step), step.npc, p);
   return !!n && near2(n, p) < REACH * REACH;
 };
 const optionList = (step, ctx) => Object.entries(step.opts).filter(([, o]) => test(o.when, ctx));
@@ -421,9 +423,9 @@ function business(S, p, npc) {
   const s = p.saga, out = [];
   for (const [k, a] of s.active) {
     const q = QUEST_BY_ID[k], step = q.steps[a.step];
-    if (step.npc === npc.role && stepRealm(p, q, step) === npc.oath) out.push({ q, a, step });
+    if (isFor(npc, step.npc, stepRealm(p, q, step))) out.push({ q, a, step });
   }
-  for (const k of s.offers) { const q = QUEST_BY_ID[k]; if (q.giver === npc.role && realmOf(p, q.realm) === npc.oath) out.push({ q }); }
+  for (const k of s.offers) { const q = QUEST_BY_ID[k]; if (isFor(npc, q.giver, realmOf(p, q.realm))) out.push({ q }); }
   return out;
 }
 export function options(S, p, npc) {
@@ -438,9 +440,9 @@ const more = (S, p, npc) => [...options(S, p, npc), { id: `${PREFIX}more`, label
 /** Play one step in front of an NPC. Returns {text, options} or null when the step is not theirs or not ready. */
 function play(S, p, npc, q, a) {
   const step = q.steps[a.step], ctx = contextOf(S, p);
-  if (step.npc !== npc.role || stepRealm(p, q, step) !== npc.oath) return null;
+  if (!isFor(npc, step.npc, stepRealm(p, q, step))) return null;
   if (step.do === 'talk') { const text = say(step.say, ctx); advance(S, p, q, a); return { text, options: more(S, p, npc) }; }
-  if (step.do === 'choose') return {
+  if (step.do === 'choose' || step.do === 'check') return {
     text: say(step.ask, ctx),
     options: [...optionList(step, ctx).map(([k, o]) => ({ id: `${PREFIX}${q.id}:${k}`, label: o.label, hint: o.hint })), { id: 'bye', label: 'I need to think' }],
   };
@@ -489,10 +491,14 @@ export function choose(S, p, npc, option) {
   let r = null;
   if (a && pickd) {
     const step = q.steps[a.step];
-    if (step.do !== 'choose' || step.npc !== npc.role || stepRealm(p, q, step) !== npc.oath || !optionList(step, contextOf(S, p)).some(([k]) => k === pickd)) return 'That has already been settled.';
-    r = { text: decide(S, p, q, a, step.key, pickd), options: more(S, p, npc) };
+    if (!step.opts || !isFor(npc, step.npc, stepRealm(p, q, step)) || !optionList(step, contextOf(S, p)).some(([k]) => k === pickd)) return 'That has already been settled.';
+    if (step.do === 'check') {
+      const o = step.opts[pickd], text = say(o.say, contextOf(S, p));
+      if (o.right) { advance(S, p, q, a); r = { text, options: more(S, p, npc) }; }
+      else r = { ...play(S, p, npc, q, a), text }; // the same question again, with what was wrong about the answer
+    } else r = { text: decide(S, p, q, a, step.key, pickd), options: more(S, p, npc) };
   } else if (a) r = play(S, p, npc, q, a);
-  else if (!p.saga.done.has(quest) && offered(q, contextOf(S, p)) && q.giver === npc.role && realmOf(p, q.realm) === npc.oath) {
+  else if (!p.saga.done.has(quest) && offered(q, contextOf(S, p)) && isFor(npc, q.giver, realmOf(p, q.realm))) {
     if (pickd === 'yes') {
       begin(S, p, q);
       const b = p.saga.active.get(quest), step = q.steps[b.step];
@@ -529,7 +535,7 @@ export const messages = {
       if (!p.alive || !choiceNear(S, p, q, step)) return S.sysTo(p, `Say it to ${nameOf(S, stepRealm(p, q, step), step.npc)}, face to face.`);
       const ctx = contextOf(S, p);
       if (!optionList(step, ctx).some(([k]) => k === m.option)) return S.sysTo(p, 'That is not one of the choices.');
-      const npc = npcIn(S, stepRealm(p, q, step), step.npc);
+      const npc = npcIn(S, stepRealm(p, q, step), step.npc, p);
       const text = decide(S, p, q, a, step.key, m.option);
       return S.evTo(p, { type: 'npc', id: p.id, npc: npc.id, name: npc.name, role: npc.role, text, options: more(S, p, npc) });
     }
@@ -539,8 +545,8 @@ export const messages = {
 
 // ---------- the client's view ----------
 /** Which part of the story a quest belongs to, and the name that part goes by. */
-const roadOf = (q) => ROADS.find((r) => r.id === q.road);
-const arcOf = (q) => (q.act ? 'main' : q.road ? 'road' : q.arc ?? (q.clan ? 'clan' : 'review'));
+const roadOf = (q) => ROADS.find((r) => r.id === q.road) ?? COMPANY.find((r) => r.id === q.road);
+const arcOf = (q) => (q.act ? 'main' : q.road ? (COMPANY.some((c) => c.id === q.road) ? 'company' : 'road') : q.arc ?? (q.clan ? 'clan' : 'review'));
 const bookOf = (q) => (q.act ? ACT_TITLES[q.act] : q.road ? roadOf(q).title : q.arc ? ARCS.find((a) => a.id === q.arc).title : null);
 export const sig = (p) => p.saga?.v ?? null;
 export function view(p, S) {
@@ -556,7 +562,7 @@ export function view(p, S) {
         id: k, title: q.title, realm: realmOf(p, q.realm), arc: arcOf(q), book: bookOf(q), lvl: q.lvl,
         step: a.step, kind: step.do, objective: objectiveOf(S, p, q, step, a, ctx), waypoint: waypointOf(S, p, q, step, a),
         progress: Math.min(goalOf(step), progressOf(p, step, a)), need: goalOf(step),
-        ...(step.npc && { who: nameOf(S, stepRealm(p, q, step), step.npc), at: stepRealm(p, q, step) }),
+        ...(step.npc && { who: nameOf(S, stepRealm(p, q, step), step.npc), at: step.npc === ROVER ? npcIn(S, null, ROVER, p).oath : stepRealm(p, q, step) }),
         ...(choiceNear(S, p, q, step) && { choice: { text: say(step.ask, ctx), options: optionList(step, ctx).map(([o, v]) => ({ id: o, label: v.label, hint: v.hint })) } }),
       };
     }),
@@ -564,7 +570,7 @@ export function view(p, S) {
       const q = QUEST_BY_ID[k], realm = realmOf(p, q.realm);
       const home = q.arc && realm === p.oath;
       return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: arcOf(q), book: bookOf(q),
-        ...(home && { home: true, request: say(q.offer, ctx) }) };
+        ...(home && { home: true }), ...((home || q.giver === ROVER) && { request: say(q.offer, ctx) }) }; // he asks as he walks
     }),
     done: [...s.done], choices: { ...s.choices }, ending: s.ending, tracked: s.tracked,
   };

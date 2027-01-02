@@ -29,7 +29,7 @@ import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
 import { soilBody } from './bodySoil.js';
-import { castRole, dyesOf } from './townsfolk/cast.js';
+import { castRole, roleDyes } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
 import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
@@ -215,7 +215,7 @@ function createActors(ctx) {
       nb = factory.createGltf(container, desc, actor.root);
       const wet = ctx.world?.wetness ?? { value: 0 };
       if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(actor.oath, castRole(actor.title, actor.oath), look.palette)); }
+      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...roleDyes(actor.title, actor.oath, look.palette)); }
       if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       nb.soil = soilBody(nb, ctx, { floats: ['wraith', 'wisp'].includes(actor.creature?.archetype) }); // mud and snow on boots and hems
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
