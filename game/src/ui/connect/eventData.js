@@ -38,6 +38,7 @@ export function eventMarkers(list, { now = 0, pos = null, where = () => null, re
       id: key(e), kind: e.kind, x, z, color: kind.color, icon: kind.icon, rank: kind.rank, live: !!live,
       title: e.name ?? (e.kind === 'worldboss' ? `Herald of ${realm}` : `${kind.label} · ${realm}`),
       phase: e.phase ?? null, // a regional event says what it wants: everything when you are there, a word of it from afar
+      brief: e.todo?.length ? (e.phase === 'forecast' ? 'Warning' : e.todo[0]) : null, // all a phone has room for
       sub: e.todo?.length ? (d != null && d < 90 ? e.todo.join(' · ') : e.phase === 'forecast' ? 'Warning' : e.todo[0]).replace(/\.$/, '') : e.kind === 'surge' && e.text ? e.text.replace(/^./, (ch) => ch.toUpperCase()) : kind.act,
       left: e.until && now ? e.until - now : null,
       distance: d, bearing: pos ? Math.atan2(x - pos.x, z - pos.z) : null,
