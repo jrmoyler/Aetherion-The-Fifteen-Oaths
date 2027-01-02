@@ -42,7 +42,7 @@ export const CROWN_PARS = /* glsl */`
 export const CROWN_GLOW = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
   { vec3 toSun = directionalLights[0].direction; float facing = dot(normal, toSun), most = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
-    float back = pow(saturate(dot(normalize(vViewPosition), -toSun)), 4.), thin = exp(-3.6 * saturate(-facing - .1));
+    float back = pow(saturate(dot(normalize(vViewPosition), -toSun)), 4.), thin = exp(-4.2 * saturate(-facing - .08));
     #ifdef LEAF_TIP
       thin *= mix(.5, 1.2, LEAF_TIP);
     #endif
@@ -52,12 +52,13 @@ export const CROWN_GLOW = /* glsl */`
     // Leaves painted dark lie deep in the crown, next to the wood.
     thin *= smoothstep(.006, .07, most) * mix(.35, 1., openSun());
     #ifdef USE_SHADOWMAP
-      thin = mix(thin, max(thin, .7), keyShadow);
+      // Past the shadow maps everything counts as lit, so this floor stays low: higher, a far tree line is one flat yellow wall.
+      thin = mix(thin, max(thin, .22), keyShadow);
     #endif
     float low = 1. - smoothstep(.3, .8, dot(toSun, viewMatrix[1].xyz));
     vec3 hue = diffuseColor.rgb / max(most, .02) * mix(vec3(1.), vec3(1.02, 1.1, .28), uTransmit.y);
-    vec3 glow = hue * back * mix(.45, 1., low) * .56 + diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y) * saturate(.35 - facing * .65) * .5;
-    reflectedLight.directDiffuse += min(vec3(1.25), directionalLights[0].color * thin * glow * RECIPROCAL_PI * uTransmit.x); }
+    vec3 glow = hue * back * mix(.45, 1., low) * .48 + diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y) * saturate(.35 - facing * .65) * .5;
+    reflectedLight.directDiffuse += min(vec3(.85), directionalLights[0].color * thin * glow * RECIPROCAL_PI * uTransmit.x); }
   #endif`;
 // Painted leaves: the sheet already shows the ribs, as paler lines in a darker blade. Ribs are thick, so they stay dark
 // where the blade between them lights up. Only worth asking where a leaf covers a good few pixels.
