@@ -22,7 +22,7 @@ export const STUFF = Object.freeze({
   soot: { albedo: [.085, .075, .07], thick: 7, ragged: .95, grain: .6, flat: 1.05, rise: 1.7, out: .7, grow: 2.3, life: 1.35, wind: .8, fall: 0, heat: .12, spin: .5, lift: .6 },
   cold: { albedo: [.72, .86, .95], thick: 1.9, ragged: 1.45, grain: .9, flat: .4, rise: .05, out: 2.4, grow: 2.3, life: 1.5, wind: .25, fall: .25, heat: 0, spin: .15, lift: .15 },
   steam: { albedo: [.86, .87, .88], thick: 2.2, ragged: 1.35, grain: .8, flat: 1.25, rise: 2.9, out: .45, grow: 2.6, life: .95, wind: .9, fall: 0, heat: 0, spin: .9, lift: .3 },
-  spray: { albedo: [.62, .8, .88], thick: 5, ragged: 1.35, grain: 1.5, flat: 1.1, rise: 4.4, out: 2.3, grow: 1.9, life: .7, wind: .35, fall: 9, heat: 0, spin: 0, lift: .2 },
+  spray: { albedo: [.62, .8, .88], thick: 4, ragged: 1.75, grain: 1.5, flat: 1.1, rise: 4.4, out: 2.3, grow: 1.9, life: .7, wind: .35, fall: 9, heat: 0, spin: 0, lift: .2 },
   dust: { albedo: [.42, .32, .21], thick: 3.6, ragged: 1.3, grain: .85, flat: .68, rise: .75, out: 2.6, grow: 2.3, life: 1.25, wind: .6, fall: .5, heat: 0, spin: .35, lift: .2 },
   sand: { albedo: [.66, .5, .27], thick: 5, ragged: 1.3, grain: 1.1, flat: .42, rise: .7, out: 1.3, grow: 2.2, life: 1.15, wind: 1.1, fall: .6, heat: 0, spin: 3.4, lift: .5 },
   gale: { albedo: [.7, .76, .74], thick: 2.6, ragged: 1.45, grain: 1, flat: .3, rise: 1.5, out: 1.2, grow: 2.2, life: .8, wind: 1, fall: 0, heat: 0, spin: 5.5, lift: .5 },
@@ -34,7 +34,7 @@ export const STUFF = Object.freeze({
 });
 /** The body of each school's blow: [stuff, share of the puffs, size]. Two of them where one alone would look like another school's. */
 export const BODY = Object.freeze({
-  fire: [['flame', .6, .85], ['soot', .4, 1]], frost: [['cold', 1, 1.15]], crystal: [['cold', .6, .9], ['dust', .4, .6]], storm: [['cloud', 1, .9]], water: [['spray', .7, .8], ['cold', .3, .8]],
+  fire: [['flame', .6, .85], ['soot', .4, 1]], frost: [['cold', 1, 1.15]], crystal: [['cold', .6, .9], ['dust', .4, .6]], storm: [['cloud', 1, .9]], water: [['spray', .7, .65], ['cold', .3, .7]],
   earth: [['dust', 1, 1.15]], force: [['dust', 1, .9]], motion: [['gale', 1, .9]], wind: [['gale', 1, 1]], sound: [['gale', 1, .8]], nature: [['dust', .4, .8], ['haze', .6, .8]], poison: [['miasma', 1, 1.1]],
   light: [['haze', 1, .9]], shadow: [['dark', .7, 1], ['soot', .3, .9]], void: [['dark', 1, 1.15]], gravity: [['dark', .6, 1], ['dust', .4, .8]], cosmic: [['dark', .7, .9], ['haze', .3, .8]],
   blood: [['gore', 1, .8]], arcane: [['haze', .7, .9], ['dark', .3, .7]], time: [['sand', 1, .9]], tech: [['steam', 1, .85]],
@@ -97,7 +97,7 @@ const FRAGMENT = /* glsl */`
     // The ground ends it: the path through it shortens to nothing there, so there is no seam.
     float ground = (vWay.w - vAt.y) / scale.y; if (dir.y < 0.) t1 = min(t1, (ground - ro.y) / dir.y); if (t1 <= t0) discard;
     float dt = (t1 - t0) / float(STEPS), len = dt, left = 1.;   // dir is scaled, so t is metres
-    float jitter = STEPS > 1 ? fract(52.982919 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .5;
+    float jitter = STEPS > 1 ? fract(52.982919 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : .5; if (STEPS < 4) jitter = mix(.5, jitter, .3);   // three steps and a full jitter is sand
     vec3 light = vec3(0.), sun = normalize(uSun / scale * vAt.w);
     float cosine = dot(rd, uSun), ahead = .8 + .9 * pow(max(0., cosine), 6.);   // brighter round the edge against the sun
     for (int i = 0; i < STEPS; i++) {
