@@ -4,6 +4,7 @@
 //   - every move emits a `cast` event carrying `move` and `wind`, and the hit lands `wind` seconds later;
 //   - a stun, a death, a leash reset or a broken channel cancels everything still pending from that cast;
 //   - what the paint on the ground shows is exactly what `teleHits` tests, so the shape is the truth.
+import { MOVED_MAX } from './control.js';
 import { TEAM_MOB, dealDamage, applyStatus, isStunned, schedule, launchBolt, BOLT_TURN, hostile, HEIGHT_REACH, LOW_REACH, heightOver } from './combat.js';
 
 // mobs.js hands these over when it loads (it imports this file, so importing it back would make a cycle).
@@ -200,8 +201,8 @@ export const HEAVY_KB = { slam: 3, charge: 4, nova: 3 };
 const kbOf = (t, e, f) => {
   let dx = e.x - t.x, dz = e.z - t.z;
   if (t.shape === 'line') { dx = t.dx; dz = t.dz; }
-  const l = Math.hypot(dx, dz) || 1;
-  return { x: q2(dx / l * f), z: q2(dz / l * f), up: q2(Math.min(6, 2 + f * 0.4)) };
+  const l = Math.hypot(dx, dz) || 1, far = Math.min(MOVED_MAX, f);
+  return { x: q2(dx / l * far), z: q2(dz / l * far), up: q2(Math.min(6, 2 + f * 0.4)) };
 };
 
 // Scale the first, avoidable impact per recipient. Two players sharing a

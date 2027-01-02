@@ -72,3 +72,8 @@ SYSTEMS.push(gifts, daily);
 
 import * as services from './services.js'; // Tarin Esh and Dessa Rowan in person, and the four desks their company keeps
 SYSTEMS.push(services);
+import * as beasts from './beasts.js'; // the animals nobody fights, the realms' mounts and borrowed shapes
+SYSTEMS.push(beasts); // after wilds: it uses its ground, its pouch limit and its skills
+import * as meetings from './meetings.js'; // elements that meet: what answering matter does when a technique covers it
+import * as rites from './rites.js'; // two ways into an Oath: by work and by trial
+SYSTEMS.push(meetings, rites);

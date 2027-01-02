@@ -301,15 +301,15 @@ test('pvp: crowd-control diminishing returns (x1, x0.5, x0.25, immune) only from
   const durs = [];
   for (let i = 0; i < 4; i++) {
     b.st.length = 0;
-    applyStatus(S, b, 'root', 4, 1, a);
+    applyStatus(S, b, 'root', 1, 1, a); // short enough to stay under the shared ceiling of 2 s (control.js)
     const s = hasStatus(b, 'root');
-    durs.push(s ? Math.round((s.until - S.t) / 100) / 10 : 0);
+    durs.push(s ? Math.round((s.until - S.t) / 10) / 100 : 0);
   }
-  assert.deepEqual(durs, [4, 2, 1, 0]);
+  assert.deepEqual(durs, [1, 0.5, 0.25, 0]);
   // window resets after 15 s
   S.t += 15100; b.st.length = 0;
-  applyStatus(S, b, 'root', 4, 1, a);
-  assert.equal(Math.round((hasStatus(b, 'root').until - S.t) / 1000), 4);
+  applyStatus(S, b, 'root', 1, 1, a); // short enough to stay under the shared ceiling of 2 s (control.js)
+  assert.equal(Math.round((hasStatus(b, 'root').until - S.t) / 1000), 1);
   // creatures are not diminished
   const m = createMob(S, 'ember-hound', b.x + 1, b.z, 1, { fields: { respawnMs: 0, temp: true } });
   for (let i = 0; i < 4; i++) { b.st.length = 0; applyStatus(S, b, 'slow', 3, 0.3, m); assert.ok(hasStatus(b, 'slow'), 'mob slows always land'); }

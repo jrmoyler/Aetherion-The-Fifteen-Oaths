@@ -285,6 +285,12 @@ export function sagaObjective(saga) {
     kind: { talk: 'talk', choose: 'talk', check: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
 }
 
+/** The rite a hero has taken up, set among the quests. They asked for it a moment ago, so it leads until it is done or put down. */
+export function riteObjective(now) {
+  if (!now || !Number.isFinite(now.at?.x) || !Number.isFinite(now.at?.z)) return null;
+  return { id: 'rite:now', title: now.title, saga: true, follow: true, marker: questMarker({ kind: now.way === 'trial' ? 'kill' : 'visit' }), chapter: now.title, objective: now.line, text: now.line, progress: 0, goal: 1, done: false, kind: now.way === 'trial' ? 'kill' : 'visit', waypoint: { label: 'The proving ground', ...now.at } };
+}
+
 // ---------------------------------------------------------------------------------------------- notices
 /** Moments worth a card or a line, by comparing two you.covenant states. First sight of a state says nothing. */
 export function covenantNotices(prev, next, own) {
@@ -318,6 +324,12 @@ export function objectAction(e, you, now = 0) {
     if (!e.stage || e.stage === 'whole' || !Object.hasOwn(PROPERTY, e.sub)) return null;
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
+  }
+  if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
+  if (e.obj === 'matter') return { label: `Study the ${e.name}`, open: 'elements', about: e.sub };
+  if (e.obj === 'rite') {
+    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return null;
+    return label ? { label, send: { t: 'interact', id: e.id } } : now?.oath === e.oath || e.sub !== 'store' ? null : { label: 'Look over the proving ground', send: { t: 'interact', id: e.id } };
   }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
