@@ -12,7 +12,7 @@ const REL_PARTY = 'party', REL_DUEL = 'duel', REL_HOSTILE = 'hostile', REL_NEUTR
 export function createSocialStore(bus, { selfId, entities }) {
   const st = {
     party: null, invites: new Map(), duel: null, trade: null,
-    pvp: false, pvpEff: 0, pvpCd: 0, honor: 0, pvpKills: 0, war: null, warZones: [], rules: null,
+    pvp: false, pvpEff: 0, pvpCd: 0, honor: 0, pvpKills: 0, war: null, mw: null, warZones: [], rules: null,
   };
   const emit = (what, payload) => { bus.emit(`social:${what}`, payload); bus.emit('social:change', { what }); };
 
@@ -32,6 +32,7 @@ export function createSocialStore(bus, { selfId, entities }) {
     if (!e) return inRoster ? REL_PARTY : null;
     if (e.k !== 'p') return null;
     if (duelOpponent() === id) return REL_DUEL;
+    if (st.mw != null || e.mw) return st.mw == null || !e.mw ? REL_NEUTRAL : Number.parseInt(e.mw, 10) === st.mw ? REL_PARTY : REL_HOSTILE; // a match: sides, and nothing else
     const mp = myParty();
     if (inRoster || (mp && e.party === mp)) return REL_PARTY;
     if (st.pvpEff > 0 && (e.pvp ?? 0) > 0) return REL_HOSTILE;
@@ -55,6 +56,7 @@ export function createSocialStore(bus, { selfId, entities }) {
 
   function onYou(y) {
     if (!y) return;
+    if (y.wars) st.mw = y.wars.match && !y.wars.match.over ? y.wars.match.side : null;
     let pvpChanged = false;
     if (typeof y.pvp === 'boolean' && y.pvp !== st.pvp) { st.pvp = y.pvp; pvpChanged = true; }
     if (Number.isFinite(y.pvpEff) && y.pvpEff !== st.pvpEff) { st.pvpEff = y.pvpEff; pvpChanged = true; }

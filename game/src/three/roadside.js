@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OATH_BY_ID, ROUTES, regionAt } from '@shared/oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt } from '@shared/terrain.js';
-import { cultivated } from '@shared/estates.js';
+import { cultivated, openField } from '@shared/estates.js';
 import { grained } from './stuff.js';
 import { weathered } from './weathering.js';
 
@@ -13,7 +13,7 @@ const EDGE = 5.3, KERB = 2.15, POST = 46, SHOW = { low: [0, 170], medium: [80, 2
 const roll = (a, b) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
 const roads = ROUTES.map(([from, to], n) => { const a = OATH_BY_ID[from], b = OATH_BY_ID[to], dx = b.center[0] - a.center[0], dz = b.center[1] - a.center[1], length = Math.hypot(dx, dz); return { n, a, b, x: a.center[0], z: a.center[1], ux: dx / length, uz: dz / length, length }; });
 
-const taken = (x, z, s) => s.plaza > .3 || s.lava > .02 || s.h < waterLevelAt(x, z) + .3 || cultivated(x, z);
+const taken = (x, z, s) => s.plaza > .3 || s.lava > .02 || s.h < waterLevelAt(x, z) + .3 || cultivated(x, z) || openField(x, z);
 /** The waystones of a road within reach of a spot: [{ x, y, z, turn, oath }]. Pure: everybody meets the same ones. */
 export function waystones(x, z, reach) {
   const found = [], sample = {};
