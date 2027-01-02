@@ -60,9 +60,14 @@ const HEART = {
     mound(k, 4, 1.1, 3.6, '#3a302c'); rocks(k, rk, 16, 3.6, .62);
     [[-1.3, .5, .9], [1.25, .2, 1.1], [0, -1.2, 1.3]].forEach(([x, z, h], i) => {
       k.turned('ashlar', [[.95, 0], [.72, h * .55], [.56, h], [.44, h * 1.02], [.36, h * .8], [.34, h * .5]], { at: [x, .5, z], color: '#4e4440', seg: 12 });
-      if (s === 'failing') { puddle(k, .36, '#ff8230', { at: [x, .5 + h * .62, z], key: 'glow' }); for (let j = 0; j < 4; j++) { const a = j * 1.6 + i, p = polar(a, .72); k.strut('glow', [x + p[0], .55, z + p[2]], [x + p[0] * .84, .5 + h * .6, z + p[2] * .84], .022, { color: '#d8541c', r2: .004 }); } }
+      if (s === 'failing') { puddle(k, .36, '#ff8230', { at: [x, .5 + h * .62, z], key: 'glow' }); for (let j = 0; j < 4; j++) { const a = j * 1.6 + i, p = polar(a, .72); k.strut('glow', [x + p[0], .55, z + p[2]], [x + p[0] * .84, .5 + h * .6, z + p[2] * .84], .05, { color: '#ff7a24', r2: .012 }); } }
       else k.turned('ashlar', [[.001, .1], [.34, .02], [.34, 0]], { at: [x, .5 + h * .66, z], color: '#2e2826' });
     });
+    if (s === 'failing') for (let i = 0; i < 9; i++) { // the cone has split: hot seams down its sides, and a spatter thrown up over each mouth
+      const lie = (r) => 1.1 * Math.max(0, 1 - (r / 3.9) ** 2) ** .7 + .03; let b = null;
+      for (let j = 0; j < 6; j++) { const [x, , z] = polar(i * .7 + .16 * Math.sin(i * 5 + j * 2.3), 1.3 + j * .44), at = [x, lie(Math.hypot(x, z)), z]; if (b) k.strut('glow', b, at, .075 - j * .01, { color: j < 3 ? '#ff8a34' : '#d8501c', r2: .065 - j * .01 }); b = at; }
+      const [x, z, h] = [[-1.3, .5, .9], [1.25, .2, 1.1], [0, -1.2, 1.3]][i % 3], q = polar(i * 2.1, .2 + .1 * (i % 2)), y = .5 + h; k.shard('glow', .06, .34 + .12 * (i % 4), { at: [x + q[0] * .5, y - .1, z + q[2] * .5], rot: [q[2] * 1.4, i, -q[0] * 1.4], color: '#ffa046' });
+    }
     if (s === 'mended') for (let i = 0; i < 9; i++) { const [x, , z] = polar(i * 2.4, .5 + i * .1); k.shard('crystal', .07 + .03 * (i % 3), .5 + .3 * (i % 4) / 3, { at: [x, .85, z + .4], rot: [(k.rnd() - .5) * .7, i, (k.rnd() - .5) * .7], color: i % 2 ? '#f2a35c' : '#ffd29a' }); }
     if (s === 'scarred') for (let i = 0; i < 9; i++) { const t = i / 8; mound(k, 1.15 - t * .25, .5 - t * .18, 1.1, i % 2 ? '#2b2523' : '#352d2a', [Math.sin(t * 4) * .6, 0, 2.6 + t * 8]); rocks(k, rk, 2, 1.1, .3, { y: .2 }); }
   },
