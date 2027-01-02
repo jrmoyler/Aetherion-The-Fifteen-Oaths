@@ -3,7 +3,7 @@
 Records: `AETHERION_CANON/16_PVP_AND_TERRITORY/PVP_MODE_CONTRACTS.json` and
 `AETHERION_CANON/18_IMPLEMENTATION_CONTRACTS/IMPLEMENTATION_CONTRACTS.json`.
 
-States: IN (was there), BUILT NOW, PART, MISSING, DIFFERS (on purpose), NEEDS OWNER (another agent's or the lead's).
+States: IN (was there), BUILT NOW, PART, MISSING, DIFFERS (on purpose), NEEDS OWNER (none left).
 Nothing here claims a device, art or many-player check: matches were run with one browser player and adventurers, and by tests.
 
 ## Matches and territory
@@ -19,31 +19,32 @@ Nothing here claims a device, art or many-player check: matches were run with on
 
 | id | state | where in the code | note |
 | --- | --- | --- | --- |
-| `contract-content-registry` | NEEDS OWNER | `shared/` tables, `AETHERION_CANON/` | Tables are checked by tests, not by one versioned registry. Not match work. |
+| `contract-content-registry` | PART | `shared/*.js` tables, `server/test/*ledger*.test.js`, `tests/ability-generation.test.mjs` | Ids and references are checked by tests before release. There is no versioned bundle, no revision number and no publish state. |
 | `contract-resource-ledger` | PART | `shared/sim/wilds.js` `spend`/`give`; `shared/sim/social.js` trade; `shared/sim/wars.js` pledge | Trades and pledges are all-or-nothing and survive a crash. There is no general ledger of entries. |
-| `contract-source-adapter` | NEEDS OWNER | `CASTABLE_REGISTRY.json`, `runtime/` | Not audited here. |
+| `contract-source-adapter` | IN | `CASTABLE_REGISTRY.json`, `tools/build-ability-supplement.mjs`, `shared/abilities.generated.js`, `tests/migration-integrity.test.mjs` | Source files are held to recorded hashes and read, never edited; the game adds its own numbers in a separate file. What a device shows is not claimed here. |
 | `contract-targeting` | IN | `game/src/combat/index.js`, `game/src/net/social.js` `relation`, `shared/sim/combat.js` `hostile` | Match sides now decide who may be aimed at; the realm checks every blow again. |
-| `contract-control-ledger` | PART | `shared/sim/social.js` `diminish` | Repeated control between heroes fades to nothing. Displacement has no budget of its own. |
-| `contract-consequence-journal` | NEEDS OWNER | `shared/sim/renown.js`, `shared/sim/saga.js` | Belongs to the story agents. Not audited here. |
+| `contract-control-ledger` | IN | `shared/sim/control.js` `controlled`, `moved`; `shared/sim/combat.js` `applyStatus` | One budget of holding for every hero and creature, matches included (`server/test/wars.test.js`). A creature is moved six metres a blow at most. No blow displaces a hero at all. |
+| `contract-consequence-journal` | PART | `shared/sim/covenant.js` `note`, `shared/sim/renown.js`, `shared/sim/property.js`, `p.checkpoint` | Deeds carry a cause and a scope, standing can be mended, towns repair themselves. There are no receipts with a revision, and no log that can be replayed (`consequence-event-log` in pacts.md). |
 | `contract-cast-intent` | IN | `shared/sim/index.js` cast handling, `shared/sim/combat.js` | The realm owns cooldown, mana, range and interruption. |
 | `contract-interaction-resolver` | IN | `shared/sim/combat.js` (imprints) | One four-second imprint a victim. Not changed here. |
-| `contract-pact-progression` | NEEDS OWNER | `shared/covenant.js` | PACTS has it. |
-| `contract-mount-morph` | NEEDS OWNER | `shared/sim/motion.js` | Mounts are dismissed on entering a match. The rest is not match work. |
-| `contract-world-event` | NEEDS OWNER | `shared/sim/events.js`, `shared/sim/rifts.js` | TIDINGS has it. |
-| `contract-climate-ecology` | NEEDS OWNER | `game/src/three` weather, wildlife | BEASTS and TIDINGS have it. |
+| `contract-pact-progression` | PART | `shared/covenant.js` `learnRequirements`, `accordTerms`; `shared/sim/covenant.js` `lapse`, `penance` | Known and carried techniques are separate; terms are said before they are taken; a lapsed accord can be regained. There is no way to end an accord yourself, and no whole preview of what follows. |
+| `contract-mount-morph` | PART | `shared/sim/motion.js` `onMount`, `dismount`; `shared/sim/beasts.js`; `shared/beasts.js` | Refused under a roof, in a fight, in deep water. Shapes end by themselves, and nobody is set down in fire. Room for a larger body is not measured, and no one controls a summon through this. |
+| `contract-world-event` | PART | `shared/sim/events.js`, `shared/sim/rifts.js` | Announced, answered, ended by success or by the clock, then a pause; no road or service closes. There is no forecast before one starts, no rebuilding after, and a restart drops an event in progress. |
+| `contract-climate-ecology` | PART | `shared/realm-weather.js`, `shared/sim/beasts.js`, `shared/beasts.js`, `shared/migrations.js` | Weather comes from the hour alone, so no spell changes it. Bands move with hour and weather, and worn ground recovers. There is no forecast shown to players, and the bird flights are scenery. |
 | `contract-trade-crafting` | PART | `shared/sim/social.js` trade, `shared/crafting.js` | Direct trade and recipes exist. There is no market escrow. |
-| `contract-housing` | NEEDS OWNER | `shared/sim/camp.js` | HEARTH has it. No match can touch a camp or a home. |
-| `contract-streaming-assets` | NEEDS OWNER | `game/src/main.js`, `game/vite.config.js` | The war-ground code loads after the title and stands up within 330 m. |
+| `contract-housing` | PART | `shared/sim/camp.js`, `shared/crafting.js` | A camp, its store and its stations are the owner's, kept with the hero, and no war can touch them. There are no rights for a named guest, no layout to edit with a revision, and no moving house as one step. |
+| `contract-streaming-assets` | PART | `shared/terrain.js`, `game/src/core/offlineFill.js`, `game/src/three/warGround.js` | The ground is computed, so it is solid before any picture arrives. Files are fetched on demand and filled in when idle. There is no state for each cell, and no measured eviction. |
 | `contract-accessibility-localization` | PART | `game/src/ui/wars.js`, `game/src/ui/settings.js` | Sides differ by name and cut of cloth as well as colour. Reduced motion lowers the stone's arc. English only. |
 | `contract-save-migration` | IN | `shared/sim/wars.js` `join`, `soundLedger` | Absent and broken fields load as empty; tested. |
-| `contract-quest-branch` | NEEDS OWNER | `shared/sim` story | TALES has it. No match result is read by a quest. |
+| `contract-quest-branch` | PART | `shared/sim/saga.js` `decide`, `shared/saga/acts.js`, `server/test/saga.test.js`, `server/test/shared-story.test.js` | Choices are each hero's own, companions never decide for one another, and the last one can be taken back before it is settled. Other choices show a hint, not a full preview, and keep no receipt. |
 | `contract-event-replication` | IN | `shared/sim/index.js` snapshots and events | Positions and states go by distance; match events to those near or in it. |
 
 ## Where the game differs, and what is not built
 
 | subject | state | reason |
 | --- | --- | --- |
-| Open war zones flag whoever walks in | DIFFERS | Canon: travel never flags anyone. `updatePvpZone` in `shared/sim/social.js` still does, and `server/test/social.test.js` holds it to that. The lead decides. The three war grounds never do. |
+| Open war zones flag whoever walks in | BUILT NOW | `updatePvpZone` in `shared/sim/social.js`: walking in tells the traveller what the place is and offers a banner. Two heroes fight only if both raised one, or are in a duel, arena or match. It comes down after fifteen seconds out of combat. What the ground pays is unchanged. |
 | Team size | DIFFERS | Canon's fixture is 16 a side. A world holds one to eight people, so six, five and four. |
-| Wood, road and resource services at nodes | PART | A lease gives a banner and a twentieth off prices in two towns. It selects no other improvement. |
-| Spectating, ratings, seasons with rewards | MISSING | The season number is stored with the lease and nothing reads it yet. |
+| What a lease improves | BUILT NOW | The holder names one of three works that serve everybody: cheaper stalls in two towns, one more piece when gathering near by, or no ambush on the roads near by. Wood, road and resource services as separate buildings are not made. |
+| A season, a record and looking on | BUILT NOW | `shared/sim/wars.js`: seasons of 28 days with who held what, the last results, a standing for each hero that gives nothing, and a lookout from which a match can be watched. There are no season rewards, on purpose. |
+| Matching by standing | MISSING | The standing is shown and never used to choose who fights whom: a world has too few people for it. |
