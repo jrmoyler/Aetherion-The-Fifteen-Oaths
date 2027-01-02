@@ -12,7 +12,7 @@ export const DOORS = [['closed', 'Closed', 'Only you, and those you trust to arr
 /** Your homes, the ground you could still take, and the one that is looked at. */
 export function homeView(you, { chosen = null, pos = null, level = 1, party = [], self = null } = {}) {
   const h = you?.home; if (!h) return null; const here = h.here ?? {}, gold = num(you.gold ?? you.g);
-  const mine = Object.entries(h.homes ?? {}).map(([oath, r]) => ({ oath, realm: realmName(oath), form: HOMES[oath].form, accent: OATH_BY_ID[oath].accent, ...r, here: !!here.site?.mine && here.site.oath === oath, distance: r.x == null ? null : near(r.x, r.z, pos), wakes: h.wake === oath }));
+  const mine = Object.entries(h.homes ?? {}).map(([oath, r]) => ({ oath, realm: realmName(oath), form: HOMES[oath].form, accent: OATH_BY_ID[oath].accent, ...r, here: !!here.site?.mine && here.site.oath === oath, board: here.yard === oath, distance: r.x == null ? null : near(r.x, r.z, pos), wakes: h.wake === oath }));
   const ground = OATHS.filter((o) => !h.homes?.[o.id]).map((o) => { const [x, z] = HOME_PLOTS[o.id].yard; return { oath: o.id, realm: realmName(o.id), form: HOMES[o.id].form, shop: HOMES[o.id].shop, answer: HOMES[o.id].answer, accent: o.accent, distance: near(x, z, pos), at: here.yard === o.id, x, z }; }).sort((a, b) => b.at - a.at || a.distance - b.distance);
   const pick = mine.find((m) => m.oath === chosen) ?? (ground.some((g) => g.oath === chosen) ? null : mine.find((m) => m.here) ?? mine[0]) ?? null, look = pick ? null : ground.find((g) => g.oath === chosen) ?? ground[0] ?? null;
   const site = here.site ?? null, guest = site && !site.mine ? { who: site.who, realm: realmName(site.oath), edit: site.edit, enter: site.enter, work: here.post?.by === 'guest' } : null;

@@ -58,6 +58,13 @@ test('a home is asked for at the yard, given once for nothing, bought after that
   assert.deepEqual(Object.keys(p.home.homes), ['oath-04', 'oath-09']); assert.equal(S.homes.sites.get(p.id).length, 2);
 });
 
+test('a home moves to other ground whole, or stays where it is', () => {
+  const sim = make(), { S, p, s } = settled(sim, 'oath-09'), q = spot('oath-09', s.rec.pieces, 'bed'), from = s.n; send(sim, p, { op: 'place', kind: 'bed', x: q[1], z: q[2], ry: q[3], id: s.e.id, option: String(s.rec.rev) }); const pieces = JSON.stringify(s.rec.pieces), store = JSON.stringify(p.home.store);
+  assert.match(send(sim, p, { op: 'resettle', oath: 'oath-09' }), /steward's board/); toYard(S, p, 'oath-09'); assert.match(send(sim, p, { op: 'resettle', oath: 'oath-09' }), /other ground now/);
+  const t = site(S, p, 'oath-09'); assert.notEqual(t.n, from); assert.equal(p.home.homes['oath-09'].plot, t.n); assert.equal(JSON.stringify(t.rec.pieces), pieces); assert.equal(JSON.stringify(p.home.store), store); assert.equal(S.homes.taken['oath-09'].filter(Boolean).length, 1); assert.equal(S.homes.sites.get(p.id).length, 1);
+  S.homes.taken['oath-09'] = S.homes.taken['oath-09'].map((v) => v ?? 'other'); assert.match(send(sim, p, { op: 'resettle', oath: 'oath-09' }), /stays where it is/); assert.equal(site(S, p, 'oath-09').n, t.n);
+});
+
 test('a home comes back as it was left, on any plot, and neither standing, absence nor a full lane takes it', () => {
   const sim = make(), { S, p, s } = settled(sim, 'oath-07'); for (const k of ['bed', 'table', 'lamp']) { const q = spot('oath-07', s.rec.pieces, k); send(sim, p, { op: 'place', kind: k, x: q[1], z: q[2], ry: q[3], id: s.e.id, option: String(s.rec.rev) }); }
   assert.equal(s.rec.pieces.length, 3); p.covenant.standing['oath-07'] = -90; send(sim, p, { op: 'door', oath: 'oath-07', option: 'closed' });

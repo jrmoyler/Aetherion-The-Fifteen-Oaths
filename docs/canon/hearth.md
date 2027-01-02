@@ -30,14 +30,14 @@ The profiles also name three plot forms. The home itself stands on an open plot 
 
 | Record | State | Where | Note |
 | --- | --- | --- | --- |
-| housing:forms-and-entitlements | PART | sim/home.js claim, raise | Free first home in any realm that is not hostile; kept through lost standing, absence and a full lane. Plot, layout, furnishing and permissions are saved apart. Missing: choosing to move between plots, and instanced interiors (with all eight plots of a realm taken a home waits, whole, for the next one free). |
+| housing:forms-and-entitlements | PART | sim/home.js claim, raise | Free first home in any realm that is not hostile; kept through lost standing, absence and a full lane. Plot, layout, furnishing and permissions are saved apart. Asked at the board, a home moves whole to other ground. Missing: instanced interiors (with all eight plots of a realm taken a home waits, whole, for the next one free). |
 | housing:building-and-interiors | PART | shared/homes.js refusal, three/homes/index.js furnish | Grid placement with a preview and the exact reason, clear lanes to door, bench, hearth and gear, undo and redo, the same by mouse, pad and touch. Missing: copy and mirrored placement. |
 | housing:social-permissions | BUILT NOW | sim/home.js, ui/openworld/homeScreen.js | Closed, companions or open; named editors; guests use the workshop only when allowed, and only with what they carry; whoever loses leave is set down at the gate. |
 | housing:workshops-and-upkeep | BUILT NOW | sim/home.js tend, gathered | Stocking a workshop is optional and only adds learning. A prentice keeps gathering, to a limit, while its master is away. |
 | housing:world-events-and-siege | IN | shared/sim/property.js | No attack, weather or war can touch a home. The realm's hardship is a time of day, answered by the home's moving part. |
 | housing:save-and-recovery | PART | sim/home.js join, save, bench | Edits carry the home and its revision; stale ones are refused. Pieces that no longer fit return to the store; unknown ones are kept aside by name. Missing: snapshots to go back to after a session ends. |
 | housing:budgets-and-accessibility | PART | shared/homes.js, three/homes/forms.js | 150 pieces, 8 lamps, ramps and no step at any door, reasons in words, reduced motion. Missing: ambient sound in homes; no device measurement was made. |
-| housing:acceptance-tests | PART | server/test/home.test.js | Ownership, guest stores, conservation, damaged saves and clear ways in are tested. Relocation is not, as it is not built. |
+| housing:acceptance-tests | PART | server/test/home.test.js | Ownership, guest stores, conservation, relocation, damaged saves and clear ways in are tested. A dropped connection is covered by the save tests only. |
 
 ## Recipes
 

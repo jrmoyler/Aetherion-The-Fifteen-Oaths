@@ -99,6 +99,14 @@ function claim(S, p, m) {
   S.sysTo(p, `This ground is yours, and stays yours. Your ${HOMES[oath].form.toLowerCase()} stands ready.${first ? ' The neighbours have left a few things inside the door.' : ''}`);
   S.ev({ type: 'home', op: 'claim', id: p.id, oath }, p.x, p.z); changed(S, p); S.persist(p);
 }
+/** The same house on other ground of the same realm. The new plot is held before the old is let go, and nothing in the house is touched. */
+function resettle(S, p, m) {
+  const rec = mineIn(S, p, m.oath); if (!rec || !ready(S, p)) return; if (yardAt(S, p) !== m.oath) return S.sysTo(p, `Ask at the steward's board in ${realmName(m.oath)}.`);
+  const list = S.homes.sites.get(p.id) ?? [], s = list.find((q) => q.oath === m.oath), taken = S.homes.taken[m.oath], n = s ? taken.findIndex((_, i) => taken[(s.n + 1 + i) % taken.length] == null) : -1;
+  if (n < 0) return S.sysTo(p, 'There is no other ground free here just now. Your home stays where it is.');
+  const from = s.n, to = (from + 1 + n) % taken.length; taken[to] = p.id; rec.plot = to; list.splice(list.indexOf(s), 1); removeObject(S, s.e); taken[from] = null; taken[to] = null; raise(S, p, m.oath);
+  const now = (S.homes.sites.get(p.id) ?? []).find((q) => q.oath === m.oath); S.sysTo(p, `Your home stands on other ground now, ${Math.round(dist(now.plot[0], now.plot[1], p))} m from this board, with everything in it as it was.`); changed(S, p); S.persist(p);
+}
 const mineIn = (S, p, oath) => { const rec = own(p.home.homes, oath) ? p.home.homes[oath] : null; if (!rec) S.sysTo(p, 'You have no home there.'); return rec; };
 function setDoor(S, p, m) { const rec = mineIn(S, p, m.oath); if (!rec || !DOORS.includes(m.option)) return; rec.door = m.option; refreshSite(S, p, m.oath); S.sysTo(p, { closed: 'The door is closed to all but you and those who may arrange the house.', party: 'Those you travel with may come in.', open: 'The door stands open to anyone.' }[m.option]); }
 function setShop(S, p, m) { const rec = mineIn(S, p, m.oath); if (!rec) return; rec.shop = !!m.n; refreshSite(S, p, m.oath); S.sysTo(p, rec.shop ? 'Your guests may work here. They use what they carry, never what is yours.' : 'The workshop is yours alone again.'); }
@@ -277,7 +285,7 @@ export function choose(S, p, npc, opt) {
 
 // ---------------------------------------------------------------------------------------------- messages
 const OPS = {
-  claim, door: setDoor, shop: setShop, invite, dismiss, make, place, move, lift, clear, answer, rest, tend, collect, errand, lay: layDown, begin, lot: pickLot, act, call, leave: leaveBench,
+  claim, resettle, door: setDoor, shop: setShop, invite, dismiss, make, place, move, lift, clear, answer, rest, tend, collect, errand, lay: layDown, begin, lot: pickLot, act, call, leave: leaveBench,
   undo: (S, p, m) => step(S, p, m, 'undo', 'redo'), redo: (S, p, m) => step(S, p, m, 'redo', 'undo'),
   gate: (S, p) => { const s = siteAt(S, p); if (s && ready(S, p)) toGate(S, p, s, 'You stand at the gate again.'); },
 };
