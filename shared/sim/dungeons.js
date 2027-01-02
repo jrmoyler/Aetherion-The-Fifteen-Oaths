@@ -4,7 +4,7 @@
 // everything before it is done. There is a way out in every room, at any time, and whoever comes back goes on from the last
 // place of rest. A guardian is never killed: at the last of its strength it yields.
 // State p.dungeons = {runs: {n: tasks done}, done: Set(n), secrets: Set(n), choices: {n: choice}, v}; p.hall = the hall one is in.
-import { HALL_X, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
+import { HALL_X, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, clearOf, inward, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
 import { OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
 import { CREATURES, FIGHT } from '../creatures.js';
 import { makeGear, makeConsumable } from './items.js';
@@ -103,7 +103,7 @@ export function enter(S, p, n) {
   const h = hallFor(S, n, p); if (!h) return S.sysTo(p, 'The hall is full. Try again in a while.');
   if (p.mount) dismount(S, p, 'self');
   p.casting = null; p.hall = h; h.members.add(p.id);
-  const at = wakeAt(h); S.place(p, at.x, at.z, 'hall', { hall: n });
+  const at = wakeAt(h), v = inward(n, refuge(h)); p.ry = Math.atan2(v.x, v.z); S.place(p, at.x, at.z, 'hall', { hall: n });
   if (h.at && !(p.dungeons.runs[n] > 0)) S.sysTo(p, 'Your company is already inside. You join them at the last place of rest.');
   bump(S, h); touch(p); S.persist(p);
 }
@@ -114,7 +114,7 @@ function drop(S, p) {
 }
 /** Called by Sim.place for any step that ends outside: a stone, a shrine, a duel, a way home. */
 export const leftHall = (S, p) => { if (p.hall) drop(S, p); };
-export function exit(S, p) { const h = p.hall; if (!h) return; const o = outside(S, h.n); S.place(p, o.x, o.z, 'hall'); S.persist(p); }
+export function exit(S, p) { const h = p.hall; if (!h) return; const o = outside(S, h.n); p.ry = S.dungeonDoors[h.n - 1].ry; S.place(p, o.x, o.z, 'hall'); S.persist(p); }
 
 /** May this player's feet be here? Used by Sim.onMove. */
 export function mayStand(p, x, z) { const h = p.hall; return h ? x > HALL_X && standable(h.n, x - h.o.x, z - h.o.z, openRoom(h.n, h.at)) : x < HALL_X; }
@@ -322,7 +322,7 @@ export function tick(S) {
       const r = Math.max(0, roomNear(h, local(h, p))), a = keepIn(h.n, r, p.x - h.o.x, p.z - h.o.z); S.place(p, h.o.x + a.x, h.o.z + a.z, 'bounds');
     }
     // Nothing leaves the room it belongs to, whatever it leapt, dug or was thrown by.
-    const pen = (m, room) => { const a = keepIn(h.n, room, m.x - h.o.x, m.z - h.o.z, 1.2), x = h.o.x + a.x, z = h.o.z + a.z; if (x !== m.x || z !== m.z) { m.x = x; m.z = z; S.grid.move(m); } };
+    const pen = (m, room) => { const a = clearOf(h.n, room, keepIn(h.n, room, m.x - h.o.x, m.z - h.o.z, 1.2)), x = h.o.x + a.x, z = h.o.z + a.z; if (x !== m.x || z !== m.z) { m.x = x; m.z = z; m.y = S.groundY(x, z); S.grid.move(m); } };
     for (const m of h.mobs) if (m.alive) pen(m, m.hallRoom);
     if (h.boss) for (const m of S.mobs) if (m.encounterOwner === h.boss.id && m.alive) { m.hall = h.n; pen(m, h.boss.hallRoom); }
     if (h.yielded && h.boss && S.t > h.calmAt) { S.despawnMob(h.boss); h.boss = null; h.mobs = []; }

@@ -14,7 +14,7 @@ export function lampLight(lamps, amb) {
       const d = Math.sqrt(d2) || 1, face = Math.max(0, (dx * n.x + dy * n.y + dz * n.z) / d), k = l.k * (.3 + .7 * face) / (1 + d2 / (l.r * l.r) * 2.4);
       r += l.c.r * k; g += l.c.g * k; b += l.c.b * k;
     }
-    out[0] = Math.min(1.7, r); out[1] = Math.min(1.7, g); out[2] = Math.min(1.7, b); return out;
+    out[0] = Math.min(2.1, r); out[1] = Math.min(2.1, g); out[2] = Math.min(2.1, b); return out;
   };
 }
 export class Stage extends Kit {

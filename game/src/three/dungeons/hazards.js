@@ -3,7 +3,7 @@
 // the colour only belongs to the realm. Flat overlays in ordinary blending, lit for an instant when they land.
 import * as THREE from 'three';
 import { guardEffects } from '../fight-clarity.js';
-import { hallOf, inward, spot, posts } from '@shared/dungeons.js';
+import { hallOf, inward, spot, posts, lie, floorAt } from '@shared/dungeons.js';
 
 const KIND = { cold: [0, '#a9d8f2', '#eefaff'], charge: [1, '#e2b93c', '#fff6c4'], tide: [2, '#2f8f9c', '#bdf3ee'], note: [3, '#d79a5a', '#ffe9c2'], gaze: [4, '#e9cf7c', '#fff8dc'], strike: [5, '#7d5fa8', '#e7d8ff'], haze: [6, '#8fae4e', '#d9ef9a'], debt: [7, '#a33a33', '#ffc2a8'], shade: [8, '#050406', '#050406'] };
 const VERT = 'varying vec2 vP; varying vec2 vU; void main() { vP = position.xz; vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -47,10 +47,13 @@ export function createHazards(ctx, hall) {
   const n = hall.n, root = new THREE.Group(); root.name = 'Hall danger'; hall.group.add(root);
   const live = [], disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), calm = () => !!ctx.actors?.orbit?.reducedMotion;
   const add = (mesh, o) => { mesh.renderOrder = 2; root.add(mesh); guardEffects(mesh); live.push({ mesh, t: 0, ...o }); return mesh; };
-  function patch(kind, x, z, r, o, y = .05) { const m = new THREE.Mesh(disc, material(kind)); m.position.set(x, y, z); m.scale.set(r, 1, r); return add(m, o); }
+  function patch(kind, x, z, r, o, y = .05) { const m = new THREE.Mesh(disc, material(kind)); m.position.set(x, y + floorAt(n, x, z), z); m.scale.set(r, 1, r); return add(m, o); }
+  const stepped = (i) => { const L = lie(n, i); return !!(L.mid?.h || L.side.length); };
+  /** Laid over the steps and walks of the floor. */
+  const drape = (g) => { const p = g.attributes.position; if (p.count > 4) for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); let y = 0; for (const [a, b] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) y = Math.max(y, floorAt(n, x + a, z + b)); p.setY(i, y); } return g; };
   function flood(e) {
     const r = hallOf(n).rooms[e.room], v = inward(n, e.room); if (!r) return;
-    const g = new THREE.PlaneGeometry(r.w, r.d, 1, 1).rotateX(-Math.PI / 2).translate(r.cx, 0, r.cz), m = material(e.kind in KIND ? e.kind : 'strike'), u = m.uniforms, deep = v.x ? r.w : r.d, head = spot(n, e.room, .9, 0);
+    const g = drape(new THREE.PlaneGeometry(r.w, r.d, ...(stepped(e.room) ? [Math.round(r.w / .6), Math.round(r.d / .6)] : [1, 1])).rotateX(-Math.PI / 2).translate(r.cx, 0, r.cz)), m = material(e.kind in KIND ? e.kind : 'strike'), u = m.uniforms, deep = v.x ? r.w : r.d, head = spot(n, e.room, .9, 0);
     e.safe.slice(0, 4).forEach((s, i) => u.uSafe.value[i].set(...s)); u.uFrom.value.set(head.x, head.z);
     u.uWay.value.set(r.cx - v.x * deep / 2, r.cz - v.z * deep / 2, v.x / deep, v.z / deep);
     const mesh = new THREE.Mesh(g, m); mesh.position.y = .05; add(mesh, { wind: e.wind, kind: e.kind, last: .9, own: true });
@@ -76,7 +79,7 @@ export function createHazards(ctx, hall) {
           if (l.kind === 'tide') l.mesh.position.y = .05 + (past > 0 ? .3 * Math.max(0, 1 - past / l.last) : .3 * f * f);
           over = past > l.last;
         } else { u.uFade.value = Math.min(1, Math.max(.0, (l.t - l.from) * 2 + (l.from ? 0 : .3)), Math.max(0, (l.from + l.last - l.t) * 1.5)); over = l.t > l.from + l.last; }
-        if (l.follow) { const p = where(l.follow); l.mesh.visible = !!p; if (p) { l.mesh.position.x = p.x; l.mesh.position.z = p.z; } }
+        if (l.follow) { const p = where(l.follow); l.mesh.visible = !!p; if (p) { l.mesh.position.x = p.x; l.mesh.position.z = p.z; l.mesh.position.y = .06 + floorAt(n, p.x, p.z); } }
         if (over) { l.mesh.removeFromParent(); l.mesh.material.dispose(); if (l.own) l.mesh.geometry.dispose(); live.splice(i, 1); }
       }
     },

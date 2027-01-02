@@ -3,6 +3,7 @@
 // A hall is an indoor place. It is kept outside the map square, in a grid of its own: one row for each dungeon, one column for
 // each company inside, so that nobody walks in on somebody else's puzzle and no ground of the continent had to move.
 import { HALL_X, HALL_ROW, OATHS } from './oaths.js';
+import { hallFloor } from './terrain.js';
 
 export { HALL_X };
 export const HALL_Y = 300, HALL_COL = 320, HALL_COLS = 24;
@@ -115,6 +116,48 @@ export function fixtures(n) {
   return out;
 }
 const SECRET_ROOM = [1, 2, 1, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1];
+
+// ---------------------------------------------------------------- the lie of a room
+// A great room has raised walks down its two sides behind a row of pillars, something low in the middle, and a few large things
+// standing about. The simulation keeps what fights off the pillars; feet go up and down the steps, the same for both.
+export const WALK = .42, DAIS = .34, TREAD = .8;
+const RAISED = new Set([2, 6, 9, 11, 12]);        // the halls whose middle is a platform; the others have it let into the floor
+const lies = new Map();
+/** {v, s, hd, hs, side: [{g, D, doors}], mid: {r, h}, pillars: [{x, z, r, g}], things: [{x, z, r, ry, k}]} in the hall's metres. */
+export function lie(n, i) {
+  const key = n * 8 + i; let out = lies.get(key); if (out) return out;
+  const hall = hallOf(n), r = hall.rooms[i], v = inward(n, i), s = { x: v.z, z: -v.x }, hd = (v.x ? r.w : r.d) / 2, hs = (v.x ? r.d : r.w) / 2;
+  const to = (o) => [(o.x - r.cx) * v.x + (o.z - r.cz) * v.z, (o.x - r.cx) * s.x + (o.z - r.cz) * s.z], from = (t, q) => ({ x: r.cx + v.x * t + s.x * q, z: r.cz + v.z * t + s.z * q });
+  const fight = does(r, 'fight') || does(r, 'boss'), fixed = fixtures(n).filter((f) => f.room === i), held = [...fixed, ...(fight ? posts(n, i) : [])].map(to), doors = hall.doors.filter((_, k) => k === i || k === i - 1).map(to);
+  const gap = (t, q, list = held) => list.reduce((d, [a, b]) => Math.min(d, Math.hypot(a - t, b - q)), 99);
+  out = { v, s, hd, hs, side: [], mid: null, pillars: [], things: [] }; lies.set(key, out);
+  if (hs >= 11.9 && hd >= 10) for (const g of [-1, 1]) {
+    const D = [4.4, 4, 4.8, 3.6, 3.2, 5.2].find((d) => hs - d > 7 && held.every(([, q]) => Math.abs(q * g - (hs - d) - .4) > 1)); if (!D) continue;
+    const side = { g, D, doors: doors.filter(([, q]) => q * g > hs - 1).map(([t]) => t) }; out.side.push(side);
+    const count = Math.max(2, Math.round(hd * 2 / 5.6));
+    for (let k = 1; k < count; k++) { const t = -hd + k * hd * 2 / count, q = g * (hs - D + .45); if (gap(t, q) > 2.3 && side.doors.every((d) => Math.abs(d - t) > 4.2)) out.pillars.push({ ...from(t, q), r: .5, g }); }
+  }
+  if (Math.min(hd, hs) >= 10) {
+    const rad = Math.min(6.4, Math.min(hd, hs) * .38, gap(0, 0) - 1.1); if (rad > 2.6) out.mid = { r: rad, h: RAISED.has(n) ? DAIS : 0 };
+    const edge = Math.min(...out.side.map((x) => hs - x.D), hs - 1);
+    for (const [f, q] of [[.84, 1], [0, -1], [.84, -1], [0, 1]]) {
+      const t = f * (hd - 1.6), a = q * (edge - 1.9);
+      if (out.things.length < 3 && gap(t, a) > 3.5 && gap(t, a, doors) > 4.6 && doors.every(([, b]) => Math.abs(b) > hs - 1 || Math.abs(a - b) > 4) && Math.hypot(t, a) > (out.mid?.r ?? 0) + 2) out.things.push({ ...from(t, a), r: 1.35, ry: Math.atan2(-s.x * q, -s.z * q), k: out.things.length });
+    }
+  }
+  return out;
+}
+/** How high the floor of a hall stands above its own level. */
+export function floorAt(n, x, z) {
+  const i = roomAt(n, x, z); if (i < 0) return 0;
+  const r = hallOf(n).rooms[i], L = lie(n, i), t = (x - r.cx) * L.v.x + (z - r.cz) * L.v.z, q = (x - r.cx) * L.s.x + (z - r.cz) * L.s.z, up = (d) => Math.max(0, Math.min(1, d / TREAD));
+  if (L.mid?.h) { const h = L.mid.h * up(L.mid.r - Math.hypot(t, q)); if (h) return h; }
+  for (const a of L.side) { const e = q * a.g - (L.hs - a.D); if (e > 0) return WALK * up(e) * a.doors.reduce((m, d) => Math.min(m, up(Math.abs(t - d) - 3.4)), 1); }
+  return 0;
+}
+hallFloor.at = (x, z) => { const a = hallAt(x, z); return floorAt(a.n, a.x, a.z); };
+/** Push a body of size `pad` out of what stands in a room. */
+export function clearOf(n, i, a, pad = .6) { const L = lie(n, i); for (const p of [...L.pillars, ...L.things]) { const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz) || 1e-3, want = p.r + pad; if (d < want) { a.x = p.x + dx / d * want; a.z = p.z + dz / d * want; } } return a; }
 
 // ---------------------------------------------------------------- the puzzles
 // Each is a small pure machine: start(seed) -> state, ask(state, key) -> what the hand is shown, act(state, key, value) -> a

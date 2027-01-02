@@ -5,10 +5,11 @@
 import * as THREE from 'three';
 import { Stage, hallMaterials, lampLight } from './stage.js';
 import { DRESS, PIER, RIB, LAMP, IRON, BRASS, WOOD, PALE, INK, table, papers, lampOn, leaf, gauge, chain, crate, many } from './dress.js';
-import { hallOf, does, fixtures, posts, puzzleOf, spot, inward, DOOR_W, WALL } from '@shared/dungeons.js';
+import { LOOK, PILLAR, MID, THING, rubble } from './look.js';
+import { hallOf, does, fixtures, posts, puzzleOf, spot, inward, lie, floorAt, WALK, DOOR_W, WALL } from '@shared/dungeons.js';
 
-const TAU = Math.PI * 2, DOOR_H = 3.7;
-const high = (r) => { const s = Math.min(r.w, r.d); return s > 31 ? 8.6 : s > 21 ? 6.6 : 4.9; };
+const TAU = Math.PI * 2, DOOR_H = 3.7, FOOT = 1.35;   // FOOT: how high the tiled foot of a wall goes
+const high = (r) => { const s = Math.min(r.w, r.d); return s > 31 ? 10.6 : s > 21 ? 7.4 : 4.9; };
 /** The four walls of a room: where each starts, which way it runs, which way it looks, and the doorways in it. */
 export function wallsOf(hall, r) {
   const out = [
@@ -25,7 +26,7 @@ const along = (w, s, off = 0) => [w.x + w.ux * s + w.nx * off, w.z + w.uz * s + 
 
 // ---------------------------------------------------------------- what a hand is laid on
 /** A small painted plate that says what a part is set to. It is redrawn only when its words change. */
-export function plate(w, h, low, lit = false) {
+export function plate(w, h, low, lit = false, big = false) {
   const c = document.createElement('canvas'), k = low ? 128 : 192; c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit ? new THREE.MeshStandardMaterial({ map, roughness: .9 }) : new THREE.MeshBasicMaterial({ map, toneMapped: true })); mesh.name = 'Plate'; let was;
@@ -34,7 +35,7 @@ export function plate(w, h, low, lit = false) {
     const W = c.width, H = c.height; g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, W, H); g.strokeStyle = '#6d5a3a'; g.lineWidth = W * .018; g.strokeRect(W * .03, W * .03, W * .94, H - W * .06);
     g.fillStyle = '#2b241b'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const wrap = (text, px) => { g.font = `600 ${px}px Georgia, serif`; const out = []; let l = ''; for (const word of text.split(' ')) { if (l && g.measureText(`${l} ${word}`).width > W * .86) { out.push(l); l = word; } else l = l ? `${l} ${word}` : word; } out.push(l); return out; };
-    let px = H * .3, rows; do { rows = lines.flatMap((t) => wrap(t, px)); px *= .93; } while (rows.length * px * 1.25 > H * .84 && px > 9);
+    let px = H * (big ? .66 : .3), rows; do { rows = lines.flatMap((t) => wrap(t, px)); px *= .93; } while (rows.length * px * 1.25 > H * .84 && px > 9);
     rows.forEach((t, i) => g.fillText(t, W / 2, H / 2 + (i - (rows.length - 1) / 2) * px * 1.25, W * .9)); map.needsUpdate = true;
   };
   mesh.drop = () => { map.dispose(); mesh.material.dispose(); mesh.geometry.dispose(); };
@@ -116,32 +117,36 @@ function heroWall(hall, r, walls, fixed) {
  * -> { group, rooms, show(at), set(view), gates, solids: [[cx, cz, hw, hd, y0, y1, rot?]], drums: [[x, z, r, h]], dispose }
  */
 export async function buildHall(n, { low = false, rest = async () => {} } = {}) {
-  const hall = hallOf(n), D = DRESS[n - 1], M = hallMaterials(D, low), group = new THREE.Group(), fixed = fixtures(n), rule = puzzleOf(n);
-  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, amb = new THREE.Color(D.amb).multiplyScalar(2.6), lampC = new THREE.Color(D.lamp);
+  const hall = hallOf(n), D = { ...DRESS[n - 1], ...LOOK[n - 1] }, M = hallMaterials(D, low), group = new THREE.Group(), fixed = fixtures(n), rule = puzzleOf(n);
+  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, lampC = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffe3bd'), .3), warm = lampC.r > lampC.b, amb = new THREE.Color(warm ? '#717b88' : '#857d73').multiplyScalar(1.15), sky = new THREE.Color(warm ? '#cfe2f5' : '#ffe6c4'), up = (x, z) => floorAt(n, x, z);
   const own = (i, mesh) => { rooms[i].add(mesh); return mesh; };
   for (const r of hall.rooms) {
-    const h = high(r), walls = wallsOf(hall, r), here = fixed.filter((f) => f.room === r.i), lamps = [], piers = [], bays = [], boss = does(r, 'boss'), fight = boss || does(r, 'fight');
+    const h = high(r), L = lie(n, r.i), walls = wallsOf(hall, r), here = fixed.filter((f) => f.room === r.i), lamps = [], piers = [], bays = [], boss = does(r, 'boss'), fight = boss || does(r, 'fight');
     const big = boss ? heroWall(hall, r, walls, fixed) : null, room = new THREE.Group(); room.name = r.name; rooms.push(room); group.add(room);
     const clear = (x, z, gap) => here.every((f) => Math.hypot(f.x - x, f.z - z) > gap);
     for (const w of walls) {
       const count = Math.max(1, Math.round(w.len / 5)), step = w.len / count;
       for (let i = 0; i <= count; i++) {
         const s = i * step, [x, z] = along(w, s, .2), corner = !i || i === count;
-        if (w.gaps.some((g) => Math.abs(g - s) < DOOR_W / 2 + 1) || (w === big && Math.abs(s - w.len / 2) < 6.5)) continue;
+        if (w.gaps.some((g) => Math.abs(g - s) < DOOR_W / 2 + 1) || (w === big && Math.abs(s - w.len / 2) < 8.4)) continue;
         if (!corner && here.some((f) => f.kind === 'secret' && Math.hypot(f.x - x, f.z - z) < 1.7)) continue;
         if (!corner) piers.push({ w, s, x, z });
-        if (!corner && (i % 2 || w.len < 20)) { const [lx, lz] = along(w, s, .95); lamps.push({ x: lx, y: Math.min(3.1, h * .55), z: lz, r: h > 6 ? 5.4 : 4.2, c: lampC, k: 1.5, w, s }); }
+        if (!corner && (i % 2 || w.len < 20)) { const [lx, lz] = along(w, s, .95); lamps.push({ x: lx, y: Math.min(3.1, h * .55) + up(lx, lz), z: lz, r: h > 6 ? 3.6 : 3.2, c: lampC, k: 2.5, w, s }); }
       }
       for (let i = 0; i < count; i++) {
         const s = (i + .5) * step, [x, z] = along(w, s, .6);
-        if (w.gaps.some((g) => Math.abs(g - s) < DOOR_W / 2 + 2.1) || (w === big && Math.abs(s - w.len / 2) < 8) || !clear(x, z, 2.9) || s < 1.8 || s > w.len - 1.8) continue;
+        if (w.gaps.some((g) => Math.abs(g - s) < DOOR_W / 2 + 2.1) || (w === big && Math.abs(s - w.len / 2) < 9.6) || !clear(x, z, 2.9) || s < 1.8 || s > w.len - 1.8) continue;
         bays.push({ w, x, z, ry: w.ry, s });
       }
     }
     // The room's own fire, where it has one, and the light of the way in.
-    for (const f of here) if (f.kind === 'rest' || f.kind === 'case' || f.kind === 'exit') lamps.push({ x: f.x, y: 1.6, z: f.z, r: 3, c: new THREE.Color(f.kind === 'exit' ? '#dcecff' : '#ffc88a'), k: f.kind === 'exit' ? 1.6 : .8 });
-    if (big) { const [x, z] = along(big, big.len / 2, 5); lamps.push({ x, y: 4.4, z, r: 7, c: lampC, k: 1.15 }); }
-    lamps.push({ x: r.cx, y: h - .6, z: r.cz, r: Math.max(5, Math.min(r.w, r.d) * .32), c: new THREE.Color(D.key[0]), k: .55 });
+    for (const f of here) if (f.kind === 'rest' || f.kind === 'case' || f.kind === 'exit') lamps.push({ x: f.x, y: 1.6, z: f.z, r: 3, c: new THREE.Color(f.kind === 'exit' ? '#dcecff' : '#ffc88a'), k: f.kind === 'exit' ? 2.2 : 1.3 });
+    // Where hands and feet are wanted there is light: over each part of the puzzle, and over the way on.
+    for (const f of here) if (f.kind === 'part' || f.kind === 'board') lamps.push({ x: f.x, y: 3, z: f.z, r: 2.4, c: lampC, k: 1.5, hang: f.kind === 'part' && h > 6 && !PARTS[n - 1].high });
+    for (const d of hall.doors.slice(Math.max(0, r.i - 1), r.i + 1)) { const t = d === hall.doors[r.i] ? -1 : 1, x = d.x + d.sx * t * 2.1, z = d.z + d.sz * t * 2.1; lamps.push({ x, y: 3.6, z, r: 2.6, c: lampC, k: t < 0 ? 2.4 : 1.1 }); }
+    for (const p of L.pillars) lamps.push({ x: p.x - L.s.x * p.g * .9, y: 3.3, z: p.z - L.s.z * p.g * .9, r: 2.8, c: lampC, k: 1.7, post: p });
+    if (big) { const [x, z] = along(big, big.len / 2, 5); lamps.push({ x, y: 5.6, z, r: 6.5, c: sky, k: 1.7 }); }
+    lamps.push({ x: r.cx, y: h - .6, z: r.cz, r: Math.max(5, Math.min(r.w, r.d) * .24), c: sky, k: h > 6 ? 1.15 : .7 });
     const k = new Stage(n * 97 + r.i * 13, detail, lampLight(lamps, amb)), cell = low ? 2.4 : 1.25, C = D.c;
 
     // ---- the shell
@@ -150,14 +155,14 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     k.face('floor', (u, v) => [r.x0 + u * r.w, 0, r.z0 + v * r.d], r.w, r.d, { cell, color: C.floor, shade: worn });
     k.face('ceil', (u, v) => { const x = r.x0 + u * r.w, z = r.z1 - v * r.d; return [x, top(x, z), z]; }, r.w, r.d, { cell, color: C.ceil });
     for (const w of walls) {
-      const cuts = [...w.gaps].sort((a, b) => a - b), put = (a, b, y0, y1) => { if (b - a < .02) return; k.face('wall', (u, v) => { const [x, z] = along(w, a + u * (b - a)); return [x, y0 + v * ((y1 ?? top(x, z)) - y0), z]; }, b - a, (y1 ?? h) - y0, { cell, color: C.wall, shade: D.tide ? (x, y, z) => grime(x, y, z) * (y < D.tide ? .62 : 1) : grime }); };
+      const cuts = [...w.gaps].sort((a, b) => a - b), put = (a, b, y0, y1, key = 'wall') => { if (b - a < .02) return; if (!y0 && key === 'wall') { put(a, b, 0, FOOT, 'dado'); y0 = FOOT; } k.face(key, (u, v) => { const [x, z] = along(w, a + u * (b - a)); return [x, y0 + v * ((y1 ?? top(x, z)) - y0), z]; }, b - a, (y1 ?? h) - y0, { cell, color: C[key], shade: D.tide ? (x, y, z) => grime(x, y, z) * (y < D.tide ? .62 : 1) : grime }); };
       let s = 0; for (const g of cuts) { put(s, g - DOOR_W / 2, 0); put(g - DOOR_W / 2, g + DOOR_W / 2, DOOR_H); s = g + DOOR_W / 2; } put(s, w.len, 0);
       // A foot course and a string course tie the wall together; they break at a doorway.
-      s = 0; for (const g of [...cuts, null]) { const e = g === null ? w.len : g - DOOR_W / 2 - .3, mid = (s + e) / 2, [x, z] = along(w, mid, .07); if (e - s > .4) { k.at(x, 0, z, w.ry); k.block('trim', [e - s, .32, .14], { color: C.trim }); if (h > 6) k.block('trim', [e - s, .2, .16], { at: [0, h - .9, 0], color: C.trim }); k.at(); const c0 = s ? s - .3 : 0, c1 = g === null ? w.len : e + .3, [cx, cz] = along(w, (c0 + c1) / 2, -.45), half = (c1 - c0) / 2; solids.push([cx, cz, w.ux ? half : .5, w.ux ? .5 : half, -1, 14]); } s = (g ?? 0) + DOOR_W / 2 + .3; }
+      s = 0; for (const g of [...cuts, null]) { const e = g === null ? w.len : g - DOOR_W / 2 - .3, mid = (s + e) / 2, [x, z] = along(w, mid, .07); if (e - s > .4) { k.at(x, 0, z, w.ry); k.block('trim', [e - s, .22, .14], { color: C.trim }); k.block('trim', [e - s, .13, .12], { at: [0, FOOT - .06, 0], color: C.trim }); if (h > 6) k.block('trim', [e - s, .2, .16], { at: [0, h - .9, 0], color: C.trim }); k.at(); const c0 = s ? s - .3 : 0, c1 = g === null ? w.len : e + .3, [cx, cz] = along(w, (c0 + c1) / 2, -.45), half = (c1 - c0) / 2; solids.push([cx, cz, w.ux ? half : .5, w.ux ? .5 : half, -1, 14]); } s = (g ?? 0) + DOOR_W / 2 + .3; }
       for (const g of cuts) for (const q of [-1, 1]) { const [x, z] = along(w, g + q * (DOOR_W / 2 + .12), .06); k.at(x, 0, z, w.ry); k.block('trim', [.5, DOOR_H + .1, .34], { color: C.trim }); k.at(); }
       for (const g of cuts) { const [x, z] = along(w, g, .08); k.at(x, 0, z, w.ry); k.block('trim', [DOOR_W + 1.3, .46, .4], { at: [0, DOOR_H, 0], color: C.trim }); k.cut('trim', [[-.35, 0], [.35, 0], [.26, .7], [-.26, .7]], .3, { at: [0, DOOR_H - .06, .2], color: C.trim }); k.at(); }
     }
-    for (const p of piers) { k.at(p.x, 0, p.z, p.w.ry); PIER[D.pier](k, h, C.trim); k.at(); }
+    for (const p of piers) { k.at(p.x, up(p.x, p.z), p.z, p.w.ry); PIER[D.pier](k, h, C.trim); k.at(); }
     for (const l of lamps) if (l.w) { const [x, z] = along(l.w, l.s, .42); k.at(x, l.y, z, l.w.ry); LAMP[D.lampKind](k, D.lamp); k.at(); }
     { // Ribs carry the ceiling from pier to pier across the short way.
       const length = across ? r.d : r.w, count = Math.max(1, Math.round(length / 5));
@@ -167,29 +172,29 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     // ---- what stands along the walls
     for (const b of bays) {
       if (r.i === 4 && k.rnd() < .4) continue;
-      const draw = D.run[Math.floor(k.rnd() * D.run.length)]; k.at(...[b.x - b.w.nx * .55, 0, b.z - b.w.nz * .55], b.ry); draw(k); k.at();
-      if (k.rnd() < .3) { const [x, z] = along(b.w, b.s + 1.9, .6); if (clear(x, z, 2) && !b.w.gaps.some((g) => Math.abs(g - b.s - 1.9) < 3.4)) { k.at(x, 0, z, k.rnd() * 3); crate(k, 0, 0, .55); k.at(); } }
-      solids.push([b.x - b.w.nx * .1, b.z - b.w.nz * .1, b.w.ux ? 1.2 : .45, b.w.ux ? .45 : 1.2, -1, 2.6]);
+      const draw = D.run[Math.floor(k.rnd() * D.run.length)]; const y = up(b.x, b.z); k.at(b.x - b.w.nx * .55, y, b.z - b.w.nz * .55, b.ry); draw(k); k.at();
+      if (k.rnd() < .3) { const [x, z] = along(b.w, b.s + 1.9, .6); if (clear(x, z, 2) && !b.w.gaps.some((g) => Math.abs(g - b.s - 1.9) < 3.4)) { k.at(x, up(x, z), z, k.rnd() * 3); crate(k, 0, 0, .55); k.at(); } }
+      solids.push([b.x - b.w.nx * .1, b.z - b.w.nz * .1, b.w.ux ? 1.2 : .45, b.w.ux ? .45 : 1.2, -1, 2.6 + y]);
     }
-    if (big) { const [x, z] = along(big, big.len / 2, .3); k.at(x, 0, z, big.ry); D.hero(k); k.at(); const [cx, cz] = along(big, big.len / 2, 1.2); solids.push([cx, cz, big.ux ? 5 : 1.5, big.ux ? 1.5 : 5, -1, 6]); }
-    if (fight || r.w > 26) { k.hoop('trim', Math.min(r.w, r.d) * .36, .05, { at: [r.cx, .005, r.cz], rot: [Math.PI / 2, 0, 0], color: C.trim, turns: 72, seg: 4, shade: () => .8 }); }
+    if (big) { const [x, z] = along(big, big.len / 2, .3); k.at(x, 0, z, big.ry, 1.42); D.hero(k); k.at(); const [cx, cz] = along(big, big.len / 2, 1.2); solids.push([cx, cz, big.ux ? 6.4 : 1.9, big.ux ? 1.9 : 6.4, -1, 8]); }
+    furnish(k, { n, r, L, h, C, D, lamps, drums, low, fight, hall });
     // ---- fixtures
     for (const f of here) {
       const face = f.kind === 'part' ? [-inward(n, r.i).x, -inward(n, r.i).z] : toward(walls, f);
-      const ry = Math.atan2(face[0], face[1]);
-      k.at(f.x, 0, f.z, ry);
-      if (f.kind !== 'part') { FIX[f.kind](k); k.at(); if (f.kind !== 'secret') drums.push([f.x, f.z, f.kind === 'board' ? .5 : .6, f.kind === 'rest' || f.kind === 'case' ? 1 : 3]); continue; }
+      const ry = Math.atan2(face[0], face[1]), y = up(f.x, f.z);
+      k.at(f.x, y, f.z, ry);
+      if (f.kind !== 'part') { FIX[f.kind](k); k.at(); if (f.kind !== 'secret') drums.push([f.x, f.z, f.kind === 'board' ? .5 : .6, (f.kind === 'rest' || f.kind === 'case' ? 1 : 3) + y]); continue; }
       const P = PARTS[n - 1], i = rule.at.findIndex((a) => a[0] === f.k), node = new THREE.Group(); P.still(k, f.k, i);
       if (P.wheel) k.gear('metal', .34, 8, .06, { at: [0, P.wheel, .12], color: '#5d7a74' });
-      k.at(); drums.push([f.x, f.z, n === 11 || n === 13 ? .8 : .45, 2]);
-      node.position.set(f.x, 0, f.z); node.rotation.y = ry;
+      k.at(); drums.push([f.x, f.z, n === 11 || n === 13 ? .8 : .45, 2 + y]);
+      node.position.set(f.x, y, f.z); node.rotation.y = ry;
       const light = k.light, m = new Stage(i + 5, detail, null), lit = light(new THREE.Vector3(f.x, 1.2, f.z), new THREE.Vector3(face[0], .3, face[1]).normalize(), [0, 0, 0]); m.light = (p, q, out) => lit;
       let move;
       if (P.shapes) { move = new THREE.Group(); rule.shapes.forEach((s, j) => { m.turned('glaze', SHAPE[s], { color: ['#8fc47a', '#d8b45a', '#7fb3c9', '#c98a6a', '#b59ad0'][j], seg: s === 'square' ? 4 : s === 'triangle' ? 3 : 18 }); const g = m.meshes(M, { name: s }); g.visible = false; move.add(g); }); } else { P.move(m, f.k, i); move = m.meshes(M, { name: `part ${f.k}` }); }
       const inner = new THREE.Group(); inner.add(move); inner.position.set(0, 0, 0); move.position.set(0, P.y, P.z ?? 0); node.add(inner);
       let sign = null; if (P.says(rule, rule.start(1), f.k, i)) { sign = plate(1.05, .46, low); sign.position.set(0, n === 10 || n === 6 || n === 7 ? .5 : .32, n === 7 ? .36 : n === 9 ? .42 : n === 2 || n === 8 ? .34 : .55); sign.rotation.x = -.35; node.add(sign); plates.push(sign); }
       own(r.i, node); parts.set(f.k, { P, i, move, sign });
-      if (P.far) { const [q, s] = rule.far[f.k], at = spot(n, r.i, q, s); k.at(at.x, 0, at.z); k.turned('metal', [[.3, 0], [.28, .08], [.06, .16], [.05, 2.9], [.14, 3], [0, 3.3]], { color: '#e0d6f2' }); k.hoop('glow', .16, .025, { at: [0, 2.7, 0], color: '#cdb6ff' }); k.at(); }
+      if (P.far) { const [q, s] = rule.far[f.k], at = spot(n, r.i, q, s); k.at(at.x, up(at.x, at.z), at.z); k.turned('metal', [[.3, 0], [.28, .08], [.06, .16], [.05, 2.9], [.14, 3], [0, 3.3]], { color: '#e0d6f2' }); k.hoop('glow', .16, .025, { at: [0, 2.7, 0], color: '#cdb6ff' }); k.at(); }
     }
     // ---- the four things a fight is fought around
     if (fight) {
@@ -228,6 +233,38 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
   };
 }
 const many2 = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+/** What a great room holds besides its walls: the raised walks and their pillars, the middle, the large things, the way through. */
+function furnish(k, { n, r, L, h, C, D, lamps, drums, low, hall }) {
+  const { v, s, hd, hs } = L, from = (t, q) => [r.cx + v.x * t + s.x * q, r.cz + v.z * t + s.z * q], ry = v.x ? 0 : Math.PI / 2, cell = low ? 2 : 1.25;
+  // The way through, laid in the realm's own tile or cloth from door to door.
+  const ends = hall.doors.slice(Math.max(0, r.i - 1), r.i + 1).map((d) => [(d.x - r.cx) * v.x + (d.z - r.cz) * v.z, (d.x - r.cx) * s.x + (d.z - r.cz) * s.z]), strip = (a, b) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.5) return; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    for (const [key, w, y, color] of [['trim', 2.5, .018, C.trim], ['dado', 2, .03, C.dado]]) k.face(key, (p, q) => { const t = a[0] + u[0] * p * l + u[1] * (q - .5) * w, e = a[1] + u[1] * p * l - u[0] * (q - .5) * w, [x, z] = from(t, e); return [x, floorAt(n, x, z) + y, z]; }, l, w, { cell: Math.min(cell, 1.25), color });
+  };
+  const stop = L.mid && !L.mid.h ? L.mid.r : L.mid ? L.mid.r - 1.2 : 0; for (const e of ends) { const l = Math.hypot(...e), c = [e[0] * stop / l, e[1] * stop / l]; if (v.x * s.z - v.z * s.x > 0) strip(c, e); else strip(e, c); }
+  for (const a of L.side) {
+    const cuts = [...a.doors].sort((x, y) => x - y), runs = []; let t0 = -hd; for (const d of cuts) { runs.push([t0, d - 3.8]); t0 = d + 3.8; } runs.push([t0, hd]);
+    for (const [p, q] of runs) {
+      if (q - p < 1) continue; const mid = (p + q) / 2, len = q - p;
+      for (const [e, y] of [[0, WALK / 2], [.4, WALK]]) { const deep = a.D - e, [x, z] = from(mid, a.g * (hs - deep / 2)); k.at(x, 0, z, ry); k.block('trim', [len, y - .01, deep], { color: C.trim }); k.at(); }
+      k.face('floor', (u, w) => { const o = a.g * s.x * v.z - a.g * s.z * v.x > 0 ? u : 1 - u, [x, z] = from(p + o * len, a.g * (hs - a.D + .44 + w * (a.D - .44))); return [x, WALK + .004, z]; }, len, a.D - .44, { cell, color: C.floor, shade: () => 1.06 });
+    }
+    // A beam along the heads of the pillars, and the realm's cloth between them.
+    const row = L.pillars.filter((p) => p.g === a.g), [bx, bz] = from(0, a.g * (hs - a.D + .45)); if (row.length > 1) { k.at(bx, h - .55, bz, ry); k.block(D.pier === 'iron' ? 'metal' : D.pier === 'wood' || D.pier === 'root' ? 'bark' : 'trim', [hd * 2, .55, .6], { color: C.trim }); k.at(); }
+  }
+  const look = Math.atan2(-s.x, -s.z);
+  L.pillars.forEach((p, i) => {
+    const y = floorAt(n, p.x, p.z), face = p.g > 0 ? look : look + Math.PI; k.at(p.x, 0, p.z, face); PILLAR[D.pier](k, h, C.trim); drums.push([p.x, p.z, .62, h]);
+    if (i % 2 && h > 7) { const w = 1.15, tall = h - 5.2; k.sheet((u, t) => [(u - .5) * w, h - .75 - t * tall, .74 + Math.sin(u * 5 + i) * .05 + Math.sin(t * 3 + i) * .05], w, tall, { key: 'cloth', nu: 8, nv: 8, color: C.cloth }); k.pipe('metal', [[-w / 2 - .1, h - .72, .74], [w / 2 + .1, h - .72, .74]], .035, { color: BRASS }); k.cut('cloth', [[0, -.42], [.3, 0], [0, .42], [-.3, 0]], .02, { at: [0, h - 2 - tall * .25, .84], color: '#e9dcbc' }); }
+    k.at(p.x, 3.3 + y * 0, p.z, face); LAMP[D.lampKind](k, D.lamp); k.at();
+  });
+  for (const l of lamps) if (l.hang) { k.at(l.x, 0, l.z); k.pipe('metal', [[0, 3.55, 0], [0, h - .2, 0]], .018, { color: IRON, seg: 5 }); k.turned('metal', [[.34, 3.2], [.3, 3.32], [.07, 3.5], [0, 3.56]], { color: IRON, seg: 14 }); k.turned('glow', [[0, 3.1], [.1, 3.14], [.13, 3.24], [.07, 3.34]], { color: D.lamp, seg: 10 }); k.at(); }
+  if (L.mid) { k.at(r.cx, 0, r.cz, Math.atan2(v.x, v.z)); MID[D.mid](k, L.mid.r, L.mid.h, C, D.lamp); k.at(); }
+  if (h > 7) { // an opening in the roof, with the day a long way up
+    const y = h + D.arch * Math.min(r.w, r.d) * .24 - .12, q = h > 9 ? 3.2 : 2.1; k.at(r.cx, y, r.cz); k.turned('glow', [[0, 0], [q, 0]], { color: '#c9dcec', seg: 28, shade: () => .8 }); k.hoop('trim', q, .24, { rot: [Math.PI / 2, 0, 0], color: C.trim, turns: 32 }); for (let i = 0; i < 4; i++) k.block('metal', [q * 2, .1, .1], { at: [0, -.12, 0], rot: [0, i * Math.PI / 4, 0], color: IRON }); k.at();
+  }
+  for (const o of L.things) { k.at(o.x, 0, o.z, o.ry + (k.rnd() - .5) * .7, 1); if (o.k === 2) { rubble(k, low ? 9 : 16, 1.5, C.wall, 'rock'); crate(k, .9, .9, .6, .4); } else THING[D.thing](k); k.at(); drums.push([o.x, o.z, 1.25, 3]); }
+}
 /** A thing by a wall has its back to it. */
 function toward(walls, f) { let best = walls[0], d = 1e9; for (const w of walls) { const q = (f.x - w.x) * w.nx + (f.z - w.z) * w.nz; if (q < d) { d = q; best = w; } } return [best.nx, best.nz]; }
 

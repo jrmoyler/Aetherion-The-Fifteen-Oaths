@@ -242,6 +242,8 @@ export function landMask(x, z) {
   return smooth(-60, 90, coastDistance(x, z));
 }
 
+/** The steps and platforms of the halls: dungeons.js puts its own answer here when it is loaded, so the title need not carry it. */
+export const hallFloor = { at: null };
 const OUT = { h: 0, lava: 0, road: 1e9, coast: 0, plaza: 0, roadW: 0 };
 /**
  * Full terrain sample. Fills and returns `out` (default: shared scratch object):
@@ -249,7 +251,7 @@ const OUT = { h: 0, lava: 0, road: 1e9, coast: 0, plaza: 0, roadW: 0 };
  *  roadW: 0..1 road flattening weight, coast: signed coast distance, plaza: 0..1 sanctuary influence}.
  */
 export function sampleTerrain(x, z, out = OUT) {
-  if (x > HALL_X) { out.h = 300; out.lava = 0; out.road = 999; out.roadW = 0; out.coast = 0; out.plaza = 0; return out; } // a dungeon's floor (shared/dungeons.js HALL_Y)
+  if (x > HALL_X) { out.h = 300 + (hallFloor.at?.(x, z) ?? 0); out.lava = 0; out.road = 999; out.roadW = 0; out.coast = 0; out.plaza = 0; return out; } // a dungeon's floor (shared/dungeons.js HALL_Y)
   top3(x, z);
   let h = 0, cliff = 0, lavaW = 0;
   for (let k = 0; k < 3; k++) {
