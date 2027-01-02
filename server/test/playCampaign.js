@@ -101,9 +101,8 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
       const enemy = (adds.length ? adds : camp.mobs).filter(m => m.alive).sort((a,b) => distance(p,a) - distance(p,b))[0];
       assert.ok(enemy);
       if (evade()) { tick(); continue; }
-      // Steps out of danger all lead away from the foe: walk back in well before the boss gives up and the fight starts over,
-      // unless the foe itself is farther out, which is then the way to go.
-      if (distance(p, waypoint) > 28 && distance(p, waypoint) > distance(enemy, waypoint)) { walk(waypoint); tick(); continue; }
+      // Steps out of danger all lead away from the foe: walk back in before the fight is left behind.
+      if (distance(p, waypoint) > 45) { walk(waypoint); tick(); continue; }
       if (distance(p, enemy) > CLASSES[cls].basicRange - .9) walk(enemy);
       else if (!p.casting && p.cds[0] <= S.t) {
         send({ t: 'target', id: enemy.id });
