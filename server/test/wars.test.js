@@ -7,6 +7,7 @@ import { GROUND_BY_ID, GROUNDS, PHASES, WARS, WALLS, STANDING, matchBlow, payFor
 import { pvpHostile } from '../../shared/sim/social.js';
 import * as wars from '../../shared/sim/wars.js';
 import { applyStatus, dealDamage } from '../../shared/sim/combat.js';
+import { findRiftSpot } from '../../shared/sim/rifts.js';
 import { CONTROL } from '../../shared/sim/control.js';
 import { WAR_FIELDS } from '../../shared/estates.js';
 import { validate } from '../lib/validate.js';
@@ -245,4 +246,12 @@ test('a hold in a match is spent from the same shared budget as anywhere else', 
   const w = world(), h = w.add('hero'), o = w.add('other'), m = begin(w, 'fords', [['hero', 0], ['other', 1]]); still(w, m); put(w, h, m.g.x, m.g.z + 20); put(w, o, m.g.x + 2, m.g.z + 20); w.run(1);
   for (let i = 0; i < 12; i++) { applyStatus(w.S, o, i % 2 ? 'root' : 'shock', 1.5, 1, h); w.run(4); }
   const spent = o.ctl.to.reduce((n, t, i) => n + t - o.ctl.from[i], 0); assert.ok(o.ctl.to.length >= 1); assert.ok(spent <= CONTROL.hero.cap * 1000 + 1, `${spent} ms`);
+});
+
+test('no rift tears open on a war ground', () => {
+  const S = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9 })._S;
+  for (const g of GROUNDS) for (let i = 0; i < 40; i++) {
+    const a = i, d = g.r * (i % 5) / 4, spot = findRiftSpot(S, { x: g.x + Math.cos(a) * d, z: g.z + Math.sin(a) * d, y: S.groundY(g.x, g.z), ry: a });
+    if (spot) assert.ok(Math.hypot(spot.x - g.x, spot.z - g.z) >= g.r + 20, `${g.id}: ${spot.x}, ${spot.z}`);
+  }
 });

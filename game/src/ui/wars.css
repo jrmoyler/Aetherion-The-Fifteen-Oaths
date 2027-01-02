@@ -36,7 +36,7 @@
 .wr-past { margin: 8px 0 0; padding: 0; list-style: none; font: 400 14px/1.4 var(--sans); } .wr-past li { display: grid; grid-template-columns: 92px minmax(120px, 170px) 1fr; gap: 2px 14px; padding: 7px 0; border-top: 1px solid var(--rule); } .wr-past span { color: #b9b2a2; } .wr-past strong { font-weight: 600; color: #f0e9da; } .wr-past em { font-style: normal; color: #d8d2c4; }
 .wr-works { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 8px; } .wr-works .ae-ow-btn { width: 100%; }
 
-#ui.has-war :is(.ae-story-objective, .ae-tale > .ae-quests, .ae-help-dock > .ae-quests, .ae-notes, .ae-war-strip) { display: none; }
+#ui.has-war :is(.ae-story-objective, .ae-tale > .ae-quests, .ae-help-dock > .ae-quests, .ae-notes, .ae-war-strip, .ae-onboarding) { display: none; }
 #ui .wr-track { position: relative; inset: auto; transform: none; flex: none; box-sizing: border-box; width: 100%; padding: 10px 12px 12px; color: #e9e3d4; font: 400 13px/1.35 var(--sans); pointer-events: none; }
 #ui .wr-track[hidden] { display: none; }
 .wr-track header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }

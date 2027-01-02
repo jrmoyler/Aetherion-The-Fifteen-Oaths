@@ -204,7 +204,8 @@ export function initWarGround(ctx) {
       const at = (a, b) => [x + Math.cos(face) * a + Math.sin(face) * b, z - Math.sin(face) * a + Math.cos(face) * b];
       const [mx, mz] = at(far ? 0 : 3.4, far ? -2 : -4); put(`flag${i}${far}`, `mast:${i}`, () => mastModel(5.4, L.color, '#e9dcc0', L.cut, detail), m4(mx, heightAt(mx, mz), mz, face));
       if (far) return;
-      for (const [j, a, b] of [[0, -2.6, -4.6], [1, 7, -3]]) { const [tx, tz] = at(a, b); pool.place(`war:${g.id}:tent${i}${j}`, `camp:shelter:${g.oath}`, () => campModel('shelter', g.oath, detail), m4(tx, heightAt(tx, tz), tz, face + (j ? -.5 : .3), 1.25), tint); keys.push(`war:${g.id}:tent${i}${j}`); }
+      for (const [j, a, b] of [[0, -8.6, -1.5], [1, 9, 0]]) { const [tx, tz] = at(a, b), ty = heightAt(tx, tz); if (c) solids.push(c.addCircle(tx, tz, 1.5, ty - 1, ty + 2.4)); // on the flanks: behind the fighters it stood in front of every camera
+        pool.place(`war:${g.id}:tent${i}${j}`, `camp:shelter:${g.oath}`, () => campModel('shelter', g.oath, detail), m4(tx, heightAt(tx, tz), tz, face + (j ? -.5 : .3), 1.25), tint); keys.push(`war:${g.id}:tent${i}${j}`); }
       for (let s = 0; s < 9; s++) { const a = -1.15 + s / 8 * 2.3, [sx, sz] = at(Math.sin(a) * -9.5, -Math.cos(a) * 9.5); put(`stake${i}${s}`, 'stakes', () => { const k = new Kit(81, detail); for (let q = 0; q < 5; q++) k.strut('timber', [-1.1 + q * .55, -.3, .25], [-1.1 + q * .55 + (k.rnd() - .5) * .2, 1.5 + k.rnd() * .3, -.3], .08, { color: WOOD, r2: .015 }); k.strut('timber', [-1.4, .7, .02], [1.4, .76, .02], .06, { color: WOOD }); return k.build(); }, m4(sx, heightAt(sx, sz), sz, Math.atan2(sx - x, sz - z))); } };
     g.rallies.forEach((_, i) => { camp(i, 0); camp(i, 1); });
     if (g.heart) {
@@ -238,7 +239,8 @@ export function initWarGround(ctx) {
       const s = e.side ?? null, L = s == null ? null : SIDE_LOOK[s], top = e.id.endsWith('-high') ? 2.5 : 1.7; put('a', `post:${s}`, () => mastModel(4.2, L?.color ?? '#777777', '#e9dcc0', L?.cut ?? null, detail, { foot: false }), m4(e.x, y + top, e.z, 0));
       if (e.who != null && e.hp > 0) put('b', `taking:${e.who}`, () => mastModel(2, SIDE_LOOK[e.who].color, '#e9dcc0', SIDE_LOOK[e.who].cut, detail, { foot: false, w: .9, drop: 1.2 }), m4(e.x + 1.6, y, e.z + 1.1, .5)); }
     for (const k of shown.get(e.id)?.keys ?? []) if (!keys.has(k)) pool.remove(k);
-    shown.set(e.id, { sig, keys });
+    const solid = shown.get(e.id)?.solid ?? (e.sub === 'depot' ? ctx.collision?.addCircle(e.x, e.z, 1.5, y - 1, y + 1.6) : null); // nobody stands in the cart they load from
+    shown.set(e.id, { sig, keys, solid });
   }
   /** Doors are shut only for those who are in the match. */
   function doors(g) {
@@ -254,7 +256,7 @@ export function initWarGround(ctx) {
     const p = ctx.actors?.player?.position ?? ctx.camera.position, here = new Set();
     for (const g of GROUNDS) { const d = Math.hypot(p.x - g.x, p.z - g.z), up = built.has(g.id); if (!up && d < BUILD) raise(g); else if (up && d > DROP) raze(g); if (built.has(g.id) && WALLS[g.id].length) doors(g); }
     ow.forEach((e) => { if (e.obj !== 'war') return; const g = GROUND_BY_ID[e.f]; if (!g) return; here.add(e.id); stand(e, g); });
-    for (const [id, s] of shown) if (!here.has(id)) { for (const k of s.keys) pool.remove(k); shown.delete(id); }
+    for (const [id, s] of shown) if (!here.has(id)) { for (const k of s.keys) pool.remove(k); if (s.solid) ctx.collision.remove(s.solid); shown.delete(id); }
   }
   const at = new THREE.Vector3(), q = new THREE.Quaternion();
   function carry() {
@@ -284,5 +286,5 @@ export function initWarGround(ctx) {
     carry();
     for (let i = shots.length; i--;) { const s = shots[i], t = Math.min(1, (s.t += dt * 1000) / s.ms), flat = reduced() ? 8 : 20; at.lerpVectors(s.a, s.b, t); at.y += 4 * flat * t * (1 - t); s.m.makeRotationX(s.t * .006).setPosition(at); if (t >= 1) { pool.remove(s.id); shots.splice(i, 1); } else pool.place(s.id, 'war:shot', () => shotModel(detail), s.m); }
   }, 46);
-  return { stats: () => ({ built: [...built.keys()], shown: shown.size }), dispose() { offUpdate?.(); for (const off of offs) off?.(); for (const g of GROUNDS) if (built.has(g.id)) raze(g); for (const s of shown.values()) for (const k of s.keys) pool.remove(k); shown.clear(); } };
+  return { stats: () => ({ built: [...built.keys()], shown: shown.size }), dispose() { offUpdate?.(); for (const off of offs) off?.(); for (const g of GROUNDS) if (built.has(g.id)) raze(g); for (const s of shown.values()) { for (const k of s.keys) pool.remove(k); if (s.solid) ctx.collision.remove(s.solid); } shown.clear(); } };
 }
