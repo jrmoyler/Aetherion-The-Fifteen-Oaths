@@ -36,6 +36,7 @@
 #ui .wr-track { position: relative; inset: auto; transform: none; flex: none; box-sizing: border-box; width: 100%; padding: 10px 12px 12px; color: #e9e3d4; font: 400 13px/1.35 var(--sans); pointer-events: none; }
 #ui .wr-track[hidden] { display: none; }
 .wr-track header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.wr-track header em { display: block; margin-top: 2px; font: 400 13px/1.25 var(--sans); color: #cdc7ba; }
 .wr-track header strong { font: 500 16px/1.2 var(--serif); color: #fff3d8; }
 .wr-track header span { font: 500 19px/1 var(--serif); color: var(--gold-2); }
 .wr-track p { margin: 7px 0 0; text-wrap: pretty; }
@@ -52,5 +53,7 @@
 .wr-keys .ae-ow-btn { pointer-events: auto; min-height: 36px; padding: 4px 10px; font-size: 13px; }
 .wr-keys [hidden] { display: none; }
 @media (max-width: 720px) { .wr-cols { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .wr-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--rule); } .wr-tab { flex: 1 0 140px; } }
-@media (max-height: 480px) { .wr-cols { grid-template-columns: 170px 1fr; } #ui .wr-track { padding: 7px 9px; font-size: 12px; } .wr-track header strong { font-size: 14px; } .wr-body { padding: 10px 16px 16px; } .wr-list { padding: 10px; } }
+@media (max-height: 480px) { .wr-cols { grid-template-columns: 170px 1fr; } /* On a phone the way out comes before the words, and the ground goes without its name: nothing may push the button off. */
+  #ui .wr-track:not([hidden]) { display: flex; flex-direction: column; padding: 7px 9px 8px; font-size: 12px; } .wr-track header strong { display: none; } #ui .wr-track header em { margin: 0; font: 500 14px/1.2 var(--serif); color: #fff3d8; } .wr-track header span { font-size: 17px; }
+  .wr-track > p { order: 2; margin-top: 6px; } .wr-track .note { order: 1; } .wr-rows { gap: 3px; margin-top: 4px; } .wr-rows > div { line-height: 1.2; } .wr-rows .m, .wr-act > div { height: 4px; } .wr-keys { margin-top: 7px; } #ui .wr-keys .ae-ow-btn { flex: 1 1 0; white-space: nowrap; padding: 4px 6px; font-size: 12px; } .wr-body { padding: 10px 16px 16px; } .wr-list { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { .wr-rows .m > i, .wr-act > div > i { transition: none; } }
