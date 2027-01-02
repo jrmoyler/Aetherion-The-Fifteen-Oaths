@@ -12,14 +12,14 @@ import { contactIcons, abilityIcon, kilnIcon, installKilnFrames } from './painte
 import './kiln.css';
 import { statusIcon } from './icons.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { CREATURES, CREATURE_BY_ID } from '@shared/creatures.js';
+import { CREATURES, CREATURE_BY_ID, STORY_BOSSES } from '@shared/creatures.js';
 import { biomeLabel } from './heroProfile.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
 import { arrivalLine } from './openworldView.js';
 import { barDelta, conTier, xpLabel } from './hud-feedback.js';
 
-const CREATURE_BY_NAME = Object.fromEntries(CREATURES.map((c) => [c.name, c]));
+const CREATURE_BY_NAME = Object.fromEntries([...CREATURES, ...STORY_BOSSES].map((c) => [c.name, c]));
 const setText = (el, v) => { const t = String(v); if (el._t !== t) { el._t = t; el.textContent = t; } };
 
 /** Resource bar with smooth drain trail. */

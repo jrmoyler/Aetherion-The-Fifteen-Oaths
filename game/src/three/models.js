@@ -42,6 +42,7 @@ export class AssetLibrary {
    */
   async creatureUrl(arch, oath, id = null) {
     const dir = `${this.base}creatures/`, who = id?.replace(/^pet:/, '');
+    if (CREATURE_BY_ID[who]?.person) { const url = this.characterUrl(CREATURE_BY_ID[who].person); this.stand.set(url, () => `${dir}${arch}.glb`); return url; }
     if (CREATURE_BY_ID[who]?.role === 'boss') {
       this.bossFiles ??= fetch(`${dir}bosses/manifest.json`).then(async (response) => new Set(response.ok ? (await response.json()).map((e) => e.id) : [])).catch(() => new Set());
       if ((await this.bossFiles).has(who)) {

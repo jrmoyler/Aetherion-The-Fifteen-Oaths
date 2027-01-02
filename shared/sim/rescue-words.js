@@ -28,6 +28,11 @@ export const MECHANICS = Object.freeze({
   rewind: 'When it winds back it is not resting. Strike.',
   'deploy-sentries': 'The shield is not its own. Bring down the sentries.',
   bombardment: 'The marks fall in the order they were painted. Leave the first one first.',
+  likenesses: 'Paint does not turn its feet. Strike the one that follows you.',
+  curtain: 'The curtain runs straight. Step aside, and strike while she bows.',
+  'two-convoys': 'The harness is carrying him. Free the jammed signals.',
+  'near-gate': 'The gates work by turns. Step out, then straight back in.',
+  'far-gate': 'The gates work by turns. Step out, then straight back in.',
   'closing-hand': 'The hand closes where you stand. Walk out of it, then strike.',
 });
 

@@ -104,7 +104,12 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         const sculpted = isKin(body), key = ['dress', url, creature.id, tier, rank, element, low].join('|');
         wear(S, actor, share(key, () => buildDress(S.rig, { archetype: arch, element, tier, rank, palette: tint, sculpted, low, seed: 1 + hashOf(creature.id) * 50 })), key, env);
       } else S.boss = loadBosses().then((mod) => {
-        if (states.get(actor) !== S || actor.body !== body || !mod.BOSSES[creature.id]) return;
+        if (states.get(actor) !== S || actor.body !== body) return;
+        if (mod.PEOPLE[creature.id]) { // a person: dressed for the part, and never burnt in or broken up
+          const key = ['person', url, creature.id, low].join('|'); wear(S, actor, share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low)), key, env); env.warm?.(actor.root);
+          S.title = mod.PEOPLE[creature.id].title; S.growFor = mod.growFor; applyPhase(S, S.phase); return;
+        }
+        if (!mod.BOSSES[creature.id]) return;
         const key = ['boss', url, creature.id, low].join('|'), built = share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low));
         S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
         mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });

@@ -309,6 +309,8 @@ async function startClient() {
   // Everything that stands ready, shown or not, is linked behind the loading screen.
   await ctx.render.warm(scene, 6000, 200);
   openGate();
+  // What a first ride, a first cast and a first blow need is made ready in spare frames from here on.
+  import('./three/first-use.js').then((m) => { if (!stopped) ctx.rehearsal = m.createRehearsal(ctx); }).catch((error) => console.warn('[first use] not prepared', error));
   worldVisible = true;
   last = performance.now();
   frameMs = 16.7;

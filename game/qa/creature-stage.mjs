@@ -3,7 +3,7 @@
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CREATURES, ARCHETYPES, WILDLIFE } from '../../shared/creatures.js';
+import { CREATURES, ARCHETYPES, WILDLIFE, STORY_BOSSES } from '../../shared/creatures.js';
 import { ALTERED, GUARDIANS } from '../../shared/own-bodies.js';
 import { OATHS } from '../../shared/oaths.js';
 
@@ -34,7 +34,7 @@ const afterOnly = {
 };
 // Large review of chosen bosses:  BOSS=gravemass,seraph node qa/creature-stage.mjs review [views|silhouette|events|strike]
 const chosen = (process.env.BOSS ?? '').split(',').filter(Boolean), CELL = +(process.env.CELL || 620);
-const picked = bosses.filter((c) => !chosen.length || chosen.some((k) => c.id.includes(k)));
+const picked = [...bosses, ...(chosen.length ? STORY_BOSSES : [])].filter((c) => !chosen.length || chosen.some((k) => c.id.includes(k)));
 const review = mode !== 'review' ? null : {
   views: () => picked.map((c) => [c.id, { specs: [{ id: c.id, hero: true, label: c.name }, { id: c.id, yaw: 0, label: 'front' }, { id: c.id, yaw: 2.6, label: 'back' }, { id: c.id, phase: 3, hero: true, label: 'final form' }], cols: 2, cell: CELL }]),
   silhouette: () => [['silhouettes', { specs: picked.flatMap((c) => [{ id: c.id, silhouette: true, label: c.name }]), cols: 5, cell: +(process.env.CELL || 300) }]],

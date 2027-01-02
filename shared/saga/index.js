@@ -19,9 +19,11 @@ import near from './roads/near.js';
 import middle from './roads/middle.js';
 import far from './roads/far.js';
 import company from './company.js';
+import between from './between.js';
 import { MAIN, MAIN_SITES } from './acts.js';
 import { REVIEW_QUESTS } from './reviews.js';
 import { LOYALTY, HOME_SITES } from './loyalty.js';
+import { VOWS } from './vows.js';
 
 export const ARCS = [kiln, rime, storm, tidal, fault, reed, graft, glass, dawn, star, court, blood, mask, clock, gear];
 export const ARC_BY_OATH = Object.fromEntries(ARCS.map((a) => [a.oath, a]));
@@ -30,10 +32,12 @@ const OATH_OF = Object.fromEntries(ARCS.map((a) => [a.id, a.oath]));
 export const ROADS = [...near, ...middle, ...far].map((d) => road(d, OATH_OF));
 /** Four people with work of their own, and what they keep open afterwards (services.js). Written and walked like the roads. */
 export const COMPANY = company.map((d) => road(d, OATH_OF));
-export { MAIN, MAIN_SITES, REVIEW_QUESTS, LOYALTY, HOME_SITES };
+/** Errands between two realms that deal with each other: one quest each, kept with the roads in the journal. */
+export const BETWEEN = between.map((d) => road(d, OATH_OF));
+export { MAIN, MAIN_SITES, REVIEW_QUESTS, LOYALTY, VOWS, HOME_SITES };
 
 /** Every quest, the main story first: this is also the order offers are listed in. */
-export const QUESTS = [...MAIN, ...ARCS.flatMap((a) => a.quests), ...ROADS.flatMap((r) => r.quests), ...COMPANY.flatMap((r) => r.quests), ...LOYALTY, ...REVIEW_QUESTS];
+export const QUESTS = [...MAIN, ...ARCS.flatMap((a) => a.quests), ...ROADS.flatMap((r) => r.quests), ...COMPANY.flatMap((r) => r.quests), ...BETWEEN.flatMap((r) => r.quests), ...VOWS, ...LOYALTY, ...REVIEW_QUESTS];
 export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 
 /** {choiceKey: {quest, step, opts}} */

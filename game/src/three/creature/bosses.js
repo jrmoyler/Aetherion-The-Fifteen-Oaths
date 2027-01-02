@@ -10,6 +10,8 @@ import { Kit, mix } from './kit.js';
 import { FINE, THRIFTY, TRUE } from './parts.js';
 import { VEIL } from './surface.js';
 import { ELEMENT_STYLE } from './dress.js';
+import { PEOPLE } from './people.js';
+export { PEOPLE };
 // The rest of what only a boss needs travels in the same lazy chunk.
 export { skinBoss } from './bossSkin.js';
 export { Spectacle, STYLE, FALL } from './spectacle.js';
@@ -320,7 +322,7 @@ export const BOSS_IDS = Object.freeze(Object.keys(BOSSES));
 
 /** Kit.build() output for a boss. `palette`: the creature's own { body, accent, glow }; element from its Oath. */
 export function buildBoss(rig, id, element, palette = {}, low = false) {
-  const spec = BOSSES[id]; if (!spec) return null;
+  const spec = BOSSES[id] ?? PEOPLE[id]; if (!spec) return null;
   const st = ELEMENT_STYLE[element] ?? ELEMENT_STYLE.earth, glow = palette.glow ?? '#ffffff';
   const P = { glow, a: mix(st.a, palette.body ?? st.a, .3), b: mix(st.b, palette.accent ?? st.b, .25), metal: mix('#8a8f98', palette.accent ?? '#c9a45a', .4), dark: mix('#15161c', palette.body ?? '#222', .35) };
   const kit = new Kit(rig, low ? THRIFTY : FINE); spec.recipe(bench(kit, rig, low), P, rig.unit);

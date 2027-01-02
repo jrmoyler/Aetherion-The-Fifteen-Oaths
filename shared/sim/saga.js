@@ -1,11 +1,11 @@
 // Open-world system: the long story. The tale itself is data (shared/saga); this file only walks it, per player.
 // State p.saga = {done: Set, active: Map(id -> {step, n, got}), choices, ending, tracked, favor, v}.
-import { CREATURES } from '../creatures.js';
+import { CREATURES, CREATURE_BY_ID } from '../creatures.js';
 import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
-import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, COMPANY, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
+import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, COMPANY, BETWEEN, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
 import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
@@ -83,6 +83,8 @@ export function join(S, p, saved) {
   const st = p.saga = { done: new Set(), active: new Map(), choices: {}, ending: null, tracked: null, favor: {}, v: 0, scenes: [], offers: [] };
   for (const [k, v] of Object.entries(plain(raw.choices))) if (Object.hasOwn(CHOICES, k) && typeof v === 'string' && Object.hasOwn(CHOICES[k].opts, v)) st.choices[k] = v;
   for (const q of Array.isArray(raw.done) ? raw.done : []) if (typeof q === 'string' && Object.hasOwn(QUEST_BY_ID, q)) st.done.add(q);
+  // A hero with a record and no mark of it was made before the swearing was written: they have sworn, and are not asked.
+  st.vow = raw.vow === 1 || !(saved?.saga || saved?.quests?.length || saved?.lvl > 1);
   for (const [q, a] of Object.entries(plain(raw.active))) {
     if (!Object.hasOwn(QUEST_BY_ID, q) || st.done.has(q)) continue;
     const step = Number.isInteger(a?.step) && a.step >= 0 && a.step < QUEST_BY_ID[q].steps.length ? a.step : 0;
@@ -104,7 +106,7 @@ export function join(S, p, saved) {
 }
 export function save(p) {
   const s = p.saga;
-  return { done: [...s.done], active: Object.fromEntries([...s.active].map(([k, a]) => [k, { step: a.step, n: a.n, got: { ...a.got }, ...(a.ease && { ease: a.ease }) }])),
+  return { ...(s.vow && { vow: 1 }), done: [...s.done], active: Object.fromEntries([...s.active].map(([k, a]) => [k, { step: a.step, n: a.n, got: { ...a.got }, ...(a.ease && { ease: a.ease }) }])),
     choices: { ...s.choices }, ending: s.ending, tracked: s.tracked, favor: { ...s.favor } };
 }
 
@@ -115,7 +117,7 @@ export function contextOf(S, p) {
   for (const [oath, a] of Object.entries(plain(cov.attune))) if (oath !== p.oath && a?.tier > foreign) foreign = a.tier;
   const { settled, leans } = tally(s.choices);
   return {
-    lvl: p.lvl, oath: p.oath, choices: s.choices, done: (q) => s.done.has(q), active: (q) => s.active.has(q), settled, leans, foreign,
+    lvl: p.lvl, vow: p.saga.vow ? p.chainStep ?? 1 : 0, oath: p.oath, choices: s.choices, done: (q) => s.done.has(q), active: (q) => s.active.has(q), settled, leans, foreign,
     standing: (oath) => covenant.standing?.(p, oath) ?? s.favor[oath] ?? 0,
     rank: cov.rank?.index ?? 3, suspicion: cov.suspicion ?? 0, accords: cov.accords?.length ?? 0,
     ward: p.wardDecision ?? null,
@@ -278,7 +280,7 @@ function credit(S, p, q, a, n, share) {
 // ---------- creatures the story brings with it ----------
 const sceneKey = (S, p, q, a) => `${q.id}:${a.step}:${siteOf(q, q.steps[a.step].site, p.oath).key}${S.sharedStory ? `|${p.party ?? p.id}` : ''}`;
 function spawnAt(S, p, q, site, sc, key, what, count, step, hostile) {
-  const def = step.mob ? CREATURES.find((c) => c.id === step.mob) : roster(stepRealm(p, q, step), what);
+  const def = step.mob ? CREATURE_BY_ID[step.mob] : roster(stepRealm(p, q, step), what);
   const lvl = Math.max(1, Math.min(p.lvl, q.lvl + 5) - (p.saga.active.get(q.id)?.ease ?? 0));
   const tough = HP_MUL[what] * crowd(S, site, p);
   for (let i = 0; i < count; i++) {
@@ -545,7 +547,7 @@ export const messages = {
 
 // ---------- the client's view ----------
 /** Which part of the story a quest belongs to, and the name that part goes by. */
-const roadOf = (q) => ROADS.find((r) => r.id === q.road) ?? COMPANY.find((r) => r.id === q.road);
+const roadOf = (q) => ROADS.find((r) => r.id === q.road) ?? COMPANY.find((r) => r.id === q.road) ?? BETWEEN.find((r) => r.id === q.road);
 const arcOf = (q) => (q.act ? 'main' : q.road ? (COMPANY.some((c) => c.id === q.road) ? 'company' : 'road') : q.arc ?? (q.clan ? 'clan' : 'review'));
 const bookOf = (q) => (q.act ? ACT_TITLES[q.act] : q.road ? roadOf(q).title : q.arc ? ARCS.find((a) => a.id === q.arc).title : null);
 export const sig = (p) => p.saga?.v ?? null;
