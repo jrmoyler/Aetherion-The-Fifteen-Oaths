@@ -9,8 +9,8 @@ export function createFurnishBar(ui) {
   const set = btn('Set down', () => confirm(), 'is-primary'), turn = btn('Turn', () => tools()?.turn(2)), store = btn('Put by', () => tools()?.lift()), copy = btn('Copy', () => again('copy')), mirror = btn('Mirror', () => again('mirror')), undo = btn('Undo', () => tools()?.step('undo')), redo = btn('Redo', () => tools()?.step('redo')), more = btn('Furnishing', () => { stop(); ui.openworld.homeShelf = 'pieces'; ui.openWindow('home'); }), done = btn('Done', () => (tools()?.state ? tools().cancel() : stop()));
   const el = h('div', { class: 'ae-home-bar ae-panel', hidden: true, role: 'group', 'aria-label': 'Arranging your home' }, word, h('div', { class: 'ae-ow-acts' }, set, turn, store, copy, mirror, undo, redo, more, done));
   const put = () => ui.gs.you?.home?.here?.site?.store ?? ui.gs.you?.home?.store, again = (how) => { const no = tools()?.[how]?.(put()); if (no) ui.toast(no, 'info'); tick(); };
-  function start(kind) { on = true; el.hidden = false; last = ''; if (kind && !tools()?.begin(kind)) ui.toast('Stand in the home you mean to arrange.', 'warn'); tick(); }
-  function stop() { on = false; el.hidden = true; tools()?.cancel(); }
+  function start(kind) { on = true; el.hidden = false; ui.root.classList.add('is-arranging'); last = ''; if (kind && !tools()?.begin(kind)) ui.toast('Stand in the home you mean to arrange.', 'warn'); tick(); }
+  function stop() { on = false; el.hidden = true; ui.root.classList.remove('is-arranging'); tools()?.cancel(); }
   function confirm() {
     const t = tools(), s = t?.state; if (!t) return;
     if (!s) { const n = t.nearest(); if (n) t.begin(n.kind, n.index); else ui.toast('Stand closer to the piece you mean to move.', 'info'); return tick(); }
