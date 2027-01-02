@@ -7,6 +7,7 @@ const spot = (key) => { let s = spots.get(key); if (!s) { if (spots.size > 120) 
 export function visitYards(ctx, emit) {
   const send = (key, oath, job, x, z, follow) => { const p = emit(400000 + hashId(key) % 500000, oath, job, x, z, follow.yaw ?? 0, 0, null); if (p) p.follow = follow; };
   for (const c of ctx.caravans?.carts?.values() ?? []) send(c.id, c.f.from, 'porter', c.lead.x, c.lead.z, c.lead);
+  ctx.caravans?.posts?.staff(send); // the town's own work, by the hour (workposts.js)
   const post = [], jobs = [];
   ctx.openworld?.forEach?.((e) => {
     if (e.obj !== 'work') return; if (e.sub === 'post') post.push(e); else if (e.act === 'fix' && e.stage === 'open') jobs.push(e);

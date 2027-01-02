@@ -518,6 +518,7 @@ export function initCitizens(ctx) {
       if (far<.5 || travel(person,to,.5,person.run ? 5.6 : 2.7,player,dt)) {
         stand(person,to.yaw ?? toward(person,player.x,player.z),player,dt);
         if (person.business<=0 && to.busy) { person.business = 3.5+person.phase%3; person.cue = 'interact'; }
+        if (to.say && d<5 && person.cooldown<=0 && time-(spoke.any ?? -99)>1.6) { person.cooldown = 22+person.phase; if (speech.say(person,to.say)!==false) spoke.any = time; }
       }
       return;
     }

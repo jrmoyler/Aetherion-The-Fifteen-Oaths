@@ -8,7 +8,9 @@ import { MOUNT } from '@shared/sim/motion.js';
 import { CARTS, FLOWS, PACE, ROADS, cartAt, goodName, inbound, isClosed, journey, state } from '@shared/trade.js';
 import { createModelBody } from './models.js';
 import { dressDenizen } from './denizens.js';
+import { INSTITUTION } from '@shared/institutions.js';
 import { forecast, underfoot } from '@shared/weather.js';
+import { initWorkposts } from './workposts.js';
 import { BEAST, WHEEL, cartModel, wheelModel } from './caravans/cart.js';
 
 const SKY = { clear: 'clear', rain: 'rain', storm: 'a storm', snow: 'snow', mist: 'mist', ash: 'falling ash', 'heavy snow': 'heavy snow', 'heavy ash': 'thick ash', 'heavy mist': 'thick mist' }, UP = new THREE.Vector3(0, 1, 0);
@@ -63,9 +65,11 @@ export function initCaravans(ctx) {
     for (const c of [...shown.values()]) { if (!cartAt(c.f, c.n, t, closed, c.at)) drop(c); else pose(c, dt); }
   }, 46));
   const here = () => ctx.world.regionAt?.(ctx.actors.player.position.x, ctx.actors.player.position.z)?.id ?? ctx.net?.you?.goods?.at;
+  const posts = initWorkposts(ctx);
   return {
-    /** What the interact key does beside a cart. */
-    action(p) { let best = null, bd = 6.5; for (const c of shown.values()) { const d = Math.min(Math.hypot(c.at.x - p.x, c.at.z - p.z), Math.hypot(c.holder.position.x - p.x, c.holder.position.z - p.z)); if (d < bd) { bd = d; best = c; } } return best && { id: best.id, label: `Hail the cart from ${seat(best.f.from)}`, d: bd }; },
+    posts,
+    /** What the interact key does beside a cart, or a post of the town's work. */
+    action(p) { let best = null, bd = 6.5; for (const c of shown.values()) { const d = Math.min(Math.hypot(c.at.x - p.x, c.at.z - p.z), Math.hypot(c.holder.position.x - p.x, c.holder.position.z - p.z)); if (d < bd) { bd = d; best = c; } } return posts.action(p) ?? (best && { id: best.id, label: `Hail the cart from ${seat(best.f.from)}`, d: bd }); },
     get carts() { return shown; },
     /** Broken roads as the map draws them: the road itself, and the way round. */
     breaks() { const t = now(), c = (o) => OATH_BY_ID[o].center; return ROADS.filter((r) => isClosed(closed, r.key, t)).map((r) => ({ name: r.name, a: c(r.a), b: c(r.b), via: c(r.via), round: seat(r.via), left: Math.max(...closed.filter((x) => x.key === r.key).map((x) => x.until)) - t })); },
@@ -77,6 +81,8 @@ export function initCaravans(ctx) {
       const o = OATH_BY_ID[oath] ?? OATHS[0], seed = ctx.net?.welcome?.world?.seed ?? 0, a = forecast(seed, o.id, now()), m = Math.max(1, Math.round((a.in ?? 0) / 60000)), foot = underfoot(seed, o.id, now());
       return `Over ${o.name}: ${SKY[a.now]}${a.next ? ` now, ${SKY[a.next]} in about ${m} minute${m > 1 ? 's' : ''}.` : ', and no change in sight.'}${foot && ` ${foot}`}`;
     },
-    dispose() { disposed = true; for (const c of [...shown.values()]) drop(c); for (const off of offs) if (typeof off === 'function') off(); root.removeFromParent(); },
+    /** What this realm's town is at, and what comes next. */
+    work(oath = here()) { return INSTITUTION[oath] ? posts.line(oath) : ''; },
+    dispose() { disposed = true; posts.dispose(); for (const c of [...shown.values()]) drop(c); for (const off of offs) if (typeof off === 'function') off(); root.removeFromParent(); },
   };
 }

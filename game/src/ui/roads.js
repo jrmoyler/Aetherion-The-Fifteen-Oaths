@@ -166,6 +166,7 @@ export function createRoads(ui) {
     const fact = (name, small, right, under) => h('div', { class: 'ae-roads__row ae-roads__fact' }, h('span', null, h('strong', null, name), h('small', null, small)), h('span', null, right, h('small', null, under)));
     return [
       note(roads.sky()),
+      ...(roads.work?.() ? [note(roads.work())] : []),
       ...roads.breaks().map(r => fact(r.name, 'Broken. Carts go round by ' + r.round, mins(r.left), 'to mend')),
       h('h4', null, 'Prices here'),
       ...roads.rows(goods).map(r => fact(r.name, r.from ? 'From ' + r.from : 'Made here', r.buy + 'g', r.from ? r.state + ' · sells for ' + r.sell + 'g' : r.state)),
