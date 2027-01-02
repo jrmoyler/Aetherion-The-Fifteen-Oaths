@@ -38,6 +38,7 @@ export function createWorldMap(ui) {
     h('h4', null, h('b', null, '02'), 'Key'),
     h('div', { class: 'ae-map__key' },
       h('i', { style: { height: '3px', background: '#e2cc96', boxShadow: '0 0 0 1px #3a2c14' } }), h('span', null, 'Covenant road'),
+      h('i', { style: { height: '0', borderTop: '3px dashed #2f8fa8' } }), h('span', null, 'Boat or lift'),
       h('i', { style: { width: '10px', height: '10px', background: '#e8c870', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — attuned (travel)'),
       h('i', { style: { width: '10px', height: '10px', background: '#a09884', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — unknown'),
       objectiveKey, h('span', null, 'Tracked objective'),
