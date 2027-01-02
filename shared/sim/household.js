@@ -1,6 +1,6 @@
 // The rest of a life at home, beside sim/home.js: arrangements to go back to, a line let down in a realm's own water, batches
 // made for a purpose, animals that keep company with a house, and a hall held in common. Tables: shared/household.js.
-// A hall belongs to its world, not to one hero's save: it is kept in S.halls and handed to whoever keeps the world
+// A hall belongs to its world, not to one hero's save: it is kept in S.guilds and handed to whoever keeps the world
 // (createSim opts.halls, opts.onHalls, sim.halls()). The person, as in home.js, is known only by a key made from their token.
 //   {t:'home', op:'keep'|'recall'|'drop', n}   op:'cast'|'line'|'net'|'wind', n   op:'herd'|'feed'|'comb', oath, n
 //   {t:'home', op:'hall-found', oath} 'hall-ask' id  'hall-join' 'hall-no' 'hall-rank' n option  'hall-send' n  'hall-leave'
@@ -23,7 +23,7 @@ const near = (e, p, r) => (e.x - p.x) ** 2 + (e.z - p.z) ** 2 < r * r;
 export function init(S, opts = {}) {
   S.waters = {}; for (const [oath, [x, z, ry, down]] of Object.entries(WATERS)) S.waters[oath] = { left: WATER_FULL, at: 0, e: makeObject(S, { id: `bank-${oath}`, name: 'Angler\'s Stand', oath, x, z, ry, y: heightAt(x, z), radius: 1, pub: { obj: 'bank', sub: 'bank', oath, run: down, stage: 'open', owner: null } }) };
   const halls = new Map(); for (const h of readHalls(opts.halls)) halls.set(h.id, h);
-  S.halls = { all: halls, shared: opts.halls !== undefined, changed: opts.onHalls ?? null, asks: new Map(), made: 0 };
+  S.guilds = { all: halls, shared: opts.halls !== undefined, changed: opts.onHalls ?? null, asks: new Map(), made: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------- arrangements kept
@@ -113,26 +113,26 @@ function readHalls(raw) {
     out.push({ id: h.id, name: text(h.name, 40) || 'A Hall', oath: h.oath, members, store: Object.fromEntries(Object.entries(obj(h.store)).filter(([k, n]) => own(MATERIALS, k) && whole(n, HALL_STORE) > 0).map(([k, n]) => [k, whole(n, HALL_STORE)])), log: list(h.log).filter((t) => typeof t === 'string').slice(-HALL_LOG).map((t) => t.slice(0, 120)) });
   } return out;
 }
-export const hallsOf = (S) => [...S.halls.all.values()];
-const seatOf = (S, p) => { const key = home.keyOf(p); for (const h of S.halls.all.values()) { const me = h.members.find((q) => q.key === key); if (me) return { h, me }; } return null; };
+export const hallsOf = (S) => [...S.guilds.all.values()];
+const seatOf = (S, p) => { const key = home.keyOf(p); for (const h of S.guilds.all.values()) { const me = h.members.find((q) => q.key === key); if (me) return { h, me }; } return null; };
 /** Members may come in, and keepers arrange, when the home is the founder's and is given over to the hall. */
-export function hallLeave(S, site, p) { if (!site.rec.hall || !S.halls.all.size) return null; const host = S.players.get(site.owner), s = host && seatOf(S, p); return s && s.h.oath === site.oath && seatOf(S, host)?.h === s.h && seatOf(S, host).me.rank === 'founder' ? s.me.rank : null; }
+export function hallLeave(S, site, p) { if (!site.rec.hall || !S.guilds.all.size) return null; const host = S.players.get(site.owner), s = host && seatOf(S, p); return s && s.h.oath === site.oath && seatOf(S, host)?.h === s.h && seatOf(S, host).me.rank === 'founder' ? s.me.rank : null; }
 /** The store is opened in the hall's room, or at the steward's board of its realm while the founder is away. */
 const atStore = (S, p, h) => { const s = home.siteAt(S, p); return (!!s && s.oath === h.oath && !!hallLeave(S, s, p)) || home.yardAt(S, p) === h.oath; };
-function tell(S, h, line) { if (line) h.log = [...h.log, line].slice(-HALL_LOG); for (const q of S.players.values()) if (q.home && h.members.some((w) => w.key === home.keyOf(q))) home.changed(S, q); S.halls.changed?.(); }
+function tell(S, h, line) { if (line) h.log = [...h.log, line].slice(-HALL_LOG); for (const q of S.players.values()) if (q.home && h.members.some((w) => w.key === home.keyOf(q))) home.changed(S, q); S.guilds.changed?.(); }
 function found(S, p, m) {
-  if (!S.halls.shared) return S.sysTo(p, 'A hall is held in common. Found one in a world you share with others.');
+  if (!S.guilds.shared) return S.sysTo(p, 'A hall is held in common. Found one in a world you share with others.');
   const rec = home.mineIn(S, p, m.oath); if (!rec || !home.ready(S, p)) return; if (seatOf(S, p)) return S.sysTo(p, 'You belong to a hall already.'); if (home.siteAt(S, p)?.rec !== rec) return S.sysTo(p, 'Stand in the home that is to be its room.');
-  if (S.halls.all.size >= 500) return S.sysTo(p, 'The stewards can keep no more halls in this world.');
+  if (S.guilds.all.size >= 500) return S.sysTo(p, 'The stewards can keep no more halls in this world.');
   const h = { id: `hall-${home.keyOf(p).slice(0, 16)}`, name: `${p.name}'s Hall`.slice(0, 40), oath: m.oath, members: [{ key: home.keyOf(p), name: p.name, rank: 'founder', day: 0, took: 0 }], store: {}, log: [] };
-  S.halls.all.set(h.id, h); rec.hall = true; tell(S, h, `${p.name} founded the hall.`); S.persist(p); S.sysTo(p, `${h.name} has its room. The house is still yours: what is held in common is only what members lay in the store.`);
+  S.guilds.all.set(h.id, h); rec.hall = true; tell(S, h, `${p.name} founded the hall.`); S.persist(p); S.sysTo(p, `${h.name} has its room. The house is still yours: what is held in common is only what members lay in the store.`);
 }
 function ask(S, p, m) {
   const s = seatOf(S, p), q = S.players.get(m.id); if (!s || !hallMay(s.me.rank, 'ask')) return S.sysTo(p, 'Its keepers ask others in.'); if (!q?.home || q.bot || q === p || !p.party || !partyOf(S, p)?.members.includes(q.id)) return S.sysTo(p, 'Ask somebody you travel with.');
-  if (seatOf(S, q)) return S.sysTo(p, `${q.name} belongs to a hall already.`); if (s.h.members.length >= HALL_MEMBERS) return S.sysTo(p, 'The hall is full.'); S.halls.asks.set(q.id, { id: s.h.id, by: p.name }); home.changed(S, q); S.sysTo(p, `You ask ${q.name} into ${s.h.name}.`); S.sysTo(q, `${p.name} asks you into ${s.h.name}. Your answer waits under Home.`);
+  if (seatOf(S, q)) return S.sysTo(p, `${q.name} belongs to a hall already.`); if (s.h.members.length >= HALL_MEMBERS) return S.sysTo(p, 'The hall is full.'); S.guilds.asks.set(q.id, { id: s.h.id, by: p.name }); home.changed(S, q); S.sysTo(p, `You ask ${q.name} into ${s.h.name}.`); S.sysTo(q, `${p.name} asks you into ${s.h.name}. Your answer waits under Home.`);
 }
-function join_(S, p) { const a = S.halls.asks.get(p.id), h = a && S.halls.all.get(a.id); S.halls.asks.delete(p.id); if (!h || seatOf(S, p) || h.members.length >= HALL_MEMBERS) { home.changed(S, p); return S.sysTo(p, 'That offer has lapsed.'); } h.members.push({ key: home.keyOf(p), name: p.name, rank: 'member', day: 0, took: 0 }); tell(S, h, `${p.name} came in.`); S.sysTo(p, `You belong to ${h.name} now. Its room is in ${realmName(h.oath)}.`); }
-function refuse(S, p) { if (S.halls.asks.delete(p.id)) { home.changed(S, p); S.sysTo(p, 'You thank them, and decline.'); } }
+function join_(S, p) { const a = S.guilds.asks.get(p.id), h = a && S.guilds.all.get(a.id); S.guilds.asks.delete(p.id); if (!h || seatOf(S, p) || h.members.length >= HALL_MEMBERS) { home.changed(S, p); return S.sysTo(p, 'That offer has lapsed.'); } h.members.push({ key: home.keyOf(p), name: p.name, rank: 'member', day: 0, took: 0 }); tell(S, h, `${p.name} came in.`); S.sysTo(p, `You belong to ${h.name} now. Its room is in ${realmName(h.oath)}.`); }
+function refuse(S, p) { if (S.guilds.asks.delete(p.id)) { home.changed(S, p); S.sysTo(p, 'You thank them, and decline.'); } }
 function rank(S, p, m) { const s = seatOf(S, p), q = s?.h.members[m.n]; if (!q || !hallMay(s.me.rank, 'rank') || q === s.me || !['member', 'keeper'].includes(m.option)) return; q.rank = m.option; tell(S, s.h, `${p.name} made ${q.name} a ${hallRank(q.rank).name.toLowerCase()}.`); }
 function send(S, p, m) { const s = seatOf(S, p), q = s?.h.members[m.n]; if (!q || !hallMay(s.me.rank, 'send') || q === s.me) return; const who = [...S.players.values()].find((w) => w.home && home.keyOf(w) === q.key); s.h.members.splice(m.n, 1); tell(S, s.h, `${p.name} sent ${q.name} away.`); if (who) { home.changed(S, who); S.sysTo(who, `You no longer belong to ${s.h.name}.`); } }
 function part(S, p) { const s = seatOf(S, p); if (!s) return; if (s.me.rank === 'founder') return S.sysTo(p, s.h.members.length > 1 ? 'Hand the hall on first.' : 'Close the hall, once its store is empty.'); s.h.members.splice(s.h.members.indexOf(s.me), 1); tell(S, s.h, `${p.name} left.`); home.changed(S, p); S.sysTo(p, `You leave ${s.h.name}. What you laid in its store stays there.`); }
@@ -142,7 +142,7 @@ function handOn(S, p, m) {
   const rec = Object.values(who.home.homes), o = who.home.homes[s.h.oath] ? s.h.oath : Object.keys(who.home.homes)[0]; if (!rec.length) return S.sysTo(p, `${q.name} has no home for its room.`);
   s.me.rank = 'keeper'; q.rank = 'founder'; if (p.home.homes[s.h.oath]) p.home.homes[s.h.oath].hall = false; s.h.oath = o; who.home.homes[o].hall = true; tell(S, s.h, `${p.name} handed the hall to ${q.name}.`); S.persist(p); S.persist(who); S.sysTo(who, `${s.h.name} is in your care now. Its room is your home in ${realmName(o)}.`);
 }
-function close(S, p) { const s = seatOf(S, p); if (!s || !hallMay(s.me.rank, 'close')) return; if (Object.keys(s.h.store).length) return S.sysTo(p, 'The store is not empty. Share out what is in it first.'); S.halls.all.delete(s.h.id); if (p.home.homes[s.h.oath]) p.home.homes[s.h.oath].hall = false; tell(S, s.h, ''); S.persist(p); S.sysTo(p, `${s.h.name} is closed. The house is yours, as it always was.`); }
+function close(S, p) { const s = seatOf(S, p); if (!s || !hallMay(s.me.rank, 'close')) return; if (Object.keys(s.h.store).length) return S.sysTo(p, 'The store is not empty. Share out what is in it first.'); S.guilds.all.delete(s.h.id); if (p.home.homes[s.h.oath]) p.home.homes[s.h.oath].hall = false; tell(S, s.h, ''); S.persist(p); S.sysTo(p, `${s.h.name} is closed. The house is yours, as it always was.`); }
 const day = (S) => Math.floor(S.clock() / 86400000), leftToday = (S, me) => (hallRank(me.rank).take === Infinity ? null : me.day === day(S) ? Math.max(0, HALL_DAY - me.took) : HALL_DAY);
 function lay(S, p, m) {
   const s = seatOf(S, p); if (!s || !own(MATERIALS, m.kind) || !home.ready(S, p)) return; if (!atStore(S, p, s.h)) return S.sysTo(p, `Its store is in the hall, and at the steward's board in ${realmName(s.h.oath)}.`);
@@ -171,15 +171,15 @@ export function joined(S, p) { const s = seatOf(S, p); if (s) s.me.name = p.name
 export const planView = (rec, store) => rec.plans.map((q) => [q.pieces.length, shortOf(rec, store, q)]);
 export const herdView = (S, p, oath, rec) => ({ n: rec.herd?.n ?? 0, shed: shedOf(rec.herd, S.clock()), fed: !!rec.herd && S.clock() - rec.herd.fed < FED_MS, known: known(p.beasts, oath) });
 export function view(S, p) {
-  const c = p.home.cast, s = seatOf(S, p), a = S.halls.asks.get(p.id), q = c && c.step < 3 ? castPlan(c.oath, c.seed).steps[c.step] : null;
+  const c = p.home.cast, s = seatOf(S, p), a = S.guilds.asks.get(p.id), q = c && c.step < 3 ? castPlan(c.oath, c.seed).steps[c.step] : null;
   return {
-    cast: c && { oath: c.oath, step: c.step, clean: c.clean, said: c.said, out: c.out, ...(q ? { sign: q.sign, acts: q.acts } : { fish: c.fish, first: c.first, left: water(S, c.oath).left }) }, fish: { ...p.home.fish }, finish: { ...p.home.finish }, shared: S.halls.shared,
-    ask: a ? { name: S.halls.all.get(a.id)?.name ?? '', by: a.by } : null,
+    cast: c && { oath: c.oath, step: c.step, clean: c.clean, said: c.said, out: c.out, ...(q ? { sign: q.sign, acts: q.acts } : { fish: c.fish, first: c.first, left: water(S, c.oath).left }) }, fish: { ...p.home.fish }, finish: { ...p.home.finish }, shared: S.guilds.shared,
+    ask: a ? { name: S.guilds.all.get(a.id)?.name ?? '', by: a.by } : null,
     hall: s && { name: s.h.name, oath: s.h.oath, rank: s.me.rank, left: leftToday(S, s.me), open: atStore(S, p, s.h), store: { ...s.h.store }, log: s.h.log.slice(-8), members: s.h.members.map((w) => ({ name: w.name, rank: w.rank, me: w === s.me })) },
   };
 }
 /** Once in a while each animal does something else. Seeded by the count of ticks, so every watcher sees the same. */
 export function tick(S) {
   if (S.tickN % 90) return; for (const sites of S.homes.sites.values()) for (const s of sites) (s.herd ?? []).forEach((e, i) => { e.anim = ['feed', 'feed', 'idle', 'feed', 'shelter', 'idle'][(Math.floor(S.tickN / 90) * (i + 2) + i) % 6]; });
-  for (const id of S.halls.asks.keys()) if (!S.players.has(id)) S.halls.asks.delete(id);
+  for (const id of S.guilds.asks.keys()) if (!S.players.has(id)) S.guilds.asks.delete(id);
 }

@@ -329,7 +329,7 @@
   .ae-ow__tab { flex: 1 0 auto; justify-content: center; padding: 0 8px; }
   .ae-ow__tab kbd { display: none; }
 }
-@media (orientation: landscape) and (max-height: 520px) { .ae-home-bar { padding: 6px 10px; max-width: 460px; } .ae-home-bar .ae-ow-btn { min-width: 56px; padding: 6px 10px; } }
+@media (orientation: landscape) and (max-height: 520px) { .ae-home-bar { padding: 6px 10px; max-width: 430px; } .ae-home-bar .ae-ow-btn { min-width: 56px; padding: 6px 10px; } }
 /* ---- beasts: what answers the call, and the notes */
 .ae-beast-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0 24px; }
 .ae-beast-ride { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 8px 0; border-top: 1px solid var(--rule-faint); }
@@ -367,3 +367,6 @@
 .ae-el-row strong em { margin-left: 10px; font: 500 12px var(--sans); color: var(--gold); }
 .ae-el-row .fx { color: var(--gold); }
 .ae-el-marks { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 24px; }
+.ae-home-choices + .ae-ow-acts { margin-top: 12px; }
+/* Upright, the corners are taken by the map, the tips and the potions: the bar stands below them, over the day's errands. */
+@media (orientation: portrait) and (max-width: 560px) { #ui.is-touch .ae-home-bar { top: calc(302px + var(--sat)); width: calc(100vw - 20px); z-index: 6; padding: 10px; } }
