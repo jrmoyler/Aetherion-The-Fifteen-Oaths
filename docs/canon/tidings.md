@@ -33,10 +33,10 @@ What is left or differs, the same for all fifteen:
 | part of the records | state | note |
 | --- | --- | --- |
 | civilian, combat and exploration roles | BUILT NOW | jobs fill the three counts; each raider driven off and each post read out in the country frees crew hands that do jobs too. The jobs alone are enough |
-| weather_link | MISSING | events are on the scheduler's turn, not tied to the sky |
-| castable_interactions | MISSING | no spell of the matrix does a job in the yard; the records ask for separately approved adapters |
+| weather_link | BUILT NOW | each yard names the sky its record blames (shared/regional.js SKY): the notice says so, the crew is a quarter slower under it, and where nobody is waiting trouble starts under it |
+| castable_interactions | PART | one rule for every technique of the realm's element: let go beside a job for hands it does that one job, once for each hero in each yard (artAt in shared/sim/regional.js). The single adapters the records name still wait for approval |
 | production_multiplier_bounds 0.8 to 1.2 | BUILT NOW | a setback closes a road and the shelves run down; prices stay inside the bounds |
-| ecology_effect | MISSING | no change to beasts or plants |
+| ecology_effect | PART | a yard won mends the habitat of the realm's animals, a yard lost wears it, and the bands follow within 1 to n+1; nothing dies out. Plants and drains do not change |
 | housing_effect | IN | homes are never touched, which is what the records ask; there is no exterior overlay |
 | rewards | DIFFERS | ordinary coin and experience with a cap of ten units a hero; the records' "civic credit" is only a bookkeeping unit |
 | npc_roles | DIFFERS | the two named people keep their posts in town, where stories look for them; a deputy, clearly named as one, runs the yard, which is the stand-in the civilization document asks for |
@@ -48,36 +48,36 @@ Roads are in `shared/trade.js` (ROADS), drawn on the world map; carts in `game/s
 
 | id | state | where | note |
 | --- | --- | --- | --- |
-| route-01-02 | PART | shared/trade.js ROADS | Cindervault–Stillfolio road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle service |
-| route-01-05 | PART | shared/trade.js ROADS | Cindervault–Keystone Hall road: carts both ways, detour by oath-02 as the record says; no ferry, cable or vehicle service |
-| route-01-07 | PART | shared/trade.js ROADS | Cindervault–Rootmeet road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle service |
-| route-02-03 | PART | shared/trade.js ROADS | Stillfolio–Crownspan road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle service |
-| route-02-05 | PART | shared/trade.js ROADS | Stillfolio–Keystone Hall road: carts both ways, detour by oath-01 as the record says; no ferry, cable or vehicle service |
-| route-03-05 | PART | shared/trade.js ROADS | Crownspan–Keystone Hall road: carts both ways, detour by oath-02 as the record says; no ferry, cable or vehicle service |
-| route-03-06 | PART | shared/trade.js ROADS | Crownspan–Cantilever road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle service |
-| route-03-09 | PART | shared/trade.js ROADS | Crownspan–Aureate Steps road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle service |
-| route-04-07 | PART | shared/trade.js ROADS | Confluence Quay–Rootmeet road: carts both ways, detour by oath-08 as the record says; no ferry, cable or vehicle service |
-| route-04-08 | PART | shared/trade.js ROADS | Confluence Quay–Vitrial road: carts both ways, detour by oath-07 as the record says; no ferry, cable or vehicle service |
-| route-05-07 | PART | shared/trade.js ROADS | Keystone Hall–Rootmeet road: carts both ways, detour by oath-01 as the record says; no ferry, cable or vehicle service |
-| route-05-08 | PART | shared/trade.js ROADS | Keystone Hall–Vitrial road: carts both ways, detour by oath-07 as the record says; no ferry, cable or vehicle service |
-| route-05-09 | PART | shared/trade.js ROADS | Keystone Hall–Aureate Steps road: carts both ways, detour by oath-03 as the record says; no ferry, cable or vehicle service |
-| route-06-09 | PART | shared/trade.js ROADS | Cantilever–Aureate Steps road: carts both ways, detour by oath-03 as the record says; no ferry, cable or vehicle service |
-| route-06-10 | PART | shared/trade.js ROADS | Cantilever–Parallax Crown road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle service |
-| route-06-13 | PART | shared/trade.js ROADS | Cantilever–Manydoor road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle service |
-| route-07-08 | PART | shared/trade.js ROADS | Rootmeet–Vitrial road: carts both ways, detour by oath-04 as the record says; no ferry, cable or vehicle service |
-| route-08-09 | PART | shared/trade.js ROADS | Vitrial–Aureate Steps road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle service |
-| route-08-12 | PART | shared/trade.js ROADS | Vitrial–Kinhold road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle service |
-| route-09-12 | PART | shared/trade.js ROADS | Aureate Steps–Kinhold road: carts both ways, detour by oath-08 as the record says; no ferry, cable or vehicle service |
-| route-09-13 | PART | shared/trade.js ROADS | Aureate Steps–Manydoor road: carts both ways, detour by oath-06 as the record says; no ferry, cable or vehicle service |
-| route-10-13 | PART | shared/trade.js ROADS | Parallax Crown–Manydoor road: carts both ways, detour by oath-06 as the record says; no ferry, cable or vehicle service |
-| route-10-11 | PART | shared/trade.js ROADS | Parallax Crown–Absent Seat road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle service |
-| route-11-13 | PART | shared/trade.js ROADS | Absent Seat–Manydoor road: carts both ways, detour by oath-10 as the record says; no ferry, cable or vehicle service |
-| route-11-14 | PART | shared/trade.js ROADS | Absent Seat–Wayclock road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle service |
-| route-11-15 | PART | shared/trade.js ROADS | Absent Seat–Counterpoise road: carts both ways, detour by oath-14 as the record says; no ferry, cable or vehicle service |
-| route-12-13 | PART | shared/trade.js ROADS | Kinhold–Manydoor road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle service |
-| route-12-14 | PART | shared/trade.js ROADS | Kinhold–Wayclock road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle service |
-| route-13-14 | PART | shared/trade.js ROADS | Manydoor–Wayclock road: carts both ways, detour by oath-11 as the record says; no ferry, cable or vehicle service |
-| route-14-15 | PART | shared/trade.js ROADS | Wayclock–Counterpoise road: carts both ways, detour by oath-11 as the record says; no ferry, cable or vehicle service |
+| route-01-02 | PART | shared/trade.js ROADS | Cindervault–Stillfolio road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-01-05 | PART | shared/trade.js ROADS | Cindervault–Keystone Hall road: carts both ways, detour by oath-02 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-01-07 | PART | shared/trade.js ROADS | Cindervault–Rootmeet road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-02-03 | PART | shared/trade.js ROADS | Stillfolio–Crownspan road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-02-05 | PART | shared/trade.js ROADS | Stillfolio–Keystone Hall road: carts both ways, detour by oath-01 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-03-05 | PART | shared/trade.js ROADS | Crownspan–Keystone Hall road: carts both ways, detour by oath-02 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-03-06 | PART | shared/trade.js ROADS | Crownspan–Cantilever road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-03-09 | PART | shared/trade.js ROADS | Crownspan–Aureate Steps road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-04-07 | PART | shared/trade.js ROADS | Confluence Quay–Rootmeet road: carts both ways, detour by oath-08 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-04-08 | PART | shared/trade.js ROADS | Confluence Quay–Vitrial road: carts both ways, detour by oath-07 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-05-07 | PART | shared/trade.js ROADS | Keystone Hall–Rootmeet road: carts both ways, detour by oath-01 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-05-08 | PART | shared/trade.js ROADS | Keystone Hall–Vitrial road: carts both ways, detour by oath-07 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-05-09 | PART | shared/trade.js ROADS | Keystone Hall–Aureate Steps road: carts both ways, detour by oath-03 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-06-09 | PART | shared/trade.js ROADS | Cantilever–Aureate Steps road: carts both ways, detour by oath-03 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-06-10 | PART | shared/trade.js ROADS | Cantilever–Parallax Crown road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-06-13 | PART | shared/trade.js ROADS | Cantilever–Manydoor road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-07-08 | PART | shared/trade.js ROADS | Rootmeet–Vitrial road: carts both ways, detour by oath-04 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-08-09 | PART | shared/trade.js ROADS | Vitrial–Aureate Steps road: carts both ways, detour by oath-05 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-08-12 | PART | shared/trade.js ROADS | Vitrial–Kinhold road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-09-12 | PART | shared/trade.js ROADS | Aureate Steps–Kinhold road: carts both ways, detour by oath-08 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-09-13 | PART | shared/trade.js ROADS | Aureate Steps–Manydoor road: carts both ways, detour by oath-06 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-10-13 | PART | shared/trade.js ROADS | Parallax Crown–Manydoor road: carts both ways, detour by oath-06 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-10-11 | PART | shared/trade.js ROADS | Parallax Crown–Absent Seat road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-11-13 | PART | shared/trade.js ROADS | Absent Seat–Manydoor road: carts both ways, detour by oath-10 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-11-14 | PART | shared/trade.js ROADS | Absent Seat–Wayclock road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-11-15 | PART | shared/trade.js ROADS | Absent Seat–Counterpoise road: carts both ways, detour by oath-14 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-12-13 | PART | shared/trade.js ROADS | Kinhold–Manydoor road: carts both ways, detour by oath-09 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-12-14 | PART | shared/trade.js ROADS | Kinhold–Wayclock road: carts both ways, detour by oath-13 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-13-14 | PART | shared/trade.js ROADS | Manydoor–Wayclock road: carts both ways, detour by oath-11 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
+| route-14-15 | PART | shared/trade.js ROADS | Wayclock–Counterpoise road: carts both ways, detour by oath-11 as the record says; no ferry, cable or vehicle: the record says only "where terrain permits", in the same words for all thirty, and names none |
 
 ## Resource flows
 
@@ -172,18 +172,18 @@ Cargo is not held as an owner's escrow: the carts are the town's trade, cannot b
 | document and part | state | where | note |
 | --- | --- | --- | --- |
 | LIVING_WORLD: clock and scope | IN | shared/sim/index.js, game/src/three/realmWeather.js | day and night, a sky for each realm; no seasons |
-| LIVING_WORLD: weather state machine | PART | game/src/three/realmWeather.js | sky follows realm and hour, and the Trade page now says what comes next; weather is for the eye only |
+| LIVING_WORLD: weather state machine | BUILT NOW | shared/weather.js | one state for each realm from the seed and the server clock, the same for the simulation, every sky and the forecast |
 | LIVING_WORLD: scheduling and overlap | BUILT NOW | shared/sim/events.js | one great event at a time, and a broken road is mended before the next event could break another, so every town keeps its detour |
-| LIVING_WORLD: ecology and migration | MISSING | | no population bands or herds; wildlife is BEASTS' ledger |
+| LIVING_WORLD: ecology and migration | PART | shared/beasts.js, shared/sim/beasts.js | BEASTS' habitats and bands: they shelter from the same sky, answer to events and outlive a restart; no migration between realms |
 | LIVING_WORLD: infrastructure and routines | PART | shared/sim/regional.js | the fifteen yards fail, mend and scar; other bridges and lifts do not change |
 | LIVING_WORLD: economy and housing links | BUILT NOW | shared/sim/trade.js | clamped prices, road and detour; homes untouched |
-| DYNAMIC_WEATHER: time, seasons, forecast | PART | game/src/three/realmWeather.js skyAhead | forecast in words; no seasons |
-| DYNAMIC_WEATHER: states, water, surfaces | MISSING | | no server weather, no flooding or ice that changes footing |
-| DYNAMIC_WEATHER: fifteen climate responses | PART | game/src/three/realmWeather.js | each kind of land has its own sky; no realm-specific rules |
+| DYNAMIC_WEATHER: time, seasons, forecast | PART | shared/weather.js forecast | the Trade page reads the server sky a quarter of an hour ahead; no seasons |
+| DYNAMIC_WEATHER: states, water, surfaces | PART | shared/weather.js, game/src/actors/controller.js | wet, iced and ashed ground takes up to 5% of the pace in eight realms; never on roads, in towns, in halls or in a fight, and some mounts do not mind it. No rising water |
+| DYNAMIC_WEATHER: fifteen climate responses | PART | shared/weather.js | each realm keeps its own hours and ground, and dry realms have rare wet fronts; the single hazards and shelters of each record are not built |
 | DYNAMIC_WEATHER: accessibility | IN | game/src/three/elementalWeather.js | weather follows the quality and motion settings |
-| NPC_CIVILIZATION: daily schedule | PART | game/src/three/citizens.js, citizens-yards.js | crews and families take part in events; no homes, shifts or opening hours |
-| NPC_CIVILIZATION: fifteen work patterns | MISSING | | townsfolk have trades, not the local institutions named there |
+| NPC_CIVILIZATION: daily schedule | PART | shared/institutions.js, game/src/three/workposts.js | three posts a town with hours, a crew that walks between them, a deputy at each of the others, and the hours written there; nothing ever shuts to a traveller. Single townsfolk have no home of their own |
+| NPC_CIVILIZATION: fifteen work patterns | BUILT NOW | shared/institutions.js | fifteen named institutions and forty-five kinds of work, done by townsfolk at a thing that belongs to it |
 | NPC_CIVILIZATION: farming and work orders | PART | shared/sim/regional.js | mending a yard takes goods from those who offer them; no other projects |
 | NPC_CIVILIZATION: markets and caravans | PART | shared/sim/trade.js, game/src/three/caravans.js | price board, carts, detours; no cargo escrow or escort contract |
-| NPC_CIVILIZATION: patrols, festivals, invasions | PART | shared/regional.js | the public performances of oath-06 and oath-13 are events; patrols, fairs and invasions are not built, and the record leaves invasions open |
-| NPC_CIVILIZATION: event determinism | PART | shared/sim/regional.js | fixed goals, success before deadline, guaranteed rebuild; no replay of a phase after a restart |
+| NPC_CIVILIZATION: patrols, festivals, invasions | PART | shared/institutions.js, shared/regional.js | two of the watch walk a civic round of the posts; oath-06 and oath-13 give an evening performance as a shift. No other fair, for the record names none, and it leaves invasions open |
+| NPC_CIVILIZATION: event determinism | BUILT NOW | shared/sim/regional.js pack and unpack | fixed goals, success before deadline, guaranteed rebuild; a yard under way outlives a restart, and one nobody could reach for half an hour goes to its mending |
