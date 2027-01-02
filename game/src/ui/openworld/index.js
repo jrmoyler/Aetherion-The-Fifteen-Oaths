@@ -32,7 +32,7 @@ export function createOpenWorldUI(ui) {
     /** Arrange the home you stand in, with a piece in hand or none. */
     furnish: (kind) => arranging.start(kind),
     /** Mark a realm's yard on the map: {realm, station, x, z}. */
-    showGround: (g) => { yardPin = g.oath; ui.roads?.follow({ id: `yard:${g.oath}`, name: `The yard of ${g.realm}`, title: 'A home and a trade', text: 'The steward\'s board and the realm\'s own work station.', x: g.x, z: g.z }); ui.openWindow('map'); },
+    showGround: (g) => { yardPin = g.oath; ui.roads?.follow({ id: `yard:${g.oath}`, name: g.water ? `The water of ${g.realm}` : `The yard of ${g.realm}`, title: g.water ? 'An angler\'s stand' : 'A home and a trade', text: g.water ? 'A place to let down a line.' : 'The steward\'s board and the realm\'s own work station.', x: g.x, z: g.z }); ui.openWindow('map'); },
     get pitching() { return !!ctx.openworld?.placing; },
     /** Foreign techniques the grimoire may offer, or null. */
     foreign: () => foreignLoadout({ level: gs.level, ...gs.you }, gs.character?.oath),
@@ -75,7 +75,7 @@ export function createOpenWorldUI(ui) {
       }
       sagaLast = you.saga;
     }
-    if (yardPin && you.home?.here?.yard === yardPin) { yardPin = null; ui.roads?.clearPin(); } // arrived
+    if (yardPin && (you.home?.here?.yard === yardPin || you.home?.here?.bank === yardPin)) { yardPin = null; ui.roads?.clearPin(); } // arrived
     for (const s of Object.values(screens)) if (!s.win.hidden) s.refresh();
     api.journal.refresh();
   };

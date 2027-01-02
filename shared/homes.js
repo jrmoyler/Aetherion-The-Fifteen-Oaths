@@ -83,6 +83,8 @@ export const pieceKnown = (kind) => typeof kind === 'string' && Object.hasOwn(PI
 const snap = (v) => Math.round(v / GRID) * GRID;
 /** Put a wish on the grid: [kind, x, z, r] with r in 24ths of a turn. */
 export const settle = (kind, x, z, r) => [kind, snap(x), snap(z), (((Math.round(r) % TURNS) + TURNS) % TURNS)];
+/** A piece across the middle line of its home's room, turned as a mirror turns it. */
+export function mirrored(oath, [kind, x, z, r]) { const h = HOMES[oath], mid = Array.isArray(h.room) ? (h.room[0] + h.room[2]) / 2 : h.room.x; return settle(kind, 2 * mid - x, z, TURNS - r); }
 /** Corners of a footprint, half extents hw and hd turned by a. */
 function corners(x, z, hw, hd, a) { const c = Math.cos(a), s = Math.sin(a); return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]); }
 const pieceCorners = ([kind, x, z, r], slack = 0) => corners(x, z, PIECES[kind].w / 2 - slack, PIECES[kind].d / 2 - slack, r / TURNS * Math.PI * 2);

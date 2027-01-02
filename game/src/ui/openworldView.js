@@ -350,6 +350,7 @@ export function objectAction(e, you, now = 0) {
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'home') return { label: Object.values(you?.home?.homes ?? {}).some((h) => h.id === e.id) ? 'Your home' : e.name, open: 'home' };
+  if (e.obj === 'bank') return { label: 'Let down a line', open: 'trades' };
   if (e.obj === 'yard') return { label: `The ${e.name}`, open: 'trades' };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };
   return null;

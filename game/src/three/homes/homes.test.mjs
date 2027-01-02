@@ -50,3 +50,9 @@ test('each room has a light and two wall pieces of its own, out of reach of the 
     for (const [x] of hangsAt(oath)) assert.ok(Math.abs(x - h.hearth[0]) > 1.5 || Math.abs(h.hearth[1] - hangsAt(oath)[0][1]) > 1.2, `${oath} keeps clear of the fire`);
   }
 });
+
+test('an angler\'s stand is drawn at every water, with a line that reaches it; a mirrored piece folds back onto itself', async () => {
+  const { raiseBank } = await import('./stations.js'), { WATERS } = await import('../../../../shared/household.js'), { mirrored, settle } = await import('../../../../shared/homes.js');
+  for (const [oath, [x, z, ry, run]] of Object.entries(WATERS)) { const e = { id: 'b', obj: 'bank', oath, x, z, ry, y: 0, run }, S = siteContext(metas.get(oath), e, null); raiseBank(S, e); const w = await weigh(S.b); assert.ok(w.tris > 300 && w.tris < 8000 && w.mats <= 12, `${oath} ${w.tris} ${w.mats}`); assert.ok(w.box.min.y <= -run + .1 && w.box.max.y < 3, oath); }
+  for (const oath of Object.keys(HOMES)) for (const q of [settle('chair', 2, -3, 5), settle('bed', -4.25, -5, 0)]) { const m = mirrored(oath, q); assert.deepEqual(mirrored(oath, m), q, oath); assert.equal(m[2], q[2]); }
+});

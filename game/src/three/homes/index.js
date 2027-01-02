@@ -3,14 +3,14 @@
 // that moving a chair never rebuilds a house. The rules for what may stand where are the simulation's (shared/homes.js).
 //   ctx.openworld.homes: stand(e), forget(id), update(...), furnish { begin, turn, confirm, cancel, state, nearest }
 import * as THREE from 'three';
-import { FOOT, HOMES, HOME_PLOTS, PIECES, TURNS, frontOf, inRoom, into, outOf, readKit, refusal, settle } from '../../../../shared/homes.js';
+import { FOOT, HOMES, HOME_PLOTS, PIECES, TURNS, frontOf, inRoom, into, mirrored, outOf, readKit, refusal, settle } from '../../../../shared/homes.js';
 import { heightAt } from '../../../../shared/terrain.js';
 import { Builder, Frame } from '../architecture/builder.js';
 import { makeContext } from '../architecture/gen.js';
 import { createHearth } from '../openworld/fire.js';
 import { raiseFittings } from './fittings.js';
 import { raiseForm } from './forms.js';
-import { raisePiece, raiseStation, raiseYard } from './stations.js';
+import { raiseBank, raisePiece, raiseStation, raiseYard } from './stations.js';
 import { PI, at, cornersOf } from './shell.js';
 
 const POSE = ['x', 'y', 'z', 'rx', 'ry', 'rz'], YARD_SEEN = 300, ROOM_LIGHT = 22;
@@ -34,7 +34,7 @@ export function createHomes(ctx, { root, low, reduced }) {
   function* raise(s) {
     const { e } = s, S = siteContext(metas.get(e.oath), e, ctx.collision); s.solids = S.solidsOf; let made = { lights: [], parts: [], flue: null };
     // Bodies stand at once; the sight of them follows within moments.
-    if (e.obj === 'yard') drawYard(S, e); else made = drawHome(S, e); yield;
+    if (e.obj === 'yard') drawYard(S, e); else if (e.obj === 'bank') raiseBank(S, e); else made = drawHome(S, e); yield;
     const body = new THREE.Group(); body.visible = false; s.group.add(body); yield* S.b.building(body, e.id, material); yield;
     if (e.obj === 'home') {
       const h = HOMES[e.oath], z = frontOf(h) + .18; made.parts.push({ curtain: true, at: [h.door, 2.46, z], ry: 0, build: (b) => { for (const q of [-.47, .47]) b.cloth(S.M.linen ?? S.M.banner, q, 0, 0, .92, .95, PI, 5, 5); b.cyl(S.M.metal, -.97, 0, 0, .025, .025, 1.94, 7, { rz: -PI / 2 }); }, off: { sy: .06 }, on: { sy: 1 } });
@@ -42,7 +42,7 @@ export function createHomes(ctx, { root, low, reduced }) {
       for (const p of s.parts) pose(p); yield;
       const [hx, hz, hr] = h.hearth, w = (q) => { const [x, zz] = outOf([e.x, e.z, e.ry], q[0], q[2]); return [x, e.y + q[1], zz]; };
       s.fire = createHearth(root, { at: w([hx + Math.sin(hr) * .12, .22, hz + Math.cos(hr) * .12]), flue: w(made.flue), size: .62, reduced: reduced(), seed: 4 + h.realm, low }); s.lamps = made.lights.map(w);
-    } else s.lamps = [outOf([e.x, e.z, e.ry], 0, -.4)].map(([x, z]) => [x, e.y + 2.4, z]);
+    } else if (e.obj === 'bank') s.lamps = []; else s.lamps = [outOf([e.x, e.z, e.ry], 0, -.4)].map(([x, z]) => [x, e.y + 2.4, z]);
     s.glow = new THREE.Color(metas.get(e.oath).style.flame ?? metas.get(e.oath).style.glow); s.S = S;
     if (ctx.render?.warm && ctx.clock?.time > 2) { let ready = false; ctx.render.warm(s.group, 4000).then(() => { ready = true; }); while (!ready) yield 'wait'; }
     body.visible = true; s.body = body; s.built = true; yield* furnishing(s);
@@ -66,24 +66,29 @@ export function createHomes(ctx, { root, low, reduced }) {
   let ghost = null;
   const pale = new THREE.MeshBasicMaterial({ color: '#d8c48e', transparent: true, opacity: .5, depthWrite: false }), edge = new THREE.MeshBasicMaterial({ color: '#9fd48a', transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const here = () => { const p = ctx.actors?.player?.position; if (!p) return null; for (const s of sites.values()) if (s.e.obj === 'home' && s.built) { const [x, z] = into([s.e.x, s.e.z, s.e.ry], p.x, p.z); if (Math.abs(x) < FOOT.hw + 1 && Math.abs(z) < FOOT.hd + 1 && Math.abs(p.y - s.e.y) < 3) return { s, x, z }; } return null; };
-  function begin(kind, index = -1) {
-    cancel(); const h = here(); if (!h || !PIECES[kind]) return false; const S = siteContext(metas.get(h.s.e.oath), h.s.e, null), g = new THREE.Group(); raisePiece(S, [kind, 0, 0, 0]); S.b.build(g, 'ghost', () => pale);
+  function begin(kind, index = -1, opts = {}) {
+    cancel(); const h = here(); if (!h || !PIECES[kind]) return false; const fixed = opts.fixed ?? null; const S = siteContext(metas.get(h.s.e.oath), h.s.e, null), g = new THREE.Group(); raisePiece(S, [kind, 0, 0, 0]); S.b.build(g, 'ghost', () => pale);
     const d = PIECES[kind], rim = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.d).rotateX(-PI / 2), edge); rim.position.y = .045; g.add(rim); g.traverse((o) => { o.castShadow = o.receiveShadow = false; o.renderOrder = 4; }); h.s.group.add(g);
-    const old = h.s.pieces[index]; ghost = { kind, index, site: h.s, g, turn: old?.[3] ?? 0, at: [kind, 0, 0, 0], why: '', own: old ? 0 : null }; aim(); return true;
+    const old = h.s.pieces[index]; ghost = { kind, index, site: h.s, g, turn: old?.[3] ?? opts.turn ?? 0, at: [kind, 0, 0, 0], why: '', own: old ? 0 : null, fixed }; aim(); return true;
   }
   function cancel() { if (!ghost) return; ghost.g.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); ghost.g.removeFromParent(); ghost = null; }
   function aim() {
     const h = here(), a = ctx.actors?.player; if (!h || h.s !== ghost.site) return cancel(); const d = PIECES[ghost.kind], r = (a.root.rotation.y - ghost.site.e.ry), reach = 1 + Math.max(d.w, d.d) * .5;
-    ghost.at = settle(ghost.kind, h.x + Math.sin(r) * reach, h.z + Math.cos(r) * reach, ghost.turn); ghost.why = refusal(ghost.site.e.oath, ghost.site.pieces, ghost.at, ghost.index) ?? '';
+    ghost.at = ghost.fixed ?? settle(ghost.kind, h.x + Math.sin(r) * reach, h.z + Math.cos(r) * reach, ghost.turn); ghost.why = refusal(ghost.site.e.oath, ghost.site.pieces, ghost.at, ghost.index) ?? '';
     ghost.g.position.set(ghost.at[1], yOf(ghost.site.e.oath, ghost.at), ghost.at[2]); ghost.g.rotation.y = ghost.at[3] / TURNS * PI * 2; pale.color.set(ghost.why ? '#c9826f' : '#d8c48e'); edge.color.set(ghost.why ? '#e2705c' : '#9fd48a');
   }
   const send = (s, m) => ctx.net?.send?.({ t: 'home', id: s.e.id, option: String(s.e.rev), ...m });
+  const pieceAt = () => { const h = here(), n = furnish.nearest(); return n && { ...n, turn: h.s.pieces[n.index][3] }; };
   const furnish = {
     begin, cancel, get state() { return ghost && { kind: ghost.kind, index: ghost.index, why: ghost.why, name: PIECES[ghost.kind].name }; },
-    turn(n = 2) { if (ghost) { ghost.turn += n; aim(); } },
+    turn(n = 2) { if (ghost) { if (ghost.fixed) { ghost.turn = ghost.fixed[3]; ghost.fixed = null; } ghost.turn += n; aim(); } },
     /** Asks for it to be set down there. Returns why not, or null. */
     confirm() { if (!ghost) return 'Choose a piece first.'; if (ghost.why) return ghost.why; const [kind, x, z, ry] = ghost.at; send(ghost.site, ghost.index < 0 ? { op: 'place', kind, x, z, ry } : { op: 'move', n: ghost.index, x, z, ry }); return null; },
     lift() { if (!ghost || ghost.index < 0) return; send(ghost.site, { op: 'lift', n: ghost.index }); cancel(); },
+    /** Another of the piece at hand, turned the same way, from what is put by. Returns why not, or null. */
+    copy(store) { const n = ghost ? { kind: ghost.kind, turn: ghost.at[3] } : pieceAt(); if (!n) return 'Stand closer to the piece you mean to copy.'; if (!(store?.[n.kind] > 0)) return `There is no other ${PIECES[n.kind].name} put by. Make one first.`; begin(n.kind, -1, { turn: n.turn }); return null; },
+    /** The same piece across the middle of the room, where it would stand if the house were folded. */
+    mirror(store) { const n = pieceAt(); if (!n) return 'Stand closer to the piece you mean to mirror.'; if (!(store?.[n.kind] > 0)) return `There is no other ${PIECES[n.kind].name} put by. Make one first.`; const h = here(); begin(n.kind, -1, { fixed: mirrored(h.s.e.oath, h.s.pieces[n.index]) }); return null; },
     step(op) { const h = here(); if (h) send(h.s, { op }); },
     /** The piece at the player's hands: {index, kind, name} or null. */
     nearest() { const h = here(); if (!h) return null; const r = (ctx.actors.player.root.rotation.y - h.s.e.ry), x = h.x + Math.sin(r) * .9, z = h.z + Math.cos(r) * .9; let best = null, far = 1.7; h.s.pieces.forEach(([k, px, pz], index) => { const d = Math.hypot(px - x, pz - z) - Math.min(PIECES[k].w, PIECES[k].d) * .3 + (PIECES[k].flat ? .5 : 0); if (d < far) { far = d; best = { index, kind: k, name: PIECES[k].name }; } }); return best; },

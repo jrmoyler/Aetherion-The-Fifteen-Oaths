@@ -2,6 +2,9 @@
 // made for a purpose, animals that keep company with a house, and a hall held in common. Tables: shared/household.js.
 // A hall belongs to its world, not to one hero's save: it is kept in S.halls and handed to whoever keeps the world
 // (createSim opts.halls, opts.onHalls, sim.halls()). The person, as in home.js, is known only by a key made from their token.
+//   {t:'home', op:'keep'|'recall'|'drop', n}   op:'cast'|'line'|'net'|'wind', n   op:'herd'|'feed'|'comb', oath, n
+//   {t:'home', op:'hall-found', oath} 'hall-ask' id  'hall-join' 'hall-no' 'hall-rank' n option  'hall-send' n  'hall-leave'
+//   'hall-lead' n  'hall-close'  'hall-lay'|'hall-draw' kind n        a batch's purpose travels with {op:'begin', option}
 import { HERD_COST, HERD_MAX, FEED_COST, FED_MS, FINISHES, FISH, HALL_DAY, HALL_LOG, HALL_MEMBERS, HALL_STORE, WATERS, WATER_BACK_MS, WATER_FULL, castPlan, finishGear, hallMay, hallRank, shedOf } from '../household.js';
 import { MATERIALS } from '../crafting.js';
 import { BEAST_OF, known } from '../beasts.js';
