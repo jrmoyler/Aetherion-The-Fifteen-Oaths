@@ -26,8 +26,8 @@ export function shot({ eye, look, at = -1, fov = 60, out, solved }) {
 }
 /** The hall's own rule part way through gathering, in the room where it is fought with. */
 export function danger(n, kind, part = .55) {
-  const H = createHazards({ quality: {}, actors: {} }, hall), r = hallOf(n).rooms[4], ps = posts(n, 4);
+  const H = createHazards({ quality: {}, actors: {} }, hall), r = hallOf(n).rooms.find((q) => q.jobs.includes('boss')) ?? hallOf(n).rooms[3], ps = posts(n, r.i);
   const safe = kind === 'cold' || kind === 'charge' || kind === 'tide' ? ps.slice(1).map((p) => [p.x, p.z, kind === 'cold' ? 5 : 3]) : ps.slice(0, 4).map((p) => [p.x, p.z, 2.4]);
-  if (kind === 'sham') H.on({ op: 'sham', room: 4, real: 1, wind: 4 }); else if (kind === 'debt') H.on({ op: 'mark', id: 'x', ms: 4000 }); else if (kind === 'haze') for (const p of ps) H.on({ op: 'pool', x: p.x, z: p.z, r: 3.2, wait: 0, ms: 9000 }); else H.on({ op: 'flood', kind, room: 4, wind: 4, safe });
-  for (let i = 0; i < 20; i++) H.update(4 * part / 20, () => ({ x: r.cx, z: r.cz })); return H.count;
+  if (kind === 'sham') H.on({ op: 'sham', room: r.i, real: 1, wind: 4 }); else if (kind === 'debt') H.on({ op: 'mark', id: 'x', ms: 4000 }); else if (kind === 'haze') for (const p of ps) H.on({ op: 'pool', x: p.x, z: p.z, r: 3.2, wait: 0, ms: 9000 }); else H.on({ op: 'flood', kind, room: r.i, wind: 4, safe });
+  for (let i = 0; i < 20; i++) H.update(4 * part / 20, () => ({ x: r.cx, z: r.cz })); return r.i;
 }

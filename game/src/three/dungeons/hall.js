@@ -232,6 +232,12 @@ const many2 = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
 function toward(walls, f) { let best = walls[0], d = 1e9; for (const w of walls) { const q = (f.x - w.x) * w.nx + (f.z - w.z) * w.nz; if (q < d) { d = q; best = w; } } return [best.nx, best.nz]; }
 
 /** The way in, as it stands in the open: a house of the realm's own stone over a stair going down. Built at the origin, facing +z. */
+/** The passage past the last step: dark overhead, with the hall's lamps shining up from round the turn. */
+function below(k, w, h, z, lamp) {
+  k.face('glow', (u, v) => [w * (.5 - u), -.6 + v * h, z], w, h, { cell: .2, color: '#ffffff' });
+  const list = k.parts.get('glow'), g = list[list.length - 1], pos = g.attributes.position, col = g.attributes.color;
+  for (let i = 0; i < pos.count; i++) { const v = (pos.getY(i) + .6) / h, x = Math.abs(pos.getX(i)) / w * 2, f = .03 + .5 * Math.exp(-3.4 * v) * (1 - .6 * x * x) * Math.max(0, 1 - Math.max(0, v - .75) * 4); col.setXYZ(i, lamp.r * f, lamp.g * f, lamp.b * f); }
+}
 export function buildPorch(n, name, { low = false } = {}) {
   const D = DRESS[n - 1], M = hallMaterials(D, low), k = new Stage(n * 31, low ? .5 : 1, null), C = D.c, W = 2.5, H = 3.5, L = 4.2;
   for (const s of [-1, 1]) { k.at(s * W, -1.2, -.1); PIER[D.pier](k, H + 1.5, C.trim); k.at(); k.block('wall', [.6, H + 1.2, L], { at: [s * W, -1.2, -L / 2], color: C.wall }); }
@@ -240,7 +246,7 @@ export function buildPorch(n, name, { low = false } = {}) {
   for (const s of [-1, 1]) k.face('ceil', (u, v) => [s * (W + .7) * (s > 0 ? v : 1 - v), H + .5 + 1.55 * (1 - (s > 0 ? v : 1 - v)), .5 - u * (L + 1.1)], L + 1.1, 3.4, { cell: 1, color: C.ceil });
   // The stair: lit from below by the hall's own lamps, so that what is down there shows from the road.
   many(5, (i) => k.block('trim', [W * 2 - .6, .9, .62], { at: [0, -.9 - i * .24, -.3 - i * .6], color: C.trim, shade: () => .9 - i * .12 }));
-  k.block('glow', [W * 1.5, H - .7, .02], { at: [0, -.6, -L + .34], color: new THREE.Color(D.lamp).multiplyScalar(.42) }); k.block('soil', [W * 1.5 + .3, H - .5, .03], { at: [0, -.6, -L + .32], color: '#14100d' });
+  k.block('ceil', [W * 2 + .6, .25, L], { at: [0, H, -L / 2], color: C.ceil }); below(k, W * 1.5, H - .7, -L + .355, new THREE.Color(D.lamp)); k.block('soil', [W * 1.5 + .3, H - .5, .03], { at: [0, -.6, -L + .32], color: '#14100d' });
   for (const s of [-1, 1]) { k.at(s * (W + .05), 2.1, .25); LAMP[D.lampKind](k, D.lamp); k.at(); }
   const group = k.meshes(M, { name: `Way into ${name}` }), sign = plate(2.9, .5, low); sign.write([name]); sign.position.set(0, H + .26, .67); group.add(sign);
   return { group, dispose() { group.removeFromParent(); group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); sign.drop(); M.dispose(); } };

@@ -13,7 +13,7 @@ if (what === 'places') for (const key of list.split(',')) {
 } else for (const n of list.split(',').map(Number)) {
   console.log(n, JSON.stringify(await page.evaluate(([n, low, porch, w, h]) => window.stage.open(n, { low, porch, w, h }), [n, low, what === 'porch', +(process.env.W || 800), +(process.env.H || 450)])));
   const rooms = hallOf(n).rooms, shots = what === 'porch' ? [{ name: 'porch', eye: [5, 2.6, 9], look: [0, 1.8, -1] }] : rooms.filter((r) => !only || only.includes(String(r.i))).map((r) => { const v = inward(n, r.i), hw = r.w / 2 - 1, hd = r.d / 2 - 1; return { name: `room${r.i}`, at: r.i, fov: 68, eye: [r.cx - v.x * hw - v.z * hw * .55, 3.4, r.cz - v.z * hd + v.x * hd * .55], look: [r.cx + v.x * hw * .4, 1.7, r.cz + v.z * hd * .4] }; });
-  if (what === 'danger') console.log('danger', await page.evaluate(([n, k]) => window.stage.danger(n, k), [n, [, 'strike', 'cold', 'charge', 'tide', 'strike', 'note', 'strike', 'haze', 'gaze', 'strike', 'strike', 'debt', 'sham', 'strike', 'strike'][n]]));
-  for (const s of shots) { const r = await page.evaluate((s) => window.stage.shot(s), s); writeFileSync(`${out}/${n}-${what === 'danger' ? 'danger' : s.name}${low ? '-low' : ''}.png`, Buffer.from(r.px, 'base64')); console.log(n, s.name, r.calls, 'calls', Math.round(r.tris / 1000), 'ktri'); }
+  let haz = -1; if (what === 'danger') haz = await page.evaluate(([n, k]) => window.stage.danger(n, k), [n, [, 'strike', 'cold', 'charge', 'tide', 'strike', 'note', 'strike', 'haze', 'gaze', 'strike', 'strike', 'debt', 'sham', 'strike', 'strike'][n]]);
+  for (const s of shots) { if (haz >= 0 && s.at !== haz) continue; const r = await page.evaluate((s) => window.stage.shot(s), s); writeFileSync(`${out}/${n}-${what === 'danger' ? 'danger' : s.name}${low ? '-low' : ''}.png`, Buffer.from(r.px, 'base64')); console.log(n, s.name, r.calls, 'calls', Math.round(r.tris / 1000), 'ktri'); }
 }
 await browser.close(); await server.close(); process.exit(0);
