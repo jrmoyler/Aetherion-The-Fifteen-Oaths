@@ -10,7 +10,10 @@ import { createHash } from 'node:crypto';
 import { OFFLINE_CACHES } from './offlineCaches.js';
 
 // Wildlife (the animaJS library and the layer that places it) is one chunk, fetched after the world is up.
-const chunks = (id, api) => (/[\\/]node_modules[\\/]animajs[\\/]|[\\/]src[\\/]three[\\/]wildlife[\\/]/.test(id) ? 'wildlife' : abilityChunks(id, api));
+// The small tables of the lived-in world (places, homes, trades, carts, weather) are one chunk too: the same menus and the
+// same land ask for them, and a file each would cost a first visit eight requests for sixty kilobytes.
+const LIVED_IN = /[\\/]shared[\\/](places|homes|home-ground|home-plots\.generated|trades|trade|realm-weather|environment)\.js$/;
+const chunks = (id, api) => (LIVED_IN.test(id) ? 'lived-in' : /[\\/]node_modules[\\/]animajs[\\/]|[\\/]src[\\/]three[\\/]wildlife[\\/]/.test(id) ? 'wildlife' : abilityChunks(id, api));
 
 const plan = offlinePlan();
 export default defineConfig({
