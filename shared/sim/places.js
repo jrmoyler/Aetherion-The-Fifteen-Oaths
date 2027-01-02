@@ -1,8 +1,8 @@
 // The forty-five lived-in places of shared/places.js in the simulation: where each one stands, who answers there, and what they do for
 // a traveller. Coming near one finds it, once. Everyone rests there free, in any standing and under any Oath: no road, bed or way home
 // is ever closed. A village gives a small thing the first time; a watch house walks you down to the capital; a town has its wall.
-// State p.places = {found: Set(key), fed: Set(key), read: Set(history id), v}.
-import { PLACES, PLACE_BY_KEY, HISTORY, KINDS, CAPITAL_NAMES, historyOf, wallText } from '../places.js';
+// State p.places = {seen: Set(ground key), found: Set(key), fed: Set(key), read: Set(history id), v}.
+import { PLACES, PLACE_BY_KEY, HISTORY, KINDS, CAPITAL_NAMES, GROUNDS, GROUND_BY_KEY, historyOf, wallText } from '../places.js';
 import { OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { SAFE_RADIUS } from './world.js';
 import { DISTRICTS } from '../districts.js';
@@ -32,7 +32,7 @@ function ground(S, n, x0, z0, clear) {
   return null;
 }
 export function init(S) {
-  const clear = [...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })).concat((S.dungeonDoors ?? []).map((d) => ({ x: d.x, z: d.z, r: 34 })), (S.storyEncounters ?? []).map((c) => ({ x: c.x, z: c.z, r: 50 })));
+  const clear = [...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })).concat((S.dungeonDoors ?? []).map((d) => ({ x: d.x, z: d.z, r: 34 })), (S.storyEncounters ?? []).map((c) => ({ x: c.x, z: c.z, r: 50 })), S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 15 })), S.wilds.herds.map((c) => ({ x: c.x, z: c.z, r: 32 })));
   S.places = [];
   for (const p of PLACES) {
     const c = OATH_BY_ID[oathOf(p.n)].center, town = S.places.find((t) => t.n === p.n && t.kind === 'town'), site = S.sagaSites?.get(`${oathOf(p.n)}:${TOWN_SITES[p.n - 1]}`);
@@ -46,25 +46,38 @@ export function init(S) {
     S.addEnt({ id: `pl-${p.key}`, k: 'n', team: 0, name: genName(makeRng(S.seed + 7001 + p.n * 31 + p.kind.length * 977)), oath: oathOf(p.n), cls: null, model: 'npc-resident', role: p.who, place: p.key,
       lvl: 30, x: q2(host.x), y: q2(S.groundY(host.x, host.z)), z: q2(host.z), ry: q2(ry), anim: 'idle', hp: 1000, mhp: 1000, alive: true, st: [], fxVer: 0, tgt: null, radius: 0.5 });
   }
+  S.grounds = nameGrounds(S);
+}
+/** Names for ground that is there already: the thickest gathering, the herd furthest from the crowd, the guardian's lair. */
+function nameGrounds(S) {
+  return GROUNDS.map((g) => {
+    const oath = oathOf(g.n), [cx, cz] = OATH_BY_ID[oath].center, mine = (list, at = (q) => q) => list.map(at).filter((q) => q && S.regionOf(q.x, q.z) === oath);
+    let at = null;
+    if (g.kind === 'guardian') at = S.lairs.find((l) => l.oath === oath);
+    else { const list = mine(g.kind === 'yield' ? S.wilds.nodes : S.wilds.herds, g.kind === 'yield' ? undefined : (h) => h.home ?? h); let best = -Infinity;
+      for (const q of list) { const d = Math.hypot(q.x - cx, q.z - cz), score = list.reduce((a, o) => a + (near(o, q, 55) ? 1 : 0), 0) * (g.kind === 'yield' ? 1 : .1) - S.places.reduce((a, t) => a + (near(t, q, 70) ? 9 : 0), 0) - Math.abs(d - 420) / 150; if (score > best) { best = score; at = q; } } }
+    return at && { key: g.key, x: q2(at.x), z: q2(at.z), r: g.kind === 'guardian' ? 75 : 34 };
+  }).filter(Boolean);
 }
 // The key of the story's own site in each exchange town (shared/saga).
 const TOWN_SITES = ['ash', 'melt', 'reach', 'sluice', 'steps', 'vale', 'margin', 'fen', 'ward', 'haven', 'ford', 'hearth', 'market', 'rest', 'shift'];
-export const world = (S) => ({ places: S.places.map((p) => [p.key, p.x, p.y, p.z, p.ry]) });
+export const world = (S) => ({ grounds: S.grounds.map((g) => [g.key, g.x, g.z]), places: S.places.map((p) => [p.key, p.x, p.y, p.z, p.ry]) });
 
 const known = (list, ok) => new Set((Array.isArray(list) ? list : []).filter((k) => typeof k === 'string' && ok(k)));
 export function join(S, p, saved) {
   const s = saved?.places && typeof saved.places === 'object' ? saved.places : {}, place = (k) => Object.hasOwn(PLACE_BY_KEY, k);
-  p.places = { found: known(s.found, place), fed: known(s.fed, place), read: known(s.read, (k) => HISTORY.some((h) => h.id === k)), v: 0 };
+  p.places = { seen: known(s.seen, (k) => Object.hasOwn(GROUND_BY_KEY, k)), found: known(s.found, place), fed: known(s.fed, place), read: known(s.read, (k) => HISTORY.some((h) => h.id === k)), v: 0 };
 }
-export const save = (p) => ({ found: [...p.places.found], fed: [...p.places.fed], read: [...p.places.read] });
+export const save = (p) => ({ seen: [...p.places.seen], found: [...p.places.found], fed: [...p.places.fed], read: [...p.places.read] });
 export const sig = (p) => String(p.places.v);
-export const view = (p) => ({ found: [...p.places.found], read: [...p.places.read] });
+export const view = (p) => ({ seen: [...p.places.seen], found: [...p.places.found], read: [...p.places.read] });
 const touch = (p) => { p.places.v++; p.youDirty = true; p.saveDirty = true; };
 
 export function tick(S, dt) {
   S.placeClock = (S.placeClock ?? 0) + dt; if (S.placeClock < .5) return; S.placeClock = 0;
   for (const p of S.players.values()) {
     if (!p.alive || !p.places || p.hall) continue;
+    const g = S.grounds.find((q) => near(q, p, q.r)); if (g && !p.places.seen.has(g.key)) { const G = GROUND_BY_KEY[g.key]; p.places.seen.add(g.key); touch(p); S.evTo(p, { type: 'place', ground: true, key: g.key, name: G.name, say: G.say }); }
     const t = S.places.find((q) => near(q, p, FIND)); if (!t || p.places.found.has(t.key)) continue;
     p.places.found.add(t.key); touch(p); const xp = Math.round(Math.min(400, xpForLevel(p.lvl) * .03)); S.giveXp(p, xp);
     S.evTo(p, { type: 'place', key: t.key, name: t.name, kind: KINDS[t.kind], n: p.places.found.size, of: PLACES.length, xp });

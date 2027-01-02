@@ -56,6 +56,29 @@ export const PLACE_BY_KEY = Object.freeze(Object.fromEntries(PLACES.map((p) => [
 export const KINDS = Object.freeze({ town: 'Exchange town', village: 'Village', watch: 'Watch house' });
 export const CAPITAL_NAMES = Object.freeze(['Cindervault', 'Stillfolio', 'Crownspan', 'Confluence Quay', 'Keystone Hall', 'Cantilever', 'Rootmeet', 'Vitrial', 'Aureate Steps', 'Parallax Crown', 'the Absent Seat', 'Kinhold', 'Manydoor', 'the Wayclock', 'Counterpoise']);
 
+// Open ground with a name: where the herds are, where things are gathered, and where the great guardian of the realm is met. The same
+// animals, plants, stone and guardian as ever; these are the names people use for where they are.
+const G = [
+  ['Saltburrow Terraces', 'Cool scrub, clear of the vents. The burrowers turn the salt into soil.', 'Paleclay Bench', 'Clay that takes the fire. Dig behind the banks, so that the rain stays clean.'],
+  ['Moraine Quiet', 'The grazers cross here between the pines, above where the ice dams let go.', 'Feltwater Meadows', 'Fibre that grows back, and spring water. The frozen stores are left alone.'],
+  ['Lee Nest Ridges', 'Birds nest here, out of the wind and a long way from the lightning rods.', 'Anchor Quarry', 'Sound stone and old cable. Everything here has been earthed.'],
+  ['Nursery Shoals', 'The young of the estuary grow up here. Ships go round.', 'Limewater Beds', 'Shell and reed, cut below the drinking water and never above it.'],
+  ['Resonant Scree', 'The loose stone hums. Things live in it that would rather not be walls.', 'Measured Face', 'Ore and building stone, cut to a line that somebody measured twice.'],
+  ['Nesting Ledges', 'The great ones come back to these ledges each year, and so do the small ones.', 'Hollow Reedbeds', 'Reeds for pipes and skins for drums. Cut one in three.'],
+  ['Old Canopy Passage', 'The oldest trees still touch here, and everything that flies goes through.', 'Coppice Commons', 'Poles, fruit and seed. The marks on the trees say whose turn it is.'],
+  ['Recovery Fen', 'The birds came back to this water before anyone dared to.', 'Glasswort Plots', 'Reagent plants in labelled beds. Read the label.'],
+  ['Basin Meadow', 'Flowers, bees and ordinary cows, outside the lamps.', 'Limestone Commons', 'Repair stone, and the store for a good year\'s grain.'],
+  ['Headland Transit', 'What has learned to fall sideways crosses at this headland.', 'Matte Stone Bench', 'Stone with no shine, for sighting along, and plain metal beside it.'],
+  ['Daylight Sinkholes', 'Bats below, daylight above, and a path that stays where it is.', 'Silverchalk Face', 'Marking chalk and dye stone.'],
+  ['Redgrass Commons', 'Grazing for anyone\'s herd, and a road for something older.', 'Linenwater Fields', 'Fibre, food and mending wood. Care comes first in the count.'],
+  ['Mirrorless Ravine', 'No glass, no paint, no crowd. The animals like it, and so do some people.', 'Raw Timber Yard', 'Timber before anyone has pretended that it is anything else.'],
+  ['River Restlands', 'The herds cross under the slow bridges, and the bridges wait for them.', 'Wheelgrove', 'Wheel wood, and the iron of roads that were retired.'],
+  ['Siltbank Corridor', 'Shore birds, and room for something heavy to go by.', 'Return Steel Yard', 'Sorted scrap. Nothing is lifted until it is locked.'],
+];
+export const GROUNDS = Object.freeze(G.flatMap(([a, as, b, bs], i) => [{ key: `${i + 1}-herds`, kind: 'herds', name: a, say: as }, { key: `${i + 1}-yield`, kind: 'yield', name: b, say: bs },
+  { key: `${i + 1}-guardian`, kind: 'guardian', name: `${CAPITAL_NAMES[i].replace(/^the /, '')} guardian ground`, say: 'The great one of this realm keeps to this ground, well away from the road. Nobody has to come here.' }].map((g) => Object.freeze({ ...g, n: i + 1 }))));
+export const GROUND_BY_KEY = Object.freeze(Object.fromEntries(GROUNDS.map((g) => [g.key, g])));
+
 // The thirteen pages of the canon's timeline, each cut into the wall of one town, with two people who read it differently. What is
 // not known stays not known: no dates, no cause of the Fracture, no first founder, no forgotten war.
 const H = (id, n, name, stone, a, b) => Object.freeze({ id, n, name, stone, views: [a, b] });
@@ -80,4 +103,31 @@ export function wallText(h, { settled = 0, ending = null } = {}) {
   if (h.id === 'history-player-settlements') return settled ? `${h.stone} ${settled === 1 ? 'One line is cut so far, and it is yours.' : `${settled} lines are cut so far, and they are yours.`}` : `${h.stone} There is nothing on it yet.`;
   if (h.id === 'history-ending' && ending) return { restoration: 'The last panel is cut at last: the Oaths were mended, and somebody has to go on mending them.', dominion: 'The last panel is cut at last: the Oaths were given one hand over them, and that hand has to answer for them.', liberation: 'The last panel is cut at last: the Oaths were let go, and everyone has to hold what they used to hold.' }[ending] ?? h.stone;
   return h.stone;
+}
+
+/** The roads between the capitals, by the two realms they join. */
+export const ROADS = Object.freeze({ '01-02': 'Moraine stair road', '01-05': 'Caldera saddle road', '01-07': 'Ash orchard descent', '02-03': 'Northern archive traverse', '02-05': 'Archive quarry descent', '03-05': 'Choir gorge shoulder', '03-06': 'Shared Saddle road', '03-09': 'Southern relay descent', '04-07': 'Root estuary causeway', '04-08': 'Treatment channel road', '05-07': 'Forest quarry road', '05-08': 'Choirwater towpath', '05-09': 'Divide survey pass', '06-09': 'Dawn escarpment road', '06-10': 'Headland ridge road', '06-13': 'Hush valley descent', '07-08': 'Forest fen margin', '08-09': 'Clear terrace road', '08-12': 'Redland filter road', '09-12': 'Dawnrun upper highway', '09-13': 'Common valley road', '10-13': 'Veilwater headland descent', '10-11': 'Eastern cliff inland road', '11-13': 'Witness spring road', '11-14': 'Karst terrace road', '11-15': 'Veilwater lower road', '12-13': 'Red hill low pass', '12-14': 'Dawn terrace highway', '13-14': 'Manydoor freight road', '14-15': 'Counterpoise freight crossing' });
+export const roadName = (route) => { const [a, b] = String(route ?? '').split(':').map((o) => o.slice(-2)).sort(); return ROADS[`${a}-${b}`] ?? ''; };
+/** The quarters of each capital, the gate first. They lie round the middle in this order, beginning from the side the gate is on. */
+const QUARTERS = [
+  ['Cinder Gate', 'Cistern Forum', 'Kiln Aprons', 'Cool Courts', 'Survey Crown', 'Quench Gallery'],
+  ['Melt Exchange', 'Warm Index', 'Binding Row', 'Hearth Shelves', 'Rock Stacks'],
+  ['Pass Anchor', 'Relay Commons', 'Cable Court', 'Lee Houses', 'Signal School', 'Grounding Field'],
+  ['Landward Gate', 'Confluence Forum', 'Ropewater Quays', 'Dry Hearths', 'Sluice College', 'Reef Walk', 'Surge Refuge'],
+  ['Talus Gate', 'Weight Court', 'Braceworks', 'Jointed Steps', 'Listening Hall', 'Daylight Adit'],
+  ['Notch Gate', 'Quiet Commons', 'Reedworks', 'Lee Hearths', 'Echo Stages'],
+  ['Margin Gate', 'Root Commons', 'Pruning Courts', 'Dapple Houses', 'Seed Ward', 'Dormant Walk'],
+  ['Clean Gate', 'Open Air Court', 'Still Rows', 'Dry Fen Homes', 'Witness Laboratory', 'Return Marsh'],
+  ['Basin Gate', 'Great Plaza', 'Makers Arcade', 'Lantern Homes', 'Appeal Court', 'Ward Gardens', 'Relief Belt'],
+  ['Ballast Gate', 'Parallax Court', 'Instrument Terraces', 'Steady Hearths', 'Meridian College', 'Anchor Crown'],
+  ['Ford Gate', 'Public Footprint', 'Veil Workshops', 'Known Hearths', 'Witness Cloister'],
+  ['Red Ford Gate', 'Pact Court', 'Care Kitchens', 'Open Hearths', 'Recovery Cloister', 'Terrace Watch'],
+  ['Plain Gate', 'Anchor Square', 'Scene Workshops', 'Backstage Homes', 'Perspective School', 'Manydoor Stages'],
+  ['Rest Gate', 'Public Timehall', 'Repair Mile', 'Pause Gardens', 'Route College', 'Express Cut', 'Relief Siding'],
+  ['Freight Gate', 'Stopwork Forum', 'Kinetic Yards', 'Quiet Blocks', 'Repair Institute', 'Coast Relief'],
+];
+/** The quarter at (x, z) metres from the middle of capital n; '' on the plaza in its midst and beyond the walls. */
+export function quarterAt(n, x, z, gate = 0) {
+  const d = Math.hypot(x, z), list = QUARTERS[n - 1]; if (!list || d < 34 || d > 150) return '';
+  const a = ((Math.atan2(x, z) - gate) / (Math.PI * 2) + 2 + .5 / list.length) % 1; return list[Math.floor(a * list.length)];
 }

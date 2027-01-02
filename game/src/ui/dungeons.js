@@ -4,7 +4,7 @@
 //   createDungeons(ui) -> { action(p), refresh(), wake(), dispose() }
 import './dungeons.css';
 import { h, esc } from './dom.js';
-import { PLACES, PLACE_BY_KEY, HISTORY, KINDS, wallText } from '@shared/places.js';
+import { PLACES, PLACE_BY_KEY, GROUNDS, GROUND_BY_KEY, HISTORY, KINDS, wallText } from '@shared/places.js';
 import { dungeonOf, hallOf, hallAt, fixtures, puzzleOf, tasksOf, LEVEL } from '@shared/dungeons.js';
 
 const REACH = 3.4, DOOR = 6;
@@ -89,9 +89,10 @@ export function createDungeons(ui) {
   /** What the map shows: every door and place, named to those who have been there. */
   let marked = null, sig = '';
   function marks() {
-    const w = ctx.net?.welcome?.world, m = mine(), found = gs.you?.places?.found ?? [], now = `${w?.places?.length}:${found.length}:${JSON.stringify(m?.runs)}:${m?.done?.length}`; if (marked && now === sig) return marked; sig = now;
+    const w = ctx.net?.welcome?.world, m = mine(), found = gs.you?.places?.found ?? [], seen = gs.you?.places?.seen ?? [], now = `${w?.places?.length}:${seen.length}:${found.length}:${JSON.stringify(m?.runs)}:${m?.done?.length}`; if (marked && now === sig) return marked; sig = now;
     return marked = [...(w?.dungeons ?? []).map((d) => { const at = m?.runs?.[d.n] ?? 0, done = m?.done?.includes(d.n); return { shape: 'hall', name: d.name, x: d.x, z: d.z, found: !!at || done, done, sub: done ? 'You have been through it. It can be walked again' : at ? 'You have begun. What you opened is still open' : `A dungeon. Meant for level ${LEVEL} and up` }; }),
-      ...(w?.places ?? []).map(([key, x, , z]) => { const t = PLACE_BY_KEY[key], got = found.includes(key); return { shape: t.kind, name: t.name, x, z, found: got, sub: got ? `${KINDS[t.kind]}. A bed for anyone` : `${KINDS[t.kind]}. You have not been there` }; })];
+      ...(w?.places ?? []).map(([key, x, , z]) => { const t = PLACE_BY_KEY[key], got = found.includes(key); return { shape: t.kind, name: t.name, x, z, found: got, sub: got ? `${KINDS[t.kind]}. A bed for anyone` : `${KINDS[t.kind]}. You have not been there` }; }),
+      ...(w?.grounds ?? []).map(([key, x, z]) => { const t = GROUND_BY_KEY[key], got = seen.includes(key); return { shape: t.kind, name: t.name, x, z, found: got, sub: got ? t.say : { herds: 'Open country. Herds are seen here', yield: 'Open country. Good gathering', guardian: 'A great guardian keeps to this ground' }[t.kind] }; })];
   }
   // The journal's own page for it: where one has been, and what the walls say, in both readings.
   const book = h('details', { class: 'dn-book' }), head = h('summary', { class: 'dn-book__head' }), body = h('div'); book.append(head, body); let bookSig = '';
@@ -102,10 +103,11 @@ export function createDungeons(ui) {
     body.replaceChildren(...part('What the walls say', HISTORY.filter((w) => a.read.includes(w.id)).map((w) => h('article', null, h('strong', null, w.name), h('p', null, wallText(w, { settled: Object.keys(gs.you.saga?.choices ?? {}).length, ending: gs.you.saga?.ending ?? null })), ...w.views.map(([who, text]) => h('p', { class: 'dn-said' }, h('b', null, `${who}. `), text))))),
       ...part('Dungeons', (m?.done ?? []).map((n) => { const D = dungeonOf(n), c = D.choices.find((x) => x[0] === m.choices?.[n]); return h('article', null, h('strong', null, D.name), h('p', null, `${D.proof}${c ? ` You chose: ${c[1].replace(/^./, (s) => s.toLowerCase())}.` : ''}`), m.secrets?.includes(n) ? h('p', { class: 'dn-said' }, D.found) : null); })),
       ...part('Places you have been', PLACES.filter((t) => a.found.includes(t.key)).map((t) => h('article', null, h('strong', null, `${t.name} · ${KINDS[t.kind]}`), h('p', null, t.work)))),
+      ...part('Open ground', GROUNDS.filter((t) => a.seen?.includes(t.key)).map((t) => h('article', null, h('strong', null, t.name), h('p', null, t.say)))),
       ...(a.found.length || a.read.length ? [] : [h('p', null, 'Nothing yet. Towns, villages and watch houses stand between the capitals, and every one of them has a bed for you. The map shows where.')]));
   }
   book.addEventListener('toggle', fill);
-  offs.push(ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hall') onEvent(e); else if (e?.type === 'place') ui.toast(`${e.name}. ${e.kind}, ${e.n} of ${e.of} found. There is a bed here for anyone.`, 'good', 5200); }), ctx.bus.on('hall:in', ({ n }) => { const a = hall(); if (!a || a.at === 0) show(`<h3>${esc(dungeonOf(n).name)}</h3><p>There is a way out in every room. What you open stays open for you.</p>`, 6000); refresh(); }), ctx.bus.on('hall:out', () => { queue.length = 0; next(); refresh(); }));
+  offs.push(ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hall') onEvent(e); else if (e?.type === 'place') ui.toast(e.ground ? `${e.name}. ${e.say}` : `${e.name}. ${e.kind}, ${e.n} of ${e.of} found. There is a bed here for anyone.`, 'good', 5200); }), ctx.bus.on('hall:in', ({ n }) => { const a = hall(); if (!a || a.at === 0) show(`<h3>${esc(dungeonOf(n).name)}</h3><p>There is a way out in every room. What you open stays open for you.</p>`, 6000); refresh(); }), ctx.bus.on('hall:out', () => { queue.length = 0; next(); refresh(); }));
   refresh();
   return { action, refresh: () => { refresh(); fill(); }, marks, journal: book, show, wake: () => (hall() ? { label: 'Get up again', text: 'You will wake at the last place of rest in this hall, with everything you opened still open. What you carry stays with you.' } : null), dispose() { for (const off of offs) off?.(); clearTimeout(timer); layer.remove(); book.remove(); ui.root.classList.remove('is-under'); } };
 }

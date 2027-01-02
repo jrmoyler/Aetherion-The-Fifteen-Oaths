@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { validate } from '../lib/validate.js';
-import { PLACES, HISTORY, KINDS } from '../../shared/places.js';
+import { PLACES, HISTORY, KINDS, ROADS, roadName, quarterAt } from '../../shared/places.js';
+import { ROUTES } from '../../shared/oaths.js';
 import { roadInfo, lavaAt, waterLevelAt, heightAt } from '../../shared/terrain.js';
 import { landOk } from '../../shared/sim/world.js';
 
@@ -46,4 +47,12 @@ test('a wall is read two ways and kept; a watch house walks one down; the record
   run(sim, 1); const save = JSON.parse(JSON.stringify(sim.serialize(p.id))); const q = join(make(), save); assert.ok(q.places.read.has('history-archive-seals') && q.places.found.has(town.key));
   for (const bad of [null, 7, 'x', { found: 9, read: ['constructor', 4, '__proto__'], fed: {} }, { found: ['toString', '1-town', '1-town'] }]) { const r = join(make(), { places: bad }); assert.ok(r.places.found.size <= 1 && r.places.read.size === 0); }
 });
+test('open ground has its name where the herds, the gathering and the guardian already are', () => {
+  const sim = make(), S = sim._S; assert.equal(S.grounds.length, 45); for (const g of S.grounds) assert.equal(S.regionOf(g.x, g.z), `oath-${String(parseInt(g.key, 10)).padStart(2, '0')}`, g.key);
+  const p = join(sim), g = S.grounds.find((q) => q.key === '6-herds'); stand(S, p, g.x + 4, g.z); const e = said(run(sim, 1.2), 'place').find((q) => q.ground); assert.equal(e?.name, 'Nesting Ledges'); assert.ok(sim.serialize(p.id).places.seen.includes('6-herds'));
+});
 test('the whole list is well written', () => { for (const t of PLACES) { assert.ok(t.work.length > 40 && t.work.length < 260 && t.two.length > 40 && t.two.length < 260, t.name); } });
+test('every road between two capitals has its name, and every capital its quarters', () => {
+  assert.equal(Object.keys(ROADS).length, ROUTES.length); for (const [a, b] of ROUTES) { assert.ok(roadName(`${a}:${b}`), `${a} ${b}`); assert.equal(roadName(`${b}:${a}`), roadName(`${a}:${b}`)); } assert.equal(roadName(undefined), '');
+  let total = 0; for (let n = 1; n <= 15; n++) { const met = new Set(); for (let a = 0; a < 360; a++) met.add(quarterAt(n, Math.sin(a * Math.PI / 180) * 90, Math.cos(a * Math.PI / 180) * 90, 1)); assert.ok(!met.has('') && !met.has(undefined)); total += met.size; assert.match(quarterAt(n, Math.sin(1) * 90, Math.cos(1) * 90, 1), /Gate|Exchange|Anchor/); } assert.equal(total, 90); assert.equal(quarterAt(1, 2, 2), ''); assert.equal(quarterAt(1, 400, 0), '');
+});
