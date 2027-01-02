@@ -1,7 +1,7 @@
 // The covenant cart: a two-wheeled pack wagon with its load under a cloth in the sender's colour, shaped from the open
 // world's joiner's kit. Origin on the ground under the axle, +z ahead.
 import * as THREE from 'three';
-import { OATH_BY_ID } from '@shared/oaths.js';
+import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { Kit } from '../openworld/kit.js';
 import { crate, jar, look } from '../openworld/property.js';
 
