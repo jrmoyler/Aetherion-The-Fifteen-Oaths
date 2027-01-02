@@ -4,7 +4,7 @@
 // everything before it is done. There is a way out in every room, at any time, and whoever comes back goes on from the last
 // place of rest. A guardian is never killed: at the last of its strength it yields.
 // State p.dungeons = {runs: {n: tasks done}, done: Set(n), secrets: Set(n), choices: {n: choice}, v}; p.hall = the hall one is in.
-import { HALL_X, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, clearOf, inward, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
+import { HALL_X, isRoom, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, clearOf, inward, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
 import { OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
 import { CREATURE_BY_ID, CREATURES, FIGHT } from '../creatures.js';
 import { makeGear, makeConsumable } from './items.js';
@@ -22,8 +22,9 @@ export const DUNGEON = Object.freeze({
   door: 7, reach: 4.6,            // metres from which a door is entered, and a thing in a hall used
   waves: 2, emptyMs: 6000,        // a room nobody living stands in goes quiet after this
   yieldAt: 0.05,                  // share of health at which a guardian yields
-  bossHp: 0.62, mobHp: 0.62,      // against the same creature met outside: a hall is fought many minutes on end
-  hurt: { fight: 0.07, boss: 0.1 }, // share of a hero's health one blow of the hall's own rule takes
+  bossHp: 0.44, mobHp: 0.55,      // against the same creature met outside: a hall is fought many minutes on end
+  bossBlow: 0.6, mobBlow: 0.4,   // and how hard it hits: the hall's own rule is fought at the same time
+  hurt: { fight: 0.06, boss: 0.05 }, // share of a hero's health one blow of the hall's own rule takes
   first: { xp: 0.5, shards: 12 }, again: { xp: 0.22, shards: 6 }, secret: { shards: 4, gold: 30 },
 });
 export { tasksOf, openRoom };
@@ -56,7 +57,8 @@ export function init(S) {
 }
 export const world = (S) => ({ dungeons: S.dungeonDoors });
 /** Where one stands on coming out: in front of the door, facing away from it. */
-const outside = (S, n) => { const d = S.dungeonDoors[n - 1]; return { x: d.x + Math.sin(d.ry) * 4.5, z: d.z + Math.cos(d.ry) * 4.5 }; };
+const doorOf = (S, n) => (isRoom(n) ? S.roomDoors[n - 16] : S.dungeonDoors[n - 1]);
+const outside = (S, n) => { const d = doorOf(S, n); if (isRoom(n)) return { x: d.x + Math.sin(d.ry) * 2.4, z: d.z + Math.cos(d.ry) * 2.4 }; return { x: d.x + Math.sin(d.ry) * 4.5, z: d.z + Math.cos(d.ry) * 4.5 }; };
 /** For the save: nobody wakes in a hall that is no longer there. */
 export function safePos(S, p) { if (!p.hall) return null; const o = outside(S, p.hall.n); return { x: q2(o.x), y: q2(S.groundY(o.x, o.z)), z: q2(o.z) }; }
 
@@ -95,6 +97,16 @@ function hallFor(S, n, p) {
 /** The last place of rest at or before the room the company has reached. */
 function refuge(h) { let r = 0; for (const x of hallOf(h.n).rooms) if (x.i <= openRoom(h.n, h.at) && does(x, 'rest')) r = x.i; return r; }
 function wakeAt(h) { const a = spot(h.n, refuge(h), -.45, 0, 2); return { x: h.o.x + a.x, z: h.o.z + a.z }; }
+/** Walk into one of a capital's public rooms: one room for everyone, nothing in it to fight. */
+export function enterRoom(S, p, n) {
+  if (p.hall || !p.alive || p.duel || p.trade) return;
+  if (p.combatUntil > S.t) return S.sysTo(p, 'Not with something at your back. Finish the fight first.');
+  const key = `${n}:0`; let h = S.halls.get(key);
+  if (!h) S.halls.set(key, h = { n, slot: 0, key, o: originOf(n, 0), company: null, at: 0, v: 0, members: new Set(), mobs: [], wave: 0, boss: null, yielded: false, out: 0, marks: [], pools: [], trail: [], z: null });
+  if (p.mount) dismount(S, p, 'self');
+  p.casting = null; p.hall = h; h.members.add(p.id); const a = spot(n, 0, -.7, 0);
+  p.ry = 0; S.place(p, h.o.x + a.x, h.o.z + a.z, 'hall', { hall: n }); touch(p); S.persist(p);
+}
 const bump = (S, h) => { h.v++; for (const m of h.members) { const p = S.players.get(m); if (p) p.youDirty = true; } };
 
 export function enter(S, p, n) {
@@ -114,7 +126,7 @@ function drop(S, p) {
 }
 /** Called by Sim.place for any step that ends outside: a stone, a shrine, a duel, a way home. */
 export const leftHall = (S, p) => { if (p.hall) drop(S, p); };
-export function exit(S, p) { const h = p.hall; if (!h) return; const o = outside(S, h.n); p.ry = S.dungeonDoors[h.n - 1].ry; S.place(p, o.x, o.z, 'hall'); S.persist(p); }
+export function exit(S, p) { const h = p.hall; if (!h) return; const o = outside(S, h.n); p.ry = doorOf(S, h.n).ry; S.place(p, o.x, o.z, 'hall'); S.persist(p); }
 
 /** May this player's feet be here? Used by Sim.onMove. */
 export function mayStand(p, x, z) { const h = p.hall; return h ? x > HALL_X && standable(h.n, x - h.o.x, z - h.o.z, openRoom(h.n, h.at)) : x < HALL_X; }
@@ -131,7 +143,7 @@ export const respawnAt = (S, p) => hallWake(p);
 
 // ---------------------------------------------------------------- what a hand may do
 function use(S, p, k, v) {
-  const h = p.hall; if (!h || !p.alive || typeof k !== 'string') return;
+  const h = p.hall; if (!h || isRoom(h.n) || !p.alive || typeof k !== 'string') return;
   const f = fixtures(h.n).find((x) => x.k === k); if (!f) return;
   const open = openRoom(h.n, h.at);
   if (f.room > open || Math.hypot(h.o.x + f.x - p.x, h.o.z + f.z - p.z) > DUNGEON.reach) return S.sysTo(p, 'Too far away.');
@@ -189,7 +201,7 @@ function finish(S, h, p, [key, , standing]) {
 const pick = (oath, role) => { const all = CREATURES.filter((c) => c.oath === oath && c.role === role); return all.find((c) => !FIGHT[c.archetype].fly && !(FIGHT[c.archetype].hover > 0)) ?? all[0]; };
 function spawn(S, h, def, room, f, s, extra) {
   const a = spot(h.n, room, f, s, 3), x = h.o.x + a.x, z = h.o.z + a.z, lvl = h.lvl;
-  const m = createMob(S, def.id, x, z, extra.lvl ?? lvl, { ...extra, fields: { temp: true, respawnMs: 0, leash: 60, hall: h.n, hallRoom: room, noFly: true, ...extra.fields } });
+  const m = createMob(S, def.id, x, z, extra.lvl ?? lvl, { ...extra, fields: { temp: true, respawnMs: 0, leash: 60, hall: h.n, hallRoom: room, noFly: true, soft: extra.role === 'boss' ? DUNGEON.bossBlow : DUNGEON.mobBlow, ...extra.fields } });
   h.mobs.push(m); return m;
 }
 function wave(S, h, room, ps) {
@@ -217,7 +229,7 @@ function yieldUp(S, h) {
   m.inert = true; m.invuln = true; m.team = 0; m.state = 'idle'; m.anim = 'idle'; m.tgt = null; m.threat.clear(); m.hp = Math.max(1, m.hp); m.knock = null; m.dash = null; m.casting = null;
   for (const p of S.players.values()) if (p.tgt === m.id) p.tgt = null;
   h.yielded = true; h.calmAt = S.t + 14000; h.marks = []; h.pools = [];
-  S.ev({ type: 'boss', op: 'reset', id: m.id, name: m.name }, m.x, m.z);
+  S.ev({ type: 'boss', op: 'reset', id: m.id, name: m.name, over: true }, m.x, m.z);
   say(S, h, { op: 'yield', name: D.boss, text: D.yields });
   for (const p of members(S, h)) reward(S, h, p);
   advance(S, h);

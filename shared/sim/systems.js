@@ -94,3 +94,6 @@ import * as upkeep from './upkeep.js'; // what each Oath runs on
 SYSTEMS.push(meetings, rites, upkeep);
 import * as wars from './wars.js'; // matches over ground that can be held
 SYSTEMS.push(wars);
+import * as town from './town.js'; // the capitals' rooms, their quarters' own things, the practice yards
+import * as divert from './divert.js'; // leading a great guardian away instead of fighting it
+SYSTEMS.push(town, divert); // last: their yards and posts keep off the ground everything else has taken

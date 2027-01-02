@@ -467,7 +467,7 @@ export function thinkMob(S, m, dt) {
         // Give the first fight a readable approach. Damage still engages the pair normally.
         // A changed animal picks no fight while its country has lately been mended; struck, or called by its pack, it still fights.
         if (isSettled(S, m)) break;
-        const ar = tutorialAmbush ? 5 : ROLE_STATS[m.role].aggro;
+        const ar = tutorialAmbush ? 5 : m.led ? 9 : ROLE_STATS[m.role].aggro; // led: a guardian being turned aside (divert.js)
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
           if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;

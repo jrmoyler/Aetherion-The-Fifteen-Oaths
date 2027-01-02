@@ -67,6 +67,8 @@ const V = {
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
   respawn: (m) => ({ t: 'respawn', ...(m.at === 'shrine' && { at: 'shrine' }) }),
   // the named dungeons (shared/sim/dungeons.js): through a door, or a hand on one thing inside
+  town: (m) => oneOf(m.op, ['enter', 'thing', 'use', 'yard', 'divert']) && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 60)) && optStr(m.k, 12) && optStr(m.v, 12)
+    && { t: 'town', op: m.op, ...(m.n !== undefined && { n: m.n }), ...(m.k != null && { k: m.k }), ...(m.v != null && { v: m.v }) },
   hall: (m) => (m.op === 'enter' ? Number.isInteger(m.n) && m.n >= 1 && m.n <= 15 && { t: 'hall', op: 'enter', n: m.n }
     : m.op === 'use' && str(m.k, 12) && (m.v === undefined || str(m.v, 12)) && { t: 'hall', op: 'use', k: m.k, ...(m.v !== undefined && { v: m.v }) }),
   // help for a stuck hero (shared/sim/rescue.js): only an offer that stands open can be answered

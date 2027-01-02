@@ -3,7 +3,7 @@ import { buildPlace } from './hamlet.js';
 import { hallMaterials } from '../dungeons/stage.js';
 import { DRESS } from '../dungeons/dress.js';
 import { LOOK } from '../dungeons/look.js';
-import { PLACE_BY_KEY, GROUND_BY_KEY, quarterAt, roadName } from '@shared/places.js';
+import { PLACE_BY_KEY, GROUND_BY_KEY, quarterAt, gateOf, roadName } from '@shared/places.js';
 import { hallAt, hallOf, roomAt } from '@shared/dungeons.js';
 import { roadInfo } from '@shared/terrain.js';
 import { OATHS, regionAt } from '@shared/oaths.js';
@@ -22,7 +22,7 @@ export function initPlaces(ctx) {
   function fell(key) { const made = up.get(key); up.delete(key); for (const c of made.shapes) ctx.collision?.remove(c); made.dispose(); const n = parseInt(key, 10); if (![...up.keys()].some((q) => parseInt(q, 10) === n)) { kits.get(n)?.dispose(); kits.delete(n); } }
   // What this spot is called: the room, the town, the open ground, the quarter of the city, or the road.
   const grounds = ctx.net?.welcome?.world?.grounds ?? []; let said = '';
-  const gates = OATHS.map((o) => { let best = 0, bd = Infinity; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, d = roadInfo(o.center[0] + Math.sin(a) * 130, o.center[1] + Math.cos(a) * 130).d; if (d < bd) { bd = d; best = a; } } return best; });
+  const gates = OATHS.map((o, i) => gateOf(i + 1));
   function nameOf(p) {
     const h = ctx.net?.you?.dungeons?.hall, at = h && hallAt(p.x, p.z); if (at) { const r = roomAt(h.n, at.x, at.z); return r < 0 ? '' : hallOf(h.n).rooms[r].name.replace(/^./, (c) => c.toUpperCase()); } if (p.x > 3000) return '';
     for (const t of all) if (Math.hypot(t.x - p.x, t.z - p.z) < 28) return PLACE_BY_KEY[t.key].name;

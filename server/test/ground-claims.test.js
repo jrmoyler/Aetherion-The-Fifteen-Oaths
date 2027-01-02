@@ -13,8 +13,9 @@ import { GIFTS, piecesOf } from '../../shared/gifts.js';
 import { choosePosts } from '../../shared/post-ground.js';
 
 // In worlds 15030 and 15241 a watch house once found no ground at all, and the world could not be made.
-for (const seed of [15015, 7, 20260, 15030, 15241]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
-  const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
+// The live worlds run with the story's encounters in them, which moves some places: those are checked as they are played.
+for (const [seed, campaign] of [[15015, 'shared'], [15015], [7], [20260], [15030], [15241], [15030, 'shared']]) test(`nothing stands on anything else's ground (world ${seed}${campaign ? ', with the story' : ''})`, () => {
+  const sim = createSim({ seed, campaign, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
   const claim = (what, x, z, r) => { assert.ok(Number.isFinite(x) && Number.isFinite(z), what); claims.push({ what, x, z, r }); };
   for (const o of OATHS) {
     const { yard, plots } = HOME_PLOTS[o.id]; claim(`home yard ${o.id}`, yard[0], yard[1], 6); plots.forEach((p, i) => claim(`home plot ${o.id}.${i}`, p[0], p[1], 10));
@@ -22,6 +23,9 @@ for (const seed of [15015, 7, 20260, 15030, 15241]) test(`nothing stands on anyt
     const rite = S.rites.yards.get(o.id); assert.ok(rite, `proving ground ${o.id}`); claim(`proving ground ${o.id}`, rite.x, rite.z, 9);
   }
   for (const p of S.places) claim(`place ${p.key}`, p.x, p.z, 15);
+  for (const y of S.yards) claim(`practice yard ${y.n}`, y.x, y.z, 17);
+  S.divertPosts.forEach((l, i) => l.forEach((o, k) => claim(`guardian post ${i + 1}.${k}`, o.x, o.z, 2)));
+  for (const [oath, w] of Object.entries(S.waters)) claim(`angler's stand ${oath}`, w.e.x, w.e.z, 3);
   for (const d of S.dungeonDoors) claim(`dungeon door ${d.n}`, d.x, d.z, 6);
   for (const [x, z, r] of WAR_FIELDS) claim('war ground', x, z, r);
   // The posts of a town's work stand inside its walls, among what the town owns and may be given.
@@ -37,4 +41,7 @@ for (const seed of [15015, 7, 20260, 15030, 15241]) test(`nothing stands on anyt
   const over = [];
   claims.forEach((a, i) => { for (const b of claims.slice(i + 1)) { if (a.what.startsWith('home') && b.what.startsWith('home')) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < a.r + b.r) over.push(`${a.what} and ${b.what}: ${d.toFixed(1)} m apart`); } });
   assert.deepEqual(over, []);
+});
+test('the list of what stands out of doors, which keeps trees and grass off it, is the live world\'s (if not: node tools/world/standing.mjs)', async () => {
+  const { standing } = await import('../../tools/world/standing.mjs'), { STANDING } = await import('../../shared/standing.generated.js'); assert.deepEqual(STANDING, standing());
 });

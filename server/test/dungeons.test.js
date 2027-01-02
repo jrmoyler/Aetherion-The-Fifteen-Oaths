@@ -12,6 +12,7 @@ import { BOSS_SCRIPTS } from '../../shared/sim/bosses.js';
 import { DUNGEONS, HALL_Y, hallOf, hallAt, originOf, roomAt, doorAt, standable, fixtures, puzzleOf, spot, posts, does, DOOR_W, WALL } from '../../shared/dungeons.js';
 import { DUNGEON, tasksOf, openRoom } from '../../shared/sim/dungeons.js';
 import { validate } from '../lib/validate.js';
+import { fightHall } from './hallBot.js';
 
 const ALL = Array.from({ length: 15 }, (_, i) => i + 1), DT = 1 / TICK_HZ;
 function world(opts = {}) {
@@ -148,4 +149,7 @@ test('the hall\'s own rule can hurt, always warns first, and always leaves somew
     assert.ok(w.seen.some((e) => (e.type === 'cast' && String(e.src).startsWith('hall:')) || (e.type === 'hall' && ['flood', 'pool', 'mark'].includes(e.op))), 'it was announced');
     for (const [k, a] of posts(n, room).entries()) assert.equal(roomAt(n, a.x, a.z, 1), room, `post ${k}`);
   }
+});
+test('an average hero who meets a hall alone, at its guardians\' hardest level, gets through: the waves and the guardian both', () => {
+  for (const n of [3, 10]) { const a = fightHall(n, 'fight'), b = fightHall(n, 'boss'); assert.ok(a.won && a.falls <= 2, `hall ${n}, the waves: ${JSON.stringify(a)}`); assert.ok(b.won && b.falls <= 2, `hall ${n}, the guardian: ${JSON.stringify(b)}`); assert.ok(b.seconds > 45, `hall ${n}: the guardian is still a fight`); }
 });

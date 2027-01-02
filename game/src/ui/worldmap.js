@@ -117,7 +117,7 @@ export function createWorldMap(ui) {
   const sans = () => getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif';
   /** Find room for a marker of radius r at (x, y). Moved aside, it leaves a dot on the true place and a line back to it. */
   /** Where the hero is on the map: at the door, for one who is in a dungeon. */
-  const standing = () => { const h = gs.you?.dungeons?.hall; return (h && ctx.net?.welcome?.world?.dungeons?.[h.n - 1]) || gs.pos(); };
+  const standing = () => { const h = gs.you?.dungeons?.hall; return (h && (h.n > 15 ? ctx.dungeons?.roomDoor?.(h.n) : ctx.net?.welcome?.world?.dungeons?.[h.n - 1])) || gs.pos(); };
   function pin(x, y, r, color, icons, labels) {
     const spot = clearSpot(x, y, r, icons, labels, vw, vh) ?? { x, y };
     const far = Math.hypot(spot.x - x, spot.y - y);
