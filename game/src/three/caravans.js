@@ -8,10 +8,10 @@ import { MOUNT } from '@shared/sim/motion.js';
 import { CARTS, FLOWS, PACE, ROADS, cartAt, goodName, inbound, isClosed, journey, state } from '@shared/trade.js';
 import { createModelBody } from './models.js';
 import { dressDenizen } from './denizens.js';
-import { skyAhead } from './realmWeather.js';
+import { forecast, underfoot } from '@shared/weather.js';
 import { BEAST, WHEEL, cartModel, wheelModel } from './caravans/cart.js';
 
-const SKY = { clear: 'clear', rain: 'rain', storm: 'a storm', snow: 'snow', mist: 'mist', ash: 'falling ash' }, UP = new THREE.Vector3(0, 1, 0);
+const SKY = { clear: 'clear', rain: 'rain', storm: 'a storm', snow: 'snow', mist: 'mist', ash: 'falling ash', 'heavy snow': 'heavy snow', 'heavy ash': 'thick ash', 'heavy mist': 'thick mist' }, UP = new THREE.Vector3(0, 1, 0);
 const seat = (oath) => OATH_BY_ID[oath].name;
 export function initCaravans(ctx) {
   const low = ctx.quality?.name === 'low', most = low ? 1 : 3, far = low ? 85 : 145, root = new THREE.Group(); root.name = 'Caravans'; ctx.scene.add(root);
@@ -73,7 +73,10 @@ export function initCaravans(ctx) {
     due(oath) { const t = now(), out = []; for (const f of inbound(oath)) for (let n = 0; n < CARTS; n++) { const j = journey(f, n, t, closed); if (j.gone < j.ms) out.push({ good: goodName(f.good), from: seat(f.from), round: j.round && seat(f.via), left: j.ms - j.gone }); } return out.sort((a, b) => a.left - b.left).slice(0, 4); },
     rows(goods) { return (goods?.rows ?? []).map(([n, index, buy, sell, from]) => ({ n, name: goodName(n), state: state(index), index, buy, sell, from: from && seat(from) })); },
     /** The sky over this realm and what it does next, in words. */
-    sky() { const o = OATH_BY_ID[here()] ?? OATHS[0], a = skyAhead(o.biome, ctx.render.timeOfDay), secs = (ctx.net?.welcome?.world?.daySeconds ?? 1440) / 24 * (a.hours ?? 0), m = Math.max(1, Math.round(secs / 60)); return a.hours == null ? `Over ${o.name}: ${SKY[a.now]}, and no change in sight.` : `Over ${o.name}: ${SKY[a.now]} now, ${SKY[a.next]} in about ${m} minute${m > 1 ? 's' : ''}.`; },
+    sky(oath = here()) {
+      const o = OATH_BY_ID[oath] ?? OATHS[0], seed = ctx.net?.welcome?.world?.seed ?? 0, a = forecast(seed, o.id, now()), m = Math.max(1, Math.round((a.in ?? 0) / 60000)), foot = underfoot(seed, o.id, now());
+      return `Over ${o.name}: ${SKY[a.now]}${a.next ? ` now, ${SKY[a.next]} in about ${m} minute${m > 1 ? 's' : ''}.` : ', and no change in sight.'}${foot && ` ${foot}`}`;
+    },
     dispose() { disposed = true; for (const c of [...shown.values()]) drop(c); for (const off of offs) if (typeof off === 'function') off(); root.removeFromParent(); },
   };
 }

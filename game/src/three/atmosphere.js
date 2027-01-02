@@ -11,6 +11,7 @@ import { realmMood, hexRGB } from './cinematic-profile.js';
 import { windAt } from '@shared/environment.js';
 import { heightAt } from '@shared/terrain.js';
 import { realmWeather } from './realmWeather.js';
+import { weatherAt } from '@shared/weather.js';
 import { initRealmSky } from './realmSky.js';
 import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
 import { setAir } from './aerial.js';
@@ -129,7 +130,8 @@ export function initAtmosphere(ctx){
     weatherClock += elapsed;
     if (!manualWeather && (weatherClock > .8 || here.id !== lastRegion)) {
       weatherClock = 0; lastRegion = here.id;
-      const [next, amount] = realmWeather(here.biome, hour);
+      // Joined to a world, the sky is the one the simulation has; before that, the plain one for the hour.
+      const seed = ctx.net?.welcome?.world?.seed, [next, amount] = seed == null || !ctx.net.serverTime ? realmWeather(here.biome, hour) : weatherAt(seed, here.id, ctx.net.serverTime());
       if (next !== kind || Math.abs(amount - intensity) > .012) applyWeather(next, amount);
     }
     windAt(p.x, p.z, ctx.clock?.time ?? time, wind);
