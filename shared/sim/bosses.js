@@ -347,12 +347,12 @@ const RAW = {
     chain: { 2: { 'tool-arm': 'rear-vent' } }, // the front, then behind it
   },
   // ---- people of the story (STORY_BOSSES): each is the last fight of an arc, and ends when they give way.
-  // The patron of the Fold: painted likenesses of himself, and one pair of feet that can be heard.
+  // The patron of the Fold: painted likenesses of herself, and one pair of feet that can be heard.
   'audience-of-one': {
     dmg: BOSS_DMG * 1.3,
-    title: 'Patron of the Finished City', intro: 'One chair in the stalls. He bows to it, and the screens turn round.',
+    title: 'Patron of the Finished City', intro: 'One chair in the stalls. She bows to it, and the screens turn round.',
     signature: 'likenesses',
-    counter: 'Painted likenesses play his part while he works the trap. Only the true patron turns his feet to follow you: strike him before the scene ends and the screens fall, leaving him open for six seconds. The limelight follows you until it narrows; step out then, and he is left standing in his own light.',
+    counter: 'Painted likenesses play her part while she works the trap. Only the true patron turns her feet to follow you: strike her before the scene ends and the screens fall, leaving her open for six seconds. The limelight follows you until it narrows; step out then, and she is left standing in her own light.',
     basic: strike('cane', 'claw', { label: 'Cane', wind: 0.75, cd: 2.6 }),
     moves: {
       'prompt-cards': bolt('bolt', 'Prompt Cards', { wind: 0.9, cd: 8, dmg: 0.6, range: [5, 24], count: 3, spread: 14 * DEG, repeat: 2, every: 0.5 }),
@@ -362,7 +362,7 @@ const RAW = {
       'stage-left': self('phase', 'Stage Left', { op: 'blink', wind: 0.6, cd: 13, range: [0, 6], tired: 0.8 }),
       likenesses: circle('nova', 'The Scene Entire', { at: 'home', r: 30, wind: 6.5, cd: 34, dmg: 1.9, h: 'tall', range: [0, 60], op: 'mirror', images: 2, break: { frac: 0.02, stagger: 6 } }),
       curtain: line('sweep', 'Curtain', { len: 26, width: 6, wind: 1.7, cd: 15, dmg: 1.5, range: [0, 26], kb: 5, then: 'bow' }),
-      bow: self('roar', 'Takes a Bow', { wind: 0.8, cd: 0, tired: 2.5 }), // habit: he cannot leave a scene without one
+      bow: self('roar', 'Takes a Bow', { wind: 0.8, cd: 0, tired: 2.5 }), // habit: she cannot leave a scene without one
     },
     phases: [
       P(1, 'Private Performance', ['painted-flats', 'stage-left', 'prompt-cards']),
@@ -372,9 +372,9 @@ const RAW = {
   },
   // The marshal of the relief convoy: safe windows that open and shut, and two signals jammed against each other.
   'final-schedule': {
-    title: 'Marshal of the Relief', intro: 'She looks at her watch, not at you. The gates on the Mile begin to close.',
+    title: 'Marshal of the Relief', intro: 'He looks at his watch, not at you. The gates on the Mile begin to close.',
     signature: 'two-convoys',
-    counter: 'The gates work by turns: step out when the near ground is painted, then straight back in. While a signal is jammed the harness carries most of every blow for her; free both signals and it runs down, leaving her open for six seconds. The convoy comes through twice on the line you stand on. Let it pass.',
+    counter: 'The gates work by turns: step out when the near ground is painted, then straight back in. While a signal is jammed the harness carries most of every blow for him; free both signals and it runs down, leaving him open for six seconds. The convoy comes through twice on the line you stand on. Let it pass.',
     basic: strike('staff', 'claw', { label: 'Staff', wind: 0.7, cd: 2.4 }),
     moves: {
       'near-gate': circle('slam', 'Near Gate', { at: 'self', r: 7, wind: 1.5, cd: 12, dmg: 1.4, range: [0, 16], then: 'far-gate' }),
