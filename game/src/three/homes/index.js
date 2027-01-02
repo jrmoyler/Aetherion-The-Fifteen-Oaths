@@ -3,16 +3,17 @@
 // that moving a chair never rebuilds a house. The rules for what may stand where are the simulation's (shared/homes.js).
 //   ctx.openworld.homes: stand(e), forget(id), update(...), furnish { begin, turn, confirm, cancel, state, nearest }
 import * as THREE from 'three';
-import { FOOT, HOMES, HOME_PLOTS, PIECES, TURNS, frontOf, into, outOf, readKit, refusal, settle } from '../../../../shared/homes.js';
+import { FOOT, HOMES, HOME_PLOTS, PIECES, TURNS, frontOf, inRoom, into, outOf, readKit, refusal, settle } from '../../../../shared/homes.js';
 import { heightAt } from '../../../../shared/terrain.js';
 import { Builder, Frame } from '../architecture/builder.js';
 import { makeContext } from '../architecture/gen.js';
 import { createHearth } from '../openworld/fire.js';
+import { raiseFittings } from './fittings.js';
 import { raiseForm } from './forms.js';
 import { raisePiece, raiseStation, raiseYard } from './stations.js';
-import { PI, at } from './shell.js';
+import { PI, at, cornersOf } from './shell.js';
 
-const POSE = ['x', 'y', 'z', 'rx', 'ry', 'rz'], YARD_SEEN = 300;
+const POSE = ['x', 'y', 'z', 'rx', 'ry', 'rz'], YARD_SEEN = 300, ROOM_LIGHT = 22;
 /** A drawing context for a house standing at e, whose solids can be taken away again. */
 export function siteContext(meta, e, collision) {
   const solids = [], keep = (s) => { solids.push(s); return s; };
@@ -50,8 +51,8 @@ export function createHomes(ctx, { root, low, reduced }) {
   function* furnishing(s) {
     const kit = s.e.kit ?? ''; s.kit = kit; if (s.e.obj !== 'home') return;
     const S = siteContext(metas.get(s.e.oath), s.e, ctx.collision), room = new THREE.Group(), pieces = readKit(kit); let n = 0;
-    clear(s.things ?? []); s.things = S.solidsOf; for (const p of pieces) { raisePiece(S, p, yOf(s.e.oath, p)); if (++n % 12 === 0) yield; }
-    room.visible = false; s.group.add(room); yield* S.b.building(room, `${s.e.id}:kit`, material); if (s.room) ruin(s.room); s.room = room; room.visible = true; s.pieces = pieces;
+    clear(s.things ?? []); s.things = S.solidsOf; for (const p of pieces) { raisePiece(S, p, yOf(s.e.oath, p)); if (++n % 12 === 0) yield; } raiseFittings(S, HOMES[s.e.oath], s.S.hang);
+    room.visible = false; s.group.add(room); yield* S.b.building(room, `${s.e.id}:kit`, material); if (s.room) ruin(s.room); s.room = room; room.visible = true; s.pieces = pieces; s.shines = pieces.filter((p) => PIECES[p[0]].lamp).map((p, i) => { const [x, z] = outOf([s.e.x, s.e.z, s.e.ry], p[1], p[2]); return { id: `${s.e.id}:p${i}`, at: new THREE.Vector3(x, s.e.y + PIECES[p[0]].lamp + .1, z), indoors: inRoom(HOMES[s.e.oath], p[1], p[2]) }; });
   }
   const pose = (p) => { const t = p.t * p.t * (3 - 2 * p.t), m = (k, d) => { const a = p.off[k] ?? d, b = p.on[k] ?? d; return a + (b - a) * t; }, v = POSE.map((k) => m(k, 0)), s = m('s', 1); p.spin.position.set(v[0], v[1], v[2]); p.spin.rotation.set(v[3], v[4], v[5], 'YXZ'); p.spin.scale.set(s, s * m('sy', 1), s * m('sz', 1)); p.spin.visible = s > .03; };
   function stand(e) {
@@ -89,21 +90,36 @@ export function createHomes(ctx, { root, low, reduced }) {
   };
 
   /** Under its roof: a room keeps its lamp lit by day too. */
-  const within = ({ e }, p) => { if (e.obj !== 'home' || Math.abs(p.y - e.y) > 4) return false; const [x, z] = into([e.x, e.z, e.ry], p.x, p.z); return Math.abs(x) < 6.6 && z > -6.6 && z < frontOf(HOMES[e.oath]) + .3; };
+  const within = ({ e }, p) => { if (e.obj !== 'home' || Math.abs(p.y - e.y) > 4) return false; const [x, z] = into([e.x, e.z, e.ry], p.x, p.z); return inRoom(HOMES[e.oath], x, z, -.1); };
+  /** The room the hero stands in, for the camera: its walls in the world, each {x, z, nx, nz} facing inward, and its ceiling. */
+  function roomAt(p) {
+    for (const s of sites.values()) {
+      if (!s.built || !within(s, p)) continue;
+      return s.walls ??= { id: s.e.id, top: s.e.y + HOMES[s.e.oath].h, sides: cornersOf(HOMES[s.e.oath]).map((c, i, all) => { const q = all[(i + 1) % all.length], a = outOf([s.e.x, s.e.z, s.e.ry], ...c), b = outOf([s.e.x, s.e.z, s.e.ry], ...q), L = Math.hypot(b[0] - a[0], b[1] - a[1]); let nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L; const [mx, mz] = outOf([s.e.x, s.e.z, s.e.ry], 0, -3); if ((mx - a[0]) * nx + (mz - a[1]) * nz < 0) { nx = -nx; nz = -nz; } return { x: a[0], z: a[1], nx, nz }; }) };
+    }
+    return null;
+  }
+  // Indoors one broad, warm-white light stands for everything the lamps and the walls give back to each other: a room is never
+  // darker at noon than at midnight, and the lights a small machine can spare go where the hero is.
+  const WHITE = new THREE.Color('#ffe9cf'), daylight = { id: 'room', at: new THREE.Vector3(), color: new THREE.Color(), d: -1, power: 0, still: true }; let inside_ = null;
   let clock = 1;
   return {
-    stand, forget, furnish, sites, answerName: (oath) => HOMES[oath].answer.name,
+    stand, forget, furnish, sites, roomAt, answerName: (oath) => HOMES[oath].answer.name,
     /** near: gathers what burns, for the shared pool of lights. */
     update(dt, time, tall, near, p, night) {
       if ((clock += dt) > .7) { clock = 0; for (const y of yards) { const d = Math.hypot(y.x - p.x, y.z - p.z); if (d < YARD_SEEN) stand(y); else if (d > YARD_SEEN + 40) forget(y.id); } work.sort((a, b) => Math.hypot(a[0].e.x - p.x, a[0].e.z - p.z) - Math.hypot(b[0].e.x - p.x, b[0].e.z - p.z)); }
       const stop = performance.now() + (time > 1 ? 4 : 40);
       while (work.length && performance.now() < stop) { const [s, job] = work[0], r = job.next(); if (r.value === 'wait') break; if (r.done) { work.shift(); s.busy = false; if (s.e.obj === 'home' && s.kit !== (s.e.kit ?? '')) stand(s.e); } }
+      let inside = null;
       for (const s of sites.values()) {
         if (!s.built) continue;
         for (const q of s.parts) { const want = +(q.curtain ? s.e.door === 'closed' : s.e.stage === 'set'); if (q.t !== want) { q.t = reduced() ? want : want > q.t ? Math.min(want, q.t + dt * .7) : Math.max(want, q.t - dt * .7); pose(q); } }
         if (s.fire) { const power = s.fire.update(dt, time, tall); near.push({ id: s.e.id, at: s.fire.at, color: s.fire.color, d: s.fire.at.distanceTo(p), power: power * 9 }); }
-        const dim = Math.max(night, within(s, p) ? .9 : 0); if (dim > .2) s.lamps.forEach((l, i) => { const a = (s.lampAt ??= [])[i] ??= new THREE.Vector3(...l); near.push({ id: `${s.e.id}:${i}`, at: a, color: s.glow, d: a.distanceTo(p) + 1, power: 7 * dim }); });
+        const mine = within(s, p); if (mine) inside = s;
+        if (Math.max(night, mine ? 1 : 0) > .2) { const dim = Math.max(night, .9); s.lamps.forEach((l, i) => { const a = (s.lampAt ??= [])[i] ??= new THREE.Vector3(...l); near.push({ id: `${s.e.id}:${i}`, at: a, color: s.glow, d: a.distanceTo(p) + 1, power: 7 * dim }); }); for (const l of s.shines ?? []) near.push({ id: l.id, at: l.at, color: s.glow, d: l.at.distanceTo(p) + 1, power: 6 * dim }); }
       }
+      if (inside) { const q = HOMES[inside.e.oath], [x, z] = Array.isArray(q.room) ? [(q.room[0] + q.room[2]) / 2, (q.room[1] + q.room[3]) / 2] : [q.room.x, q.room.z], [wx, wz] = outOf([inside.e.x, inside.e.z, inside.e.ry], x, z); daylight.at.set(wx, inside.e.y + q.h * .68, wz); daylight.color.copy(inside.glow).lerp(WHITE, .7); daylight.power = ROOM_LIGHT * (1 + .6 * night); near.push(daylight); }
+      if (inside !== inside_) { inside_ = inside; ctx.bus?.emit?.('home:room', { oath: inside?.e.oath ?? null }); }
       if (ghost) aim();
     },
     get stats() { return { sites: sites.size, waiting: work.length }; },

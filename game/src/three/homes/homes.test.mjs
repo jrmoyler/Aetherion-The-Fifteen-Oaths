@@ -41,3 +41,12 @@ test('every station and every piece is drawn, near the size it claims', async ()
   }
   for (const [kind, d] of Object.entries(PIECES)) { const oath = d.oath ?? 'oath-04', S = siteContext(metas.get(oath), plot(oath), null); raisePiece(S, [kind, 0, 0, 0]); const w = await weigh(S.b); assert.ok(w.tris > 10 && w.tris < 9000, `${kind} ${w.tris}`); assert.ok(w.box.max.x - w.box.min.x < d.w + .3 && w.box.max.z - w.box.min.z < d.d + .45, `${kind} ${JSON.stringify(w.box)}`); assert.ok(w.box.min.y > -.05, kind); }
 });
+test('each room has a light and two wall pieces of its own, out of reach of the head and clear of the hearth', async () => {
+  const { raiseFittings, hangsAt, DRAWN_FITTINGS } = await import('./fittings.js'), { FITTINGS, inRoom } = await import('../../../../shared/homes.js');
+  assert.deepEqual(DRAWN_FITTINGS, [15, 30]); assert.equal(new Set(Object.values(FITTINGS).flat()).size, 45);
+  for (const [oath, h] of Object.entries(HOMES)) {
+    const S = siteContext(metas.get(oath), plot(oath), null); drawHome(S, plot(oath)); assert.ok(S.hang && inRoom(h, ...S.hang), `${oath} hangs its light`);
+    const R = siteContext(metas.get(oath), plot(oath), null); raiseFittings(R, h, S.hang); const w = await weigh(R.b); assert.ok(w.tris > 200 && w.tris < 24000 && w.mats <= 20, `${oath} ${w.tris} ${w.mats}`); assert.ok(w.box.max.y <= h.h && w.box.min.y > -.05, `${oath} ${JSON.stringify(w.box)}`);
+    for (const [x] of hangsAt(oath)) assert.ok(Math.abs(x - h.hearth[0]) > 1.5 || Math.abs(h.hearth[1] - hangsAt(oath)[0][1]) > 1.2, `${oath} keeps clear of the fire`);
+  }
+});

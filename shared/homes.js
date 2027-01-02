@@ -37,6 +37,13 @@ const FORMS = [
 ];
 export const HOMES = Object.freeze(Object.fromEntries(OATHS.map((o) => [o.id, Object.freeze({ id: `housing-${String(o.index).padStart(2, '0')}`, oath: o.id, realm: o.index, ...FORMS[o.index - 1] })])));
 
+/** What is built into each realm's room and no other's: its light, and two things on its walls. Shapes: three/homes/fittings.js. */
+export const FITTINGS = Object.freeze(Object.fromEntries(OATHS.map((o) => [o.id, Object.freeze([
+  ['Crucible Lamp', 'Tong Rail', 'Glaze Trials'], ['Ice Lantern', 'Card Drawers', 'Snow Almanac'], ['Insulator Lamp', 'Signal Board', 'Earthing Spiral'], ['Float Lamp', 'Tide Board', 'Crossed Oars'], ['Crystal Ring', 'Ringing Stones', 'Cut of the Cliff'],
+  ['Kite Lamp', 'Great Pipes', 'Spare Wing'], ['Seed-pod Lamp', 'Growing Wall', 'Drying Branch'], ['Flask Lamp', 'Specimen Frames', 'Herb Rack'], ['Sunburst Lamp', 'Court Mirror', 'Relief Tablet'], ['Orbit Lamp', 'Star Chart', 'Hung Weights'],
+  ['Eclipse Lamp', 'Shadow Niches', 'Maze Panel'], ['Candle Wheel', 'House Banner', 'Vow Cords'], ['Stage Lamps', 'Mask Row', 'Dressing Mirrors'], ['Gear Light', 'Long Clock', 'Route Board'], ['Cage Lamp', 'Tool Board', 'Pressure Line'],
+][o.index - 1])])));
+
 // ---------------------------------------------------------------------------------------------- what may be set down
 // w, d: footprint. flat: others may stand on it. lamp: gives light. cost in materials (shared/crafting.js).
 const P = (name, w, d, cost, more = {}) => ({ name, w, d, cost, ...more });

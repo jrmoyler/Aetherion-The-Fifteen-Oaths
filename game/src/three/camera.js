@@ -399,6 +399,14 @@ export class OrbitCamera {
       for (let pass = 0; pass < 6; pass++) { const mid = (low + high) * .5; if (seen(mid)) low = mid; else high = mid; }
       this.curDist = low;
     }
+    // In a home the camera is in the room with the hero, never left behind in the porch or up in the rafters. The boom is free to
+    // follow through the doorway for a moment, and then the walls hold it.
+    const room = ctx.openworld?.homes?.roomAt?.(ap) ?? null;
+    if (room) {
+      let far = this.curDist; for (const w of room.sides) { const v = bx * w.nx + bz * w.nz; if (v < 0) far = Math.min(far, Math.max(0, ((px - w.x) * w.nx + (pz - w.z) * w.nz - .3) / -v)); } if (by > 0) far = Math.min(far, Math.max(0, (room.top - .35 - py) / by));
+      this.roomK = this.reducedMotion || this.roomWas !== room ? (this.roomWas || this.reducedMotion ? 1 : 0) : Math.min(1, this.roomK + dt * 4); this.curDist += (far - this.curDist) * this.roomK;
+    }
+    this.roomWas = room;
     const d = this.curDist;
     let cx = px + bx * d, cy = py + by * d, cz = pz + bz * d;
     const gh = world?.heightAt ? world.heightAt(cx, cz) : -1e9;
@@ -412,13 +420,13 @@ export class OrbitCamera {
     const framing = swimming ? .08 : -aimDrop * Math.max(0, Math.min(1, (d - 2) / 3));
     // When the boom retracts the velocity lead can be longer than the
     // camera-to-pivot vector. Ease it out before that can reverse the view.
-    const room = Math.max(0, Math.min(1, (d - BODY_FADE_DIST) / 1.5));
-    let lx = px + this.lead.x * room, ly = py + framing * Math.min(1, d / 6), lz = pz + this.lead.z * room;
+    const ease = Math.max(0, Math.min(1, (d - BODY_FADE_DIST) / 1.5));
+    let lx = px + this.lead.x * ease, ly = py + framing * Math.min(1, d / 6), lz = pz + this.lead.z * ease;
     // shake
     if (this.shake > 0) {
       this.shakeT += dt;
       const f = Math.max(0, 1 - this.shakeT / this.shakeDur);
-      const s = this.shake * this.shakeScale * f * f * 0.12 * room;
+      const s = this.shake * this.shakeScale * f * f * 0.12 * ease;
       const t = this.time * 38;
       cx += Math.sin(t * 1.1) * s; cy += Math.sin(t * 1.7 + 1) * s * 0.8; cz += Math.cos(t * 1.3) * s;
       lx += Math.sin(t * 0.9 + 2) * s * 0.5; ly += Math.cos(t * 1.5) * s * 0.5;
@@ -426,7 +434,7 @@ export class OrbitCamera {
     }
     // kick: pull toward the shoulder pivot along the (already collision-tested) boom, nudge the look
     if (this.kick > 0.0005) {
-      const kick = this.kick * room;
+      const kick = this.kick * ease;
       const pull = Math.min(kick * 0.9, Math.max(0, d - NEAR_PLANE * 2));
       cx -= bx * pull; cy -= by * pull; cz -= bz * pull;
       lx += this.kickDir.x * kick * 0.35; lz += this.kickDir.z * kick * 0.35; ly -= kick * 0.12;
@@ -435,7 +443,7 @@ export class OrbitCamera {
     // push: the whole view is shoved the way the blow went and eases back. Never into a wall.
     const P = this.push;
     if (P.far > 0) {
-      P.t += dt; const far = P.far * pushCurve(P.t) * room; if (P.t >= PUSH_TIME) P.far = 0;
+      P.t += dt; const far = P.far * pushCurve(P.t) * ease; if (P.t >= PUSH_TIME) P.far = 0;
       const tx = cx + P.x * far, tz = cz + P.z * far;
       if (far > 0 && (col?.segmentHit?.(cx, cy, cz, tx, cy, tz, clearance) ?? 1) === 1 && (world?.trunkHit?.(cx, cz, tx, tz) ?? 1) === 1 && (world?.heightAt?.(tx, tz) ?? -1e9) + .3 <= cy) { cx = tx; cz = tz; lx += P.x * far * .8; lz += P.z * far * .8; }
     }
