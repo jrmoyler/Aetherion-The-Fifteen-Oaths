@@ -21,3 +21,9 @@
 .dn-item { margin-top: 5px; font-weight: 600; font-size: 14px; }
 @media (max-height: 480px) { .dn-tracker { top: calc(27% + var(--sat, 0px)); width: min(250px, 32vw); padding: 7px 10px; } .dn-card { top: 9%; } .dn-rule, .dn-tell, .dn-work { font-size: 12px; } .dn-card p { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .dn-card.is-in { animation: none; } }
+/* Under a roof there is nothing for the small map to show. */
+#ui.is-under .ae-minimap, .is-under .ae-minimap { visibility: hidden; }
+.dn-book { margin: 22px 0 8px; } .dn-book__head { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--serif); font-size: 17px; color: var(--gold-2, #e6cd8e); }
+.dn-book h4 { margin: 16px 0 4px; font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--gold-2, #e6cd8e); }
+.dn-book article { padding: 10px 0; border-top: 1px solid var(--rule-faint, rgba(214, 200, 168, .18)); font-size: 14px; line-height: 1.5; }
+.dn-book article p { margin: 4px 0 0; max-width: 68ch; } .dn-book .dn-said { color: var(--text-2, #c0b8a6); }

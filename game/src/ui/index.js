@@ -212,7 +212,7 @@ function build(ctx) {
       quests.journalBody.prepend(ui.roads.journal);
     });
   }
-  const loadDungeons = () => import('./dungeons.js').then(({ createDungeons }) => { ui.dungeons = createDungeons(ui); }).catch((err) => failed('dungeons', err));
+  const loadDungeons = () => import('./dungeons.js').then(({ createDungeons }) => { ui.dungeons = createDungeons(ui); quests.journalBody.append(ui.dungeons.journal); ui.dungeons.refresh(); }).catch((err) => failed('dungeons', err));
   quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
   windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
   ui.on('quests', () => { quests.refresh(); storyObjective.refresh(); openworld.journal.refresh(true); });

@@ -25,10 +25,10 @@ const along = (w, s, off = 0) => [w.x + w.ux * s + w.nx * off, w.z + w.uz * s + 
 
 // ---------------------------------------------------------------- what a hand is laid on
 /** A small painted plate that says what a part is set to. It is redrawn only when its words change. */
-function plate(w, h, low) {
+export function plate(w, h, low, lit = false) {
   const c = document.createElement('canvas'), k = low ? 128 : 192; c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, toneMapped: true })); mesh.name = 'Plate'; let was;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit ? new THREE.MeshStandardMaterial({ map, roughness: .9 }) : new THREE.MeshBasicMaterial({ map, toneMapped: true })); mesh.name = 'Plate'; let was;
   mesh.write = (lines) => {
     const said = lines.join('|'); if (said === was) return; was = said;
     const W = c.width, H = c.height; g.fillStyle = '#d8ccb0'; g.fillRect(0, 0, W, H); g.strokeStyle = '#6d5a3a'; g.lineWidth = W * .018; g.strokeRect(W * .03, W * .03, W * .94, H - W * .06);

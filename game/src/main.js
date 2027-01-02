@@ -282,8 +282,8 @@ async function startClient() {
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
-  // the named dungeons: their doors outside, and the hall one is in
-  const openDungeons = () => import('./three/dungeons/index.js').then((m) => { if (!stopped) ctx.dungeons = m.initDungeons(ctx); }).catch((error) => console.warn('[dungeons] unavailable', error));
+  // the named dungeons, their doors outside and the hall one is in; then the towns and villages between the capitals
+  const openDungeons = () => import('./three/dungeons/index.js').then((m) => { if (!stopped) ctx.dungeons = m.initDungeons(ctx); return import('./three/places/index.js'); }).then((m) => { if (!stopped) ctx.places = m.initPlaces(ctx); }).catch((error) => console.warn('[dungeons] unavailable', error));
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
@@ -327,7 +327,7 @@ async function startClient() {
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
     ctx.wildlife?.dispose(); // wildlife
-    ctx.dungeons?.dispose();
+    ctx.dungeons?.dispose(); ctx.places?.dispose();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();

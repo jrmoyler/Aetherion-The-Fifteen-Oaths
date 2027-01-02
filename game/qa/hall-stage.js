@@ -4,15 +4,17 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createWorldLights } from '../src/three/world-lights.js';
 import { buildHall, buildPorch } from '../src/three/dungeons/hall.js';
 import { indoors, KEY_OFFSET } from '../src/three/dungeons/mood.js';
-import { DUNGEONS, puzzleOf } from '@shared/dungeons.js';
+import { createHazards } from '../src/three/dungeons/hazards.js';
+import { buildPlace } from '../src/three/places/hamlet.js';
+import { DUNGEONS, puzzleOf, hallOf, posts } from '@shared/dungeons.js';
 let R, hall, scene, L;
-export async function open(n, { w = 960, h = 540, low = false, porch = false } = {}) {
-  R ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(w, h); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(R.domElement);
+export async function open(n, { w = 960, h = 540, low = false, porch = false, place = '' } = {}) {
+  R ??= new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(w, h); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(R.domElement);
   hall?.dispose(); scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#000', .01); scene.background = new THREE.Color('#000'); scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
   L = createWorldLights(scene, { name: low ? 'low' : 'high', shadows: !low }); const t = performance.now();
-  if (porch) { hall = buildPorch(n, DUNGEONS[n - 1].name, { low }); scene.background.set('#9fb6cc'); scene.fog.density = .002; const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6f7a58', roughness: 1 })); g.receiveShadow = true; scene.add(g); }
+  if (porch || place) { hall = place ? buildPlace(place, { low, ground: (x, z) => Math.sin(x * .17) * .5 + Math.sin(z * .13 + 1) * .5 }) : buildPorch(n, DUNGEONS[n - 1].name, { low }); scene.background.set('#9fb6cc'); scene.fog.density = .002; const q = new THREE.PlaneGeometry(90, 90, 60, 60).rotateX(-Math.PI / 2), a = q.attributes.position; if (place) for (let i = 0; i < a.count; i++) a.setY(i, Math.sin(a.getX(i) * .17) * .5 + Math.sin(a.getZ(i) * .13 + 1) * .5); q.computeVertexNormals(); const g = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ color: '#6f7a58', roughness: 1 })); g.receiveShadow = true; scene.add(g); }
   else { hall = await buildHall(n, { low }); hall.puzzle(puzzleOf(n).start(7)); }
-  scene.add(hall.group); if (!porch) indoors(hall.dress, { scene, ...L, renderer: R });
+  scene.add(hall.group); if (!porch && !place) indoors(hall.dress, { scene, ...L, renderer: R });
   let tris = 0; hall.group.traverse((o) => { if (o.isMesh) tris += o.geometry.attributes.position.count / 3; });
   return { ms: Math.round(performance.now() - t), tris };
 }
@@ -21,4 +23,11 @@ export function shot({ eye, look, at = -1, fov = 60, out, solved }) {
   hall.show?.(at); if (out) hall.out(...out); if (solved) hall.puzzle(solved);
   L.sun.position.set(look[0], 0, look[2]).add(KEY_OFFSET); L.sun.target.position.set(look[0], 0, look[2]); scene.updateMatrixWorld(true);
   R.info.reset?.(); R.render(scene, cam); return { px: R.domElement.toDataURL('image/png').split(',')[1], calls: R.info.render.calls, tris: R.info.render.triangles };
+}
+/** The hall's own rule part way through gathering, in the room where it is fought with. */
+export function danger(n, kind, part = .55) {
+  const H = createHazards({ quality: {}, actors: {} }, hall), r = hallOf(n).rooms[4], ps = posts(n, 4);
+  const safe = kind === 'cold' || kind === 'charge' || kind === 'tide' ? ps.slice(1).map((p) => [p.x, p.z, kind === 'cold' ? 5 : 3]) : ps.slice(0, 4).map((p) => [p.x, p.z, 2.4]);
+  if (kind === 'sham') H.on({ op: 'sham', room: 4, real: 1, wind: 4 }); else if (kind === 'debt') H.on({ op: 'mark', id: 'x', ms: 4000 }); else if (kind === 'haze') for (const p of ps) H.on({ op: 'pool', x: p.x, z: p.z, r: 3.2, wait: 0, ms: 9000 }); else H.on({ op: 'flood', kind, room: 4, wind: 4, safe });
+  for (let i = 0; i < 20; i++) H.update(4 * part / 20, () => ({ x: r.cx, z: r.cz })); return H.count;
 }
