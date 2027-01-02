@@ -43,7 +43,7 @@ function colorsFor(key) {
     key, pal: p, style: RIBBON_STYLE[key] ?? 0,
     core: hdr(p.core, 1.7), hot: hdr(p.core, 1.25), mid: hdr(p.mid, 1.25), glow: hdr(p.mid, 1.6), rim: hdr(p.rim, 0.9),
     smoke: hdr(p.smoke, 0.55), light: hdr(p.light ?? p.mid, 1), decalMain: hdr(p.mid, 0.8), decalGlow: hdr(p.mid, 1.8),
-    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 2.1 : .8), dark: hdr(p.rim, 1.2) },
+    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 2.7 : .8), dark: hdr(p.rim, 1.2) },
   };
 }
 const COLOR_CACHE = new Map();
@@ -271,7 +271,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     // 4. what it leaves behind: the feet layer first, then the decal.
     if (lv.flash && lead) flash(c, at.x, at.y, at.z, { life: 0.06 + 0.04 * S, s0: 0.4 * S, s1: .8 * S, rays: c.pal.sigil[0], rayAmt: crit ? 0.9 : 0.35, intensity: lv.level === 'light' ? 0.4 : .6 });
     if (lv.ring && lead) ring(c, gx, gy + 0.06, gz, (lv.level === 'heavy' ? 1.3 : 0.95) * S, 0.26 + 0.05 * S, 0.035, n, crit ? .07 : 0);
-    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? .9 : lv.level === 'medium' ? 1.1 : Math.min(1.5, S), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
+    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? 1 : lv.level === 'medium' ? 1.25 : Math.min(1.55, S * 1.04), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
     if (crit) critMark(c, body, S, lead);
     if (lv.sparks) {
       if (kind === 'droplet') debris(c, 'droplet', at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir);
