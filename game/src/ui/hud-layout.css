@@ -100,6 +100,49 @@
 #ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
 @media (orientation: portrait) {
   #ui.is-touch .ae-belt { flex-direction: column; }
+  /* The objective is three short lines: what it is, where it is, and the key that faces it. Tips teach the sticks. */
+  #ui.is-touch .ae-story-objective { gap: 2px; }
+  #ui.is-touch .ae-story-objective__chapter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .03em; }
+  #ui.is-touch .ae-story-objective__action { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #ui.is-touch .ae-story-objective__hint { display: none; }
+  /* A great working's name has the objective's place while it is read. */
+  #ui.is-touch:has(.ae-ultcard:not([hidden])) .ae-help-dock, #ui.is-touch:has(.ae-ultcard:not([hidden])) .dl-tag, #ui.is-touch:has(.ae-moments > *) .ae-story-objective { visibility: hidden; }
+  /* One tidy column on the right: map, its keys, what you carry, points to spend. */
+  #ui.is-touch .ae-actionbar .ae-hotrow, #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 66px); }
+  /* What the Oath holds, and what works on the hero, stand over the stick: never on the hero. */
+  #ui.is-touch .ae-actionbar .ae-vow { left: var(--touch-left); transform: none; max-width: calc(100vw - var(--touch-left) - var(--touch-right) - var(--touch-key) * 3 - var(--touch-gap) * 3); flex-wrap: wrap; justify-content: flex-start; gap: 3px 7px; bottom: calc(var(--touch-bottom) + var(--touch-move-height) + 4px); }
+  #ui.is-touch .ae-actionbar .ae-vow::before, #ui.is-touch .ae-actionbar .ae-vow::after { display: none; }
+  #ui.is-touch .ae-buffs { inset: auto auto calc(var(--touch-bottom) + var(--touch-move-height) + 64px) var(--touch-left); max-width: 126px; row-gap: 16px; }
+  #ui.is-touch .ae-buff { width: 22px; height: 22px; padding: 3px; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__label { font-size: 12px; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__pips:not(.ae-vow__stock) { gap: 3px; }
+  #ui.is-touch .ae-actionbar .ae-vow .ae-vow__pips:not(.ae-vow__stock) i { width: 9px; height: 11px; }
+  /* left of the keys at the top, on the narrowest phone too */
+  #ui.is-touch .ae-help-dock { width: min(226px, var(--touch-vitals-width), calc(100vw - var(--touch-left) - var(--touch-right) - 158px)); }
+  #ui.is-touch .ae-ultcard { left: calc((100vw - 108px) / 2); top: calc(var(--touch-top) + 110px); box-sizing: border-box; min-width: 0; width: max-content; max-width: calc(100vw - 124px); padding-inline: 14px; }
+  #ui.is-touch .ae-ultcard__name { font-size: 19px; letter-spacing: .03em; }
+  #ui.is-touch .rf-mastery-btn { background-color: #12161ce0; }
+  /* A far event asks in one line under the vitals, never on them, and not while something is being fought. */
+  #ui.is-touch .ae-hud .cn-cta { left: var(--touch-left); right: auto; top: calc(var(--touch-top) + 64px); bottom: auto; transform: none; width: auto; min-width: 0; max-width: min(var(--touch-vitals-width), calc(100vw - var(--touch-left) - var(--touch-right) - 158px)); min-height: 0; padding: 4px 9px; gap: 6px; box-shadow: none; overflow: visible; }
+  #ui.is-touch .ae-hud .cn-cta .ar { width: 16px; height: 16px; font-size: 13px; }
+  #ui.is-touch .ae-hud .cn-cta::after { content: ''; position: absolute; inset: -9px 0; }
+  #ui.is-touch .ae-hud .cn-cta > span:last-child { display: block; min-width: 0; }
+  #ui.is-touch .ae-hud .cn-cta b { display: none; }
+  #ui.is-touch .ae-hud .cn-cta b + span { display: block; font: 600 12px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ui.is-touch:is(.in-combat, :has(.ae-unit--target:not([hidden])), :has(.ae-moments > *)) .ae-hud .cn-cta { display: none; }
+  #ui.is-touch:has(.cn-cta:not([hidden])) .ae-actionbar .ae-xpnext { visibility: hidden; }
+  /* What can be done here stands over the keys, beside the hero. */
+  #ui.is-touch .ae-interact { left: auto; right: var(--touch-right); transform: none; max-width: calc(50vw - var(--touch-right) - 8px); min-width: calc(var(--touch-key) * 3 + var(--touch-gap) * 2); box-sizing: border-box; }
+  /* A tip starts higher, in the line the next reward had, and keeps off the hero. */
+  #ui.is-touch:has(.ae-notes > :not([hidden])):not(:has(.ae-unit--target:not([hidden]))) { --touch-dock-top: calc(var(--touch-top) + 64px); }
+  #ui.is-touch:has(.ae-notes > :not([hidden])) :is(.cn-cta, .ae-actionbar .ae-xpnext) { visibility: hidden; }
+  /* An unlocked thing is read in the middle; what is carried waits under it. */
+  #ui.is-touch:has(.ld-card) :is(.ae-hotrow, .rf-mastery-btn) { visibility: hidden; }
+  #ui.is-touch { --toast-lift: calc(var(--touch-bottom) + var(--touch-move-height) + 38px); }
+  #ui.is-touch .ae-actionbar .ae-vow:not([hidden]) { padding: 4px 7px; background: #0b1016b8; border-radius: 3px; }
+  /* The next thing to come: under the vitals, until a target needs the place. */
+  #ui.is-touch .ae-actionbar .ae-xpnext { left: var(--touch-left); bottom: auto; top: calc(var(--touch-top) + 66px); transform: none; position: fixed; max-width: var(--touch-vitals-width); }
+  #ui.is-touch:has(.ae-unit--target:not([hidden])) .ae-actionbar .ae-xpnext, #ui.is-touch:has(.bossbar.is-on) .ae-actionbar .ae-xpnext { visibility: hidden; }
   #ui.is-touch .ae-ult__say { bottom: calc(100% + (var(--touch-key) + var(--touch-gap)) * 2 + 12px); }
   #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + var(--touch-map-height) + 214px); }
   /* passing words stand on open ground above the stick, and above fresh spoils */
@@ -143,3 +186,5 @@ body:has(> .ae-combat-danger:not([hidden])) #ui :is(.cn-coach, .ae-ow-hint), #ui
 #ui.is-touch .ae-xpnext { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); padding: 5px 10px; font-size: 12px; background: #120b08b8; overflow: visible; pointer-events: auto; } /* over the belt */
 #ui.is-touch .ae-xpnext::after { content: ''; position: absolute; inset: -12px 0 -4px; }
 #ui.is-touch:is(.in-combat, :has(.ae-interact:not([hidden]))) .ae-xpnext { visibility: hidden; }
+/* A small window on a desk: the call to an event keeps between the objective and the map. */
+@media (max-width: 1100px) { #ui:not(.is-touch) .ae-hud .cn-cta { max-width: 290px; } }
