@@ -157,6 +157,7 @@ function toward(S, e, x, z, step, stop = 0.8) {
 function relocate(S, p, x, z) {
   // Walls are known only to the client: it may stop short of one, once, anywhere along the way (see onMove).
   p.short = { x: p.x, z: p.z, until: S.t + 1200 };
+  if (p.hall) return S.place(p, x, z, 'ability'); // kept inside the hall by place
   S.place(p, clamp(x, -WORLD_HALF + 2, WORLD_HALF - 2), clamp(z, -WORLD_HALF + 2, WORLD_HALF - 2), 'ability');
 }
 const after = (S, a, seconds, fn) => { a.q.push({ at: S.t + seconds * 1000, n: a.seq++, fn }); };

@@ -65,7 +65,7 @@ test('the ladder says done, next and how far, and keeps its secret until it is e
   assert.match(nextLine(1), /^Next: A familiar at level 2$/); assert.equal(nextLine(30), ''); assert.deepEqual(nextUnlocks(30), []);
   assert.notEqual(rows.at(-1).name, UNLOCK_BY_ID['old-camp'].name); assert.equal(ladder(30).at(-1).name, UNLOCK_BY_ID['old-camp'].name);
   assert.doesNotMatch(nextLine(29), /old camp/i);
-  assert.deepEqual(openedBetween(3, 5).map((u) => u.id), ['banner', 'lanterns']);
+  assert.deepEqual(openedBetween(3, 5).map((u) => u.id), ['home', 'banner', 'lanterns']);
   for (const bad of [undefined, null, NaN, 'x', -4]) { assert.equal(opens('familiar', bad), false); assert.equal(ladder(bad).length, UNLOCKS.length); }
   assert.equal(opens('constructor', 30), false); assert.ok(spoken(UNLOCKS[0], 0).name);
 });

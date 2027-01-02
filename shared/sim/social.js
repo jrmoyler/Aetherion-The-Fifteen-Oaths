@@ -2,6 +2,7 @@
 // player-to-player trading. Everything is server-authoritative and every request is re-validated
 // here (the offline LocalServer calls the sim without server/lib/validate.js). Functions take the
 // simulation instance `S` (see index.js) as their first argument. See shared/protocol.js "SOCIAL".
+import { matchHostile } from './wars.js';
 import { warZoneAt, inSafeZone, WAR_ZONES } from './world.js';
 import { addItem } from './items.js';
 import { q2 } from './util.js';
@@ -132,6 +133,8 @@ const ownerOf = (e) => (e.k === 'p' ? e : e.ownerEnt ?? null);
 export function pvpHostile(a, b) {
   const pa = ownerOf(a), pb = ownerOf(b);
   if (!pa || !pb || pa === pb || !pa.alive || !pb.alive) return false;
+  const match = pa.match || pb.match ? matchHostile(pa, pb) : null; // wars.js: sides decide, and nobody outside is drawn in
+  if (match !== null) return match;
   if (pa.duelLive && pb.duelLive && pa.duel === pb.duel) return true;
   if (!pa.pvpEff || !pb.pvpEff) return false;
   if (pa.party != null && pa.party === pb.party) return false;

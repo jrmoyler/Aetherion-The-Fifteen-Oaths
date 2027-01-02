@@ -18,6 +18,11 @@ export function estateGround(x, z, elevation) {
   return terrace(x,z,elevation);
 }
 
+/** The war grounds (shared/wars.js): no tree or boulder there, so that the routes are what their plan says. */
+export const WAR_FIELDS = Object.freeze([[840, -1165, 82], [1150, 855, 78], [-1925, -240, 80]]);
+export const openField = (x, z) => WAR_FIELDS.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
+const keepYard = (x, z) => (x - 840) ** 2 + (z + 1183) ** 2 < 27 * 27; // Hourglass Keep is paved
+
 export function cultivated(x, z) {
-  return inWard(x,z) || onApproach(x,z) || ESTATES.some(p => Math.abs(x-p.x) < 17 && Math.abs(z-p.z) < 39);
+  return keepYard(x,z) || inWard(x,z) || onApproach(x,z) || ESTATES.some(p => Math.abs(x-p.x) < 17 && Math.abs(z-p.z) < 39);
 }

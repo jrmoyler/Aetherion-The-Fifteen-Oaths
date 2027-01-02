@@ -315,8 +315,9 @@ export function createHud(ui) {
   // ----- region
   let regionId = null;
   // The ground under the player, as Biome Triad's surface layer reads it (wet, iced, burning...), follows the realm name.
-  let regionLabel = '', groundLabel = '';
-  const paintRegion = () => { regionChip.textContent = groundLabel || regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); }; // the realm itself is named on the minimap; this line is for places inside it
+  let regionLabel = '', groundLabel = '', placeLabel = '';
+  const paintRegion = () => { regionChip.textContent = groundLabel || placeLabel || regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); }; // the realm itself is named on the minimap; this line is for places inside it
+  ui.ctx.bus.on('world:where', ({ text }) => { placeLabel = text || ''; paintRegion(); }); // a town, a road, a quarter of a city, a room underground
   ui.ctx.bus.on('world:ground', ({ text }) => { groundLabel = text || ''; paintRegion(); });
   function setRegion(oath, { announce = true } = {}) {
     if (!oath || oath.id === regionId) return;

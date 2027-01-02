@@ -1,0 +1,25 @@
+// Everything that stands in the open world picks its own ground, each by its own rules. Here they are laid over one another:
+// no home plot, lived-in place, event yard, proving ground, dungeon door or war ground may stand on another's.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSim } from '../../shared/sim/index.js';
+import { siteOf } from '../../shared/sim/regional.js';
+import { HOME_PLOTS } from '../../shared/home-ground.js';
+import { WAR_FIELDS } from '../../shared/estates.js';
+import { OATHS } from '../../shared/oaths.js';
+
+for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
+  const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
+  const claim = (what, x, z, r) => { assert.ok(Number.isFinite(x) && Number.isFinite(z), what); claims.push({ what, x, z, r }); };
+  for (const o of OATHS) {
+    const { yard, plots } = HOME_PLOTS[o.id]; claim(`home yard ${o.id}`, yard[0], yard[1], 6); plots.forEach((p, i) => claim(`home plot ${o.id}.${i}`, p[0], p[1], 10));
+    const at = siteOf(S, o.id); assert.ok(at, `event yard ${o.id}`); claim(`event yard ${o.id}`, at.x, at.z, 14);
+    const rite = S.rites.yards.get(o.id); assert.ok(rite, `proving ground ${o.id}`); claim(`proving ground ${o.id}`, rite.x, rite.z, 9);
+  }
+  for (const p of S.places) claim(`place ${p.key}`, p.x, p.z, 15);
+  for (const d of S.dungeonDoors) claim(`dungeon door ${d.n}`, d.x, d.z, 6);
+  for (const [x, z, r] of WAR_FIELDS) claim('war ground', x, z, r);
+  const over = [];
+  claims.forEach((a, i) => { for (const b of claims.slice(i + 1)) { if (a.what.startsWith('home') && b.what.startsWith('home')) continue; const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < a.r + b.r) over.push(`${a.what} and ${b.what}: ${d.toFixed(1)} m apart`); } });
+  assert.deepEqual(over, []);
+});

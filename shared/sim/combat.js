@@ -5,6 +5,7 @@ import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
 import { ELEMENT_STATUS, LIGHT_MANA, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
+import { matchBlow } from '../wars.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
@@ -268,7 +269,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!opts.dot) mul *= 0.9 + S.rng() * 0.2;
   const credit = creditOf(S, src);
   const pvp = isPvp(credit, dst);
-  if (pvp) mul *= PVP_DAMAGE_MUL;
+  if (pvp) mul *= PVP_DAMAGE_MUL * (dst.match ? matchBlow(!!credit.bot, !!dst.bot) : 1);
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
   let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
   // A creature short of a guardian never takes a hero from full to nothing in one blow: the first mark is the lesson.

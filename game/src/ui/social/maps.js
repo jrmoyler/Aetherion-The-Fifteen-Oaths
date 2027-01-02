@@ -3,8 +3,9 @@
 // world-map transform is recovered from where the map draws its base raster (no changes to worldmap.js).
 import { h } from '../dom.js';
 import { prefs } from '../prefs.js';
+import { GROUNDS } from '@shared/wars.js';
 
-const PARTY = '#86e08c', WAR = 'rgba(255,74,58,', DUEL = '#ffa040';
+const PARTY = '#86e08c', WAR = 'rgba(255,74,58,', DUEL = '#ffa040', FIELD = '#e9d3a0';
 
 export function createMapOverlays(env) {
   const { ui, gs } = env;
@@ -36,6 +37,10 @@ export function createMapOverlays(env) {
     const rotate = !!prefs.get('minimapRotate');
     g.save(); g.translate(w / 2, hh / 2); if (rotate) g.rotate(-gs.heading());
     const X = (x) => (x - p.x) * s, Y = (z) => -(z - p.z) * s;
+    for (const f of GROUNDS) { // the war grounds: a quiet ring, for nobody is drawn in by walking there
+      g.strokeStyle = FIELD; g.lineWidth = 1.5; g.beginPath(); g.arc(X(f.x), Y(f.z), f.r * s, 0, Math.PI * 2); g.stroke();
+      if (gs.you?.wars?.match?.f === f.id) for (const q of f.nodes ?? (f.heart ? [f.heart] : [])) { g.fillStyle = FIELD; g.fillRect(X(f.x + q.x) - 3, Y(f.z + q.z) - 3, 6, 6); }
+    }
     for (const z of s0.warZones ?? []) {
       g.strokeStyle = `${WAR}.85)`; g.fillStyle = `${WAR}.10)`; g.lineWidth = 1.5; g.setLineDash([4, 3]);
       g.beginPath(); g.arc(X(z.x), Y(z.z), z.r * s, 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]);
@@ -96,6 +101,10 @@ export function createMapOverlays(env) {
     const s = xf.size / (half * 2);
     const X = (x) => xf.x0 + (x + half) * s, Y = (z) => xf.y0 + (half - z) * s;
     g.font = `600 12px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`; g.textAlign = 'center';
+    for (const f of GROUNDS) {
+      const x = X(f.x), y = Y(f.z); g.strokeStyle = FIELD; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 5, y + 6); g.lineTo(x - 5, y - 7); g.lineTo(x + 6, y - 4); g.lineTo(x - 5, y - 1); g.stroke();
+      g.fillStyle = '#f0e2bd'; g.strokeStyle = 'rgba(10,10,14,.8)'; g.lineWidth = 3; g.strokeText(f.name, x, y + 20); g.fillText(f.name, x, y + 20);
+    }
     for (const z of s0.warZones ?? []) {
       g.strokeStyle = `${WAR}.9)`; g.fillStyle = `${WAR}.14)`; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.arc(X(z.x), Y(z.z), Math.max(6, z.r * s), 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]);
