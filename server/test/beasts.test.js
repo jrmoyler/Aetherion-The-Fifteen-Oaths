@@ -112,6 +112,10 @@ test('the realm accepts a hull on deep water, a long slow fall and a while on th
   const deep = (x, z) => waterLevelAt(x, z) - sampleTerrain(x, z).h > 2.5, [x, z] = row(OATH_BY_ID['oath-04'].center, deep);
   S.place(p, 103, 281, 'test'); call('tidal-skimmer'); S.place(p, x, z, 'test'); let out = [];
   for (let i = 0; i < 30; i++) out.push(...step(x + i * 1.2, waterLevelAt(x + i * 1.2, z) - .12, z)); assert.deepEqual(sent(out).filter((r) => r !== 'test'), []); assert.ok(p.x > x + 30);
+  // a swimmer can call it alongside and step up; the stag still will not come
+  send(sim, p, { t: 'mount', on: false }); run(sim, 1.2); send(sim, p, { t: 'beasts', op: 'mount', kind: 'stag' }); send(sim, p, { t: 'mount', on: true }); assert.ok(!p.mount);
+  const at = [p.x, p.z]; out = [...step(at[0], waterLevelAt(...at) - 1.3, at[1])]; send(sim, p, { t: 'beasts', op: 'mount', kind: 'tidal-skimmer' }); send(sim, p, { t: 'mount', on: true }); assert.equal(p.mount, 'tidal-skimmer');
+  out.push(...step(at[0], waterLevelAt(...at) - .12, at[1]), ...step(at[0] + 1, waterLevelAt(...at) - .12, at[1])); assert.deepEqual(sent(out).filter((r) => r !== 'test'), []); assert.ok(p.y > waterLevelAt(...at) - .3);
   for (let i = 0; i < 20; i++) out.push(...step(p.x + 6, p.y, z)); assert.ok(sent(out).includes('speed'), 'no faster than it is');
   S.place(p, 103, 281, 'test'); call('reedwing-glider'); run(sim, 1); let y = p.y, v = 10.4, px = p.x; out = [];
   for (let i = 0; i < 60; i++) { v = Math.max(v < 0 ? -3.2 : -42, v - (v < 0 ? 9.6 : 24) * .1); y = Math.max(sampleTerrain(px, p.z).h, y + v * .1); px += .8; out.push(...step(px, y, p.z)); } assert.deepEqual(sent(out).filter((r) => r !== 'test'), []);

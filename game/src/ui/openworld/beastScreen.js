@@ -32,7 +32,7 @@ export function createBeastScreen(ui) {
     const b = have ? act(ui, `${shape ? 'shape' : 'mount'}-${m.id}`, chosen ? (shape ? 'Set it aside' : 'Answers') : shape ? 'Borrow it' : 'Choose', () => send(shape ? { op: 'shape', kind: chosen ? null : m.id } : { op: 'mount', kind: m.id }), { primary: !chosen, disabled: chosen && !shape }) : pips(Math.min(n, need), need);
     return h('li', { class: `ae-beast-ride${chosen ? ' is-chosen' : ''}${have ? '' : ' is-away'}` }, mark(m.oath), h('span', { class: 'tx' }, h('strong', null, m.name, mine ? h('em', null, 'your Oath') : null), h('small', null, have ? m.how : `To be known here: ${todo.slice(0, 2).join('; ')}${todo.length > 2 ? '; and more' : ''}.`)), b);
   }
-  const order = (v, list, held) => [...list].sort((a, b) => held.includes(b.id) - held.includes(a.id) || known(v, b.oath) - known(v, a.oath));
+  const order = (v, list, held, own) => [...list].sort((a, b) => (b.oath === own) - (a.oath === own) || held.includes(b.id) - held.includes(a.id) || known(v, b.oath) - known(v, a.oath));
 
   function here(v) {
     const r = v.here; if (!r) return h('p', { class: 'ae-ow-empty' }, 'No animals keep to this ground.');
@@ -64,9 +64,9 @@ export function createBeastScreen(ui) {
         section('How to know them', h('p', { class: 'ae-ow-note' }, 'Walk up softly and stand still until you have seen what it is doing. They feed by day, shelter from rain and at night, and go to new ground after rain. Work at the waymark brings more of them. Know three things about an animal and its realm will lend you a mount; know all four and it will lend you a shape.'))),
       pane('main', 'is-main',
         section('What answers your call', h('p', { class: 'ae-ow-note' }, `${shape ? `${shape.name} first, then the ${mount.name} while the shape rests.` : `The ${mount.name}.`} ${key ? `Press ${key}.` : 'Use the mount button.'}`),
-          h('ul', { class: 'ae-beast-rides' }, ...order(v, MOUNTS, v.mounts).map((m) => ride(v, m, m.oath === own, m.id === v.mount, false)))),
+          h('ul', { class: 'ae-beast-rides' }, ...order(v, MOUNTS, v.mounts, own).map((m) => ride(v, m, m.oath === own, m.id === v.mount, false)))),
         section('Borrowed shapes', h('p', { class: 'ae-ow-note' }, can ? `A shape lasts some moments and then rests for ${SHAPE_REST_MS / 1000} seconds. Everyone can see you, and a real blow ends it.` : `No shape will hold you before level ${UNLOCK_BY_ID.shape.level}.`),
-          can ? h('ul', { class: 'ae-beast-rides' }, ...order(v, SHAPES, v.shapes).map((m) => ride(v, m, m.oath === own, m.id === v.shape, true))) : null),
+          can ? h('ul', { class: 'ae-beast-rides' }, ...order(v, SHAPES, v.shapes, own).map((m) => ride(v, m, m.oath === own, m.id === v.shape, true))) : null),
         section('Your notes', notes(v))));
   }
   // Distances change as you look, so the side is drawn again now and then while it stands open.

@@ -442,12 +442,14 @@ export function onMount(S, p, msg) {
   if (p.mount || !p.alive || p.casting || isHeld(p) || S.t < m.mountAt) return;
   if (!mountUnlocked(p)) return S.sysTo(p, 'No mount answers you yet. Finish the first chapter of your Oath\'s story.');
   if (p.combatUntil > S.t) return S.sysTo(p, 'You cannot call a mount in the middle of a fight.');
-  const h = heightAt(p.x, p.z);
-  if (waterLevelAt(p.x, p.z) - h > SWIM_DEPTH) return S.sysTo(p, 'A mount will not come into deep water.');
   if (m.mode === 'glide') return;
   // A borrowed shape when one is chosen and rested, otherwise the chosen mount, otherwise the stag.
-  const w = p.beasts, shape = w?.shape && opens('shape', p.lvl) && S.t >= w.restAt;
-  p.mount = shape ? w.shape : w?.mount ?? MOUNT.id; m.shapeUntil = shape ? S.t + rideOf(p.mount).seconds * 1000 : 0; m.cool = null; m.mode = 'ride'; m.mountAt = S.t + MOUNT.summonMs;
+  const w = p.beasts, shape = w?.shape && opens('shape', p.lvl) && S.t >= w.restAt, kind = shape ? w.shape : w?.mount ?? MOUNT.id;
+  if (waterLevelAt(p.x, p.z) - heightAt(p.x, p.z) > SWIM_DEPTH) {
+    if (!rideOf(kind).float) return S.sysTo(p, 'A mount will not come into deep water.');
+    m.settle = true; // it lifts the swimmer out to stand on it
+  }
+  p.mount = kind; m.shapeUntil = shape ? S.t + rideOf(p.mount).seconds * 1000 : 0; m.cool = null; m.mode = 'ride'; m.mountAt = S.t + MOUNT.summonMs;
   S.ev({ type: 'mount', id: p.id, on: true, mt: p.mount }, p.x, p.z);
 }
 

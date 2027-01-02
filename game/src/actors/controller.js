@@ -100,7 +100,7 @@ export class PlayerController {
   mountBlocked() {
     const p = this.actor.root.position, c = this.ctx.collision;
     if (this.actor.alive === false || this.frozen) return 'now';
-    if (this.swimming) return 'water';
+    if (this.swimming) return this.ctx.net?.send ? null : 'water'; // a hull comes to a swimmer: the sim knows what would answer
     if (!this.grounded || this.glide) return 'air';
     if (c?.ceilingAt && c.ceilingAt(p.x, p.z, 1.1, p.y + 1.2, p.y + 4.2) < Infinity) return 'roof';
     if (c?.segmentHit) for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (c.segmentHit(p.x, p.y + 1.1, p.z, p.x + dx, p.y + 1.1, p.z + dz, 0.2, false) < 1) return 'room';
