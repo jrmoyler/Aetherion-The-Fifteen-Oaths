@@ -10,6 +10,7 @@ import { sparing } from './trim.js';
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { withFoeRim } from '../char-material-rim.js';
+import { bindFlash } from '../hit-flash.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
 import { measureRig, kitMeshes, MATS } from './kit.js';
@@ -63,6 +64,7 @@ function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
   for (const m of kit.meshes) { if (S.tier !== 'pet') withFoeRim(m.material); S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
+  for (const m of kit.meshes) bindFlash(actor, m);
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }
@@ -93,7 +95,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   S.motion = motion;
   // Existing lit anatomy (eyes, enamel, inlays) charges with the strike on every tier, not only on bosses.
   for (const mesh of body.meshes) { const m = mesh.material; if (!m?.emissive || !(m.name === 'glow' || m.name === 'kin' || mesh.name.endsWith('__inlay'))) continue; S.lights.push({ material: m, idle: m.emissiveIntensity, cap: Math.max(m.emissiveIntensity, lightCap(m)) }); }
-  if (tier !== 'game') {
+  if (tier !== 'game' && !creature.own) { // one of the altered is whole as it is
     S.rig = measureRig(body.meshes);
     if (S.rig) {
       const recipe = tier === 'boss' && !rank;
@@ -102,7 +104,12 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         const sculpted = isKin(body), key = ['dress', url, creature.id, tier, rank, element, low].join('|');
         wear(S, actor, share(key, () => buildDress(S.rig, { archetype: arch, element, tier, rank, palette: tint, sculpted, low, seed: 1 + hashOf(creature.id) * 50 })), key, env);
       } else S.boss = loadBosses().then((mod) => {
-        if (states.get(actor) !== S || actor.body !== body || !mod.BOSSES[creature.id]) return;
+        if (states.get(actor) !== S || actor.body !== body) return;
+        if (mod.PEOPLE[creature.id]) { // a person: dressed for the part, and never burnt in or broken up
+          const key = ['person', url, creature.id, low].join('|'); wear(S, actor, share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low)), key, env); env.warm?.(actor.root);
+          S.title = mod.PEOPLE[creature.id].title; S.growFor = mod.growFor; applyPhase(S, S.phase); return;
+        }
+        if (!mod.BOSSES[creature.id]) return;
         const key = ['boss', url, creature.id, low].join('|'), built = share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low));
         S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
         mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });

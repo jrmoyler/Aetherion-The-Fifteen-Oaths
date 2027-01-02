@@ -1,15 +1,17 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "budget-baseline",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "profile": "baseline",
       "validation_status": "UNVALIDATED_HYPOTHESIS",
@@ -54,9 +56,10 @@
     },
     {
       "id": "budget-mid",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "profile": "mid",
       "validation_status": "UNVALIDATED_HYPOTHESIS",
@@ -101,9 +104,10 @@
     },
     {
       "id": "budget-high",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "profile": "high",
       "validation_status": "UNVALIDATED_HYPOTHESIS",

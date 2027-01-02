@@ -26,7 +26,9 @@ All numbered topics below are PROPOSED unless a sentence explicitly says LOCKED 
 
 ## 04. Leadership
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Neris Vale advocates open research while maintaining exclusive antidote licenses to fund safety work. They must confront whether genuine public benefit can justify keeping communities dependent on one company's remedy.
+[PROPOSED; SRC-WORLD-PROPOSAL] Neris Vale advocates open research while maintaining exclusive antidote licenses to fund safety work. She must confront whether genuine public benefit can justify keeping communities dependent on one company's remedy.
+
+[LOCKED; SRC-FOUNDER-STORY-ANSWERS] Behind her mask is an ordinary face, scarred at the corner of the mouth by the first batch of filter, which she tested on herself before anyone else. She let people think that the mask was only for the fumes.
 
 ## 05. NPCs
 

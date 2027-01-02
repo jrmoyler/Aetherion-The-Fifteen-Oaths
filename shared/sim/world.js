@@ -170,7 +170,7 @@ export function buildLairs(seed) {
 
 /**
  * Contested border war zones: named points of interest on three region boundaries (the midpoint
- * of a covenant road between two sanctuaries). Everyone inside is auto-flagged for PvP. Pure data,
+ * of a covenant road between two sanctuaries). Walking in flags nobody: heroes raise the banner there by choice. Pure data,
  * shared with the client through welcome.world.warZones.
  */
 export const WAR_ZONE_RADIUS = 110;

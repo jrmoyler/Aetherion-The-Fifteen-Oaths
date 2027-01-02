@@ -9,6 +9,7 @@
 // tints per realm mood.
 import { Color, ShaderChunk, Vector3, Vector4 } from 'three';
 import { rimParams } from './char-material-model.js';
+import { AIR } from './aerial.js';
 
 export const RIM_UNIFORMS = {
   cmRimColor: { value: new Color(.16, .18, .22) },
@@ -153,7 +154,9 @@ export function updateRim(renderer, scene, camera) {
     skyColor: hemi ? [hemi.color.r, hemi.color.g, hemi.color.b] : [.6, .7, .9],
     hemiIntensity: hemi?.intensity ?? .6,
   });
-  RIM_UNIFORMS.cmRimColor.value.setRGB(r.color[0], r.color[1], r.color[2]);
+  // By day a body's edge takes the realm's warm colour at its purest: the one accent the land does not have.
+  const k = .3 * AIR.daylight, top = Math.max(...r.color) * k;
+  RIM_UNIFORMS.cmRimColor.value.setRGB(...r.color.map((c, i) => c * (1 - k) + AIR.accent[i] * top));
   RIM_UNIFORMS.cmRimPower.value = r.power;
 }
 

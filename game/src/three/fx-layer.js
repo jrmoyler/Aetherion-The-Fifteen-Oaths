@@ -19,11 +19,15 @@ import { createSignatures } from './signature-fx.js';
 import { flightAt } from './signature-flight.js';
 import { signatureOf } from '../../../shared/signatures.js';
 import { createFxSystems } from './fx-systems.js';
-import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
+import { createStatusMark } from './fx-status.js';
+import { createVolumes } from './fx-volume.js';
+import { moveFacts } from './fx-facts.js';
+import { FACE, FORM, PALE, formRecipe, paleOf, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
-import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
+import { CUT, bladeArc, slashEdge, facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
 import { BOLT_GRACE, BOLT_TURN } from '../../../shared/sim/combat.js';
+import { windAt } from '../../../shared/environment.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 
 const UP = new Vector3(0, 1, 0);
@@ -32,7 +36,6 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const SHELL_MODE = { ice: 0, shield: 1, miasma: 2, heat: 3, wet: 4, glow: 5 };
 // Ribbon width behind a bolt. A thrown solid leaves a scratch in the air; a flame or a curse leaves a wake.
 const WAKE = { frost: .055, crystal: .055, earth: .07, tech: .045, light: .05, storm: .05, sound: .06, motion: .05, time: .06, fire: .15, shadow: .13, void: .13, poison: .12 };
-const SMOKY = new Set(['earth', 'fire', 'force', 'gravity', 'shadow', 'poison', 'void', 'storm', 'tech']);
 
 function colorsFor(key) {
   const p = fxPalette(key);
@@ -40,7 +43,7 @@ function colorsFor(key) {
     key, pal: p, style: RIBBON_STYLE[key] ?? 0,
     core: hdr(p.core, 1.7), hot: hdr(p.core, 1.25), mid: hdr(p.mid, 1.25), glow: hdr(p.mid, 1.6), rim: hdr(p.rim, 0.9),
     smoke: hdr(p.smoke, 0.55), light: hdr(p.light ?? p.mid, 1), decalMain: hdr(p.mid, 0.8), decalGlow: hdr(p.mid, 1.8),
-    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 1.5 : .8), dark: hdr(p.rim, 1.2) },
+    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 2.7 : .8), dark: hdr(p.rim, 1.2) },
   };
 }
 const COLOR_CACHE = new Map();
@@ -54,16 +57,31 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const root = new Group(); root.name = 'ActionFX'; ctx.scene.add(guardEffects(root));
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
+  const volumes = createVolumes(root, ctx.quality?.name === 'ultra' ? 'ultra' : tier.name);
   const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);
   const signs = createSignatures(root, tier, () => ctx.render?.sun);
   const traces = createCastTraces(ctx, root, bodies);
-  let clock = 0;
+  let clock = 0, others = 0;
+  /** Who the smoke goes round, and the wind it goes with. Filled in place. */
+  const people = [null, null, null], airs = { sun: null, hemi: null, flow: { x: 0, z: 0 }, people, motion: 1, flash: 1 };
+  function breathe() {
+    const p = ctx.actors?.player ?? null; airs.sun = ctx.render?.sun ?? null; airs.hemi = ctx.render?.hemi ?? null; airs.motion = calm() ? .4 : 1; airs.flash = flashOf();
+    people[0] = p; people[1] = ctx.combat?.target ? ctx.actors?.get?.(ctx.combat.target) ?? null : null;
+    if (p?.position) windAt(p.position.x, p.position.z, ctx.clock?.time ?? clock, airs.flow); return airs;
+  }
+  /** 0 over dark or green ground, 1 over snow or dry sand in daylight: the forms choose deep colours there (fx-forms.js). */
+  let paleAt = -9, pale = 0;
+  function paleness() {
+    if (clock - paleAt < .4 && clock >= paleAt) return pale; paleAt = clock;
+    const p = ctx.actors?.player?.position, c = p && ctx.surface?.under?.(p.x, p.z)?.colour;
+    return pale = c ? paleOf(c, ctx.surface.sample?.(p.x, p.z), ctx.render?.sun?.intensity, ctx.render?.hemi?.intensity) : 0;
+  }
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
   const pixelHeight = () => ctx.postprocessing?.field?.y ?? ctx.renderer?.domElement?.height ?? 720;
   const calm = () => !!ctx.actors?.orbit?.reducedMotion, flashOf = () => ctx.flashScale ?? 1;
   /** Throw this element's shapes, scaled to the tier. Reduced motion keeps the shapes and thins the count. */
   const shapes = (c, at, o = {}) => throwForms(sys.forms, c.key, c.form, at, { ...o, amount: (o.amount ?? 1) * (.45 + .55 * tier.particles) * (calm() ? .7 : 1) });
-  const _eye = new Vector3();
+  const _eye = new Vector3(), _lamp = new Vector3();
   /** Where a blow on a body shows: on the side of it that faces the player. */
   function skin(x, y, z, r, to) { const cam = camera(); to.set(x, y, z); if (cam) { _eye.copy(cam.position).sub(to); const l = _eye.length(); if (l > .1) to.addScaledVector(_eye, Math.min(r, l * .4) / l); } return to; }
   const near = (p, d = 80) => { const c = camera(); return !c || c.position.distanceTo(p) < d; };
@@ -104,13 +122,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       sys.streaks.store.spawn(x, y, z, _d.x, _d.y, _d.z, { color: Math.random() < 0.4 ? c.core : c.glow, life: rand(0.14, 0.34) * (jitter ? 0.6 : 1), size: rand(0.012, 0.026) * Math.max(0.8, scale), sizeEnd: 1, gravity: jitter ? 2 : 9, drag: 2.2 });
     }
   }
-  function smoke(c, x, y, z, count, scale = 1) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, r = rand(0.1, 0.5) * scale;
-      sys.soft.store.spawn(x + Math.cos(a) * r, y + rand(0, 0.3), z + Math.sin(a) * r, Math.cos(a) * rand(0.4, 1.2) * scale, rand(0.3, 0.9), Math.sin(a) * rand(0.4, 1.2) * scale,
-        { color: c.smoke, life: rand(0.7, 1.3), size: rand(0.45, 0.7) * scale, sizeEnd: rand(1.2, 1.8) * scale, gravity: -0.15, drag: 1.8, shape: 0, alpha: 0.38 });
-    }
-  }
+  /** What a blow does to the air: the school's own smoke, steam, dust or dark, lit by the sun (fx-volume.js). */
+  function smoke(c, x, y, z, count, scale = 1, o = undefined) { volumes.burst(c.key, c.glow, x, y, z, { count, scale, ...o }); }
 
   // ---- timed mesh helpers --------------------------------------------------------------------
   /** A flash that lives `life` s at a fixed point (or follows `follow()`), growing from s0 to s1. */
@@ -258,16 +271,17 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     // 4. what it leaves behind: the feet layer first, then the decal.
     if (lv.flash && lead) flash(c, at.x, at.y, at.z, { life: 0.06 + 0.04 * S, s0: 0.4 * S, s1: .8 * S, rays: c.pal.sigil[0], rayAmt: crit ? 0.9 : 0.35, intensity: lv.level === 'light' ? 0.4 : .6 });
     if (lv.ring && lead) ring(c, gx, gy + 0.06, gz, (lv.level === 'heavy' ? 1.3 : 0.95) * S, 0.26 + 0.05 * S, 0.035, n, crit ? .07 : 0);
-    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? .72 : lv.level === 'medium' ? .95 : Math.min(1.45, S), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
+    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? 1 : lv.level === 'medium' ? 1.25 : Math.min(1.55, S * 1.04), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
     if (crit) critMark(c, body, S, lead);
     if (lv.sparks) {
       if (kind === 'droplet') debris(c, 'droplet', at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir);
       else sparks(c, at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir, 0.9, !!c.pal.jitter);
     }
     if (lv.debris && kind !== 'droplet') debris(c, kind, at.x, lv.level === 'tick' ? hy : gy + 0.25 + (hy - gy) * 0.4, at.z, tierCount(lv.debris * (lead ? .7 : .3), tier), S * (lv.level === 'tick' ? 0.6 : 1), dir);
-    if (lead && lv.level !== 'tick' && lv.level !== 'light' && SMOKY.has(c.key)) smoke(c, gx, gy + 0.1, gz, tierCount(3 * S, tier), S);
+    if (lead && lv.level !== 'tick' && lv.level !== 'light') smoke(c, gx, gy + .05, gz, 3 * S, .8 * S, { dir, alpha: .8 });
     if (lv.decal && lead) decal(c, gx, gy, gz, (lv.level === 'heavy' ? 1.0 : 0.72) * S, lv.level === 'heavy' ? 9 : 6, n);
-    if (lv.light && lead) sys.light(c.light, at.x, hy + 0.4, at.z, 5 * S * (.5 + .5 * flashOf()), 4.5 * S, 0.13 + 0.05 * S);
+    // A lamp inside a body burns one white spot on it: it stands a stride off, on the player's side.
+    if (lv.light && lead) { skin(at.x, hy + .5, at.z, .7, _lamp); sys.light(c.light, _lamp.x, _lamp.y, _lamp.z, 6.5 * S * (.5 + .5 * flashOf()), 4.5 * S + .6, 0.13 + 0.05 * S); }
     if (lv.distort && lead && tier.distortion) distortion(at.x, hy, at.z, c.pal.haze ? 2.2 * S : 2.6 * S, c.pal.haze ? 0.6 : 0.26, c.pal.haze ? 1 : 0, c.pal.haze ? 0.4 : 0.42);
     if (hit) lastBlow = { dst: hit.dst, key: c.key, at: clock };
     return { level: lv.level, key: c.key, get done() { return true; }, stop() {} };
@@ -282,7 +296,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (own) { sys.forms.spawn(FORM.star, FACE.camera, x, body.y, z, 0, 0, 0, 0, 0, 0, 1.05 * S, 1.45 * S, .18, 0, c.form.mid, c.form.core, 0, 0, 0, .1, .03, .7, Math.random()); shapes(c, { ...body, y: y + 1.5 }, { size: .8 * S, amount: .8, lift: 1.4, residue: false, hold: 1.5 }); }
     ring(c, x, y + 0.07, z, 2.1 * S, 0.42, 0.03, n, .05);
     debris(c, c.pal.debris === 'rock' ? 'mote' : c.pal.debris, at.x, y + 0.9, at.z, tierCount(14 * S, tier), S);
-    if (SMOKY.has(c.key)) smoke(c, x, y + .2, z, tierCount(4 * S, tier), S);
+    smoke(c, x, y + .05, z, 5 * S, S, { rank: own ? 2 : 1 });
     decal(c, x, y, z, 1.15 * S, 8, n);
     sys.light(c.light, x, y + 1.4, z, 7 * S * (.5 + .5 * flashOf()), 6 * S, 0.22);
     if (tier.distortion && own) distortion(x, y + 1, z, 5 * S, 0.45, 0, 1);
@@ -353,13 +367,13 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   // What each strike leaves as it lands: how far out its middle is (m), whether it breaks the floor there, and shakes.
   const LANDS = { frost: [2.1, 1], earth: [2.05, 1.4], storm: [2.25, .8], light: [2.1, .6], tech: [2.4, .9], cosmic: [2.4, .7], time: [2, 0], water: [2.4, .5], fire: [2.35, .5] };
   let hands = 0;
-  /** An Oath's melee strike: its own solid shape, grown at the instant the arm arrives. No common arc, no common trail. */
+  /** An Oath's melee strike: the cut of the blade itself, then the Oath's own solid shape at the instant the arm arrives. */
   function oathStrike(sig, opts, anchor) {
     const caster = opts.caster, key = sig.element, c = colors(key), foe = opts.targetActor;
     const n = caster.strikeStep > 0 ? caster.strikeStep : Number.isFinite(opts.combo) ? opts.combo : ++hands, hand = n % 2 ? 1 : -1, end = caster.strikeStep > 0 ? !!caster.strikeLast : n % 3 === 0;
     const clip = caster.lastMove, contact = caster.strikeContact > 0 ? caster.strikeContact : clip === 'cast_release' ? .16 : clip === 'attack_4' ? .34 : .14;
     const DELAY = Math.max(.015, contact - .05), [out, crack] = LANDS[key] ?? [2.1, 0];
-    let age = 0, alive = true, grown = null;
+    let age = 0, alive = true, grown = null; const arc = bladeArc(ctx, sys, tier, caster, c, contact);
     const land = () => {
       const x = anchor.x, z = anchor.z, floor = combatFloor(ctx.world, x, z, anchor.y), y = Number.isFinite(floor) && Math.abs(floor - anchor.y) < 1.2 ? floor : anchor.y ?? 0;
       let ry = facingOf(caster, opts.dir), size = heightOf(caster) / 1.8;
@@ -370,7 +384,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const fx = x + Math.sin(ry) * out * size, fz = z + Math.cos(ry) * out * size, gy = combatFloor(ctx.world, fx, fz, y) ?? y, S = end ? 1.3 : .95, near25 = !caster.body || opts.local || near(anchor, 25);
       if (near25) shapes(c, { x: fx, y: y + 1.05 * size, z: fz, gy }, { size: .7 * S, amount: .6, dir: _aim.set(Math.sin(ry), 0, Math.cos(ry)), residue: false });
       debris(c, c.pal.debris, fx, y + .9 * size, fz, tierCount(end ? 12 : 7, tier), S, _aim.set(Math.sin(ry), .25, Math.cos(ry)));
-      if (crack) { const g = groundNormal(ctx.world, { x: fx, y: gy, z: fz }); ring(c, fx, gy + .06, fz, .95 * crack * S * size, .3, .05, g, 0); if (opts.local || end) decal(c, fx, gy, fz, .62 * crack * S * size, 4, g); if (SMOKY.has(key)) smoke(c, fx, gy + .1, fz, tierCount(4 * S, tier), S); }
+      if (crack) { const g = groundNormal(ctx.world, { x: fx, y: gy, z: fz }); ring(c, fx, gy + .06, fz, .95 * crack * S * size, .3, .05, g, 0); if (opts.local || end) decal(c, fx, gy, fz, .62 * crack * S * size, 4, g); smoke(c, fx, gy + .1, fz, 4 * S, S); }
       if (opts.local) sys.light(c.light, fx, y + 1.3, fz, (end ? 7 : 4.5) * (.5 + .5 * flashOf()), 5, .16);
     };
     return add({
@@ -378,11 +392,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         if (!alive) return false;
         age += dt;
         if (caster.alive === false || caster.disposed) { this.stop(); return false; }
+        arc?.update(dt, clock);
         if (!grown) { if (age >= DELAY) land(); return true; }
-        if (!grown.live) alive = false;
+        if (!grown.live && !arc?.live) alive = false;
         return alive;
       },
-      stop() { if (!alive) return; alive = false; grown?.stop(); },
+      stop() { if (!alive) return; alive = false; grown?.stop(); arc?.stop(); },
       get done() { return !alive; },
     });
   }
@@ -390,13 +405,18 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   /** A creature drawing its element in before a heavy blow: matter runs to it from the ground, faster and faster, until it falls. */
   function brew(key, a, wind, boss) {
     if (!a?.position) return null;
-    const c = colors(key), kind = c.pal.debris, take = new Emission(), tall = heightOf(a), R = Math.min(6, 1.4 + tall * .9); let age = 0, alive = true, beat = 0;
+    const c = colors(key), kind = c.pal.debris, take = new Emission(), drawn = new Emission(), form = formRecipe(c.key)[0], tall = heightOf(a), R = Math.min(6, 1.4 + tall * .9); let age = 0, alive = true, beat = 0;
     return add({
       update(dt) {
         age += dt; if (!alive || age >= wind || a.alive === false || a.disposed) { alive = false; return false; }
         const p = a.position, k = age / wind, n = take.take((boss ? 90 : 34) * tier.particles * (.35 + k), dt);
         for (let i = 0; i < n; i++) { const w = Math.random() * 6.283, r = R * rand(.55, 1.05), life = rand(.32, .5) * (1.2 - .5 * k), x = Math.sin(w) * r, z = Math.cos(w) * r, y0 = rand(.05, .5), to = tall * rand(.4, .75);
           sys.glow.store.spawn(p.x + x, p.y + y0, p.z + z, -x / life * .9, (to - y0) / life, -z / life * .9, { color: i % 3 ? c.glow : c.hot, life, size: rand(.06, .13) * (boss ? 1.5 : 1), sizeEnd: .03, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: 0, drag: 0 }); }
+        // The element's own shapes run in with the motes: from across a field, and on snow, they are what is seen.
+        for (let i = drawn.take((boss ? 20 : 11) * (.4 + .6 * tier.particles) * (calm() ? .5 : 1) * (.5 + k), dt); i-- > 0;) {
+          const w = Math.random() * 6.283, sx = Math.sin(w), sz = Math.cos(w), life = rand(.34, .46), to = tall * rand(.35, .7), s = (boss ? 1.5 : 1) * rand(.8, 1.2), axis = form.face === FACE.axis, up = (to - .2) / life;
+          sys.forms.spawn(form.kind, form.face, p.x + sx * R, p.y + .2, p.z + sz * R, -sx * R / life * .85, up, -sz * R / life * .85, axis ? -sx * R : rand(0, 6.28), axis ? to : 0, axis ? -sz * R : 0, Math.min(.5, form.w * 1.5) * s, Math.min(.8, form.h) * s, life, 0, form.tint === 'stone' ? c.form.stone : c.form.mid, c.form.core, 0, 0, form.spin, -.3, .08, 0, Math.random());
+        }
         if (boss && k > beat / 3 && beat < 3) { beat++; ring(c, p.x, p.y + .08, p.z, R * (.6 + beat * .2), .3, .05, groundNormal(ctx.world, p), 0); sys.light(c.light, p.x, p.y + tall * .6, p.z, 4 + beat * 2.5, 6 + tall, .3); }
         return true;
       },
@@ -418,7 +438,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const gy = combatFloor(ctx.world, x, z, y) ?? y, S = big * k, n = groundNormal(ctx.world, { x, y: gy, z });
       shapes(c, { x, y: gy + 1, z, gy }, { size: 1.05 * S, amount: 1.1, residue: true });
       debris(c, 'rock', x, gy + .2, z, tierCount(12, tier), S); debris(c, c.pal.debris, x, gy + .5, z, tierCount(14, tier), S);
-      smoke(c, x, gy + .1, z, tierCount(6, tier), S); decal(c, x, gy, z, Math.min(3.2, .9 * S), 8, n);
+      smoke(c, x, gy + .03, z, 5, Math.min(1.15, S * .7), { spread: Math.min(1.6, reach * .3), rank: 2 }); decal(c, x, gy, z, Math.min(3.2, .9 * S), 8, n);
     }
     const g = groundNormal(ctx.world, at);
     if (kind !== 'line' && half > 2) { ring(c, w.x, y + .08, w.z, reach, .34, .07, g, 0); ring(c, w.x, y + .1, w.z, reach * .62, .24, .05, g, 0); }
@@ -437,7 +457,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const c = colors(key);
     const trace = traces.start({shape: 'melee'}, opts, c);
     const owner = {}, ribbon = sys.weaponRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    ribbon.setColors(c.core, c.mid, slashEdge(c), c.style);
     const buf = new TrailBuffer(64), base = new Vector3(), tip = new Vector3();
     const swing = Number.isFinite(opts.combo) ? ((opts.combo - 1) % 3 + 3) % 3 : swingSerial++ % 3;
     const reach = opts.strike?.reach > .4 ? (opts.strike.reach - .32) / 1.05
@@ -519,7 +539,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             shapes(c, { x: bx, y: by, z: bz, gy: anchor.y ?? 0 }, { size: .42, amount: .34, dir: _aim, residue: false });
           }
         }
-        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12, crescent: 1 });
+        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12, crescent: 1, over: opts.strike ? 1 : CUT.over }); // a beast's reach is the one its warning drew
         ribbon.upload(n, age > DELAY + ACTIVE ? 1 - (age - DELAY - ACTIVE) / LIFE : 1, clock);
         return true;
       },
@@ -554,7 +574,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     let left = dist + (lock ? mob ? 4 : 6 : 0);
     const owner = {}, ribbon = sys.projRibbons.claim(owner), paint = sig ? signs.paintOf(sig.element) : null;
     // An Oath's trail is in its own deep colours: the common ones go white over snow.
-    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else if (PALE.value > .5) ribbon.setColors(c.mid, c.rim, c.smoke, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
     const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), shed = new Emission(), ribbonLife = (opts.local ? .25 : .16) + (sig ? .06 : 0);
@@ -568,7 +588,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     billboard(head.mesh);
     // The bolt is a thing of its school, a shard or a tongue of flame, inside a smaller glow.
     // A hero's is the thing their Oath throws, on the path their Oath throws it; a creature's is as big as the creature.
-    const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.4 : 1 : 1;
+    const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.5 : 1.25 : 1;
     const shot = sig ? signs.shot(sig.element, opts.local ? 1.5 : 1.3) : mob ? signs.shot(c.key, bulk, { mob: true }) : null, path = sig?.shot.flight ?? null, bend = {}, seed = serialShot++, drawn = from.clone();
     const body = shot ? shot.holder : bodies.take(c.key), aim = new Vector3(), was = from.clone(), wide = sig ? 2.3 : mob ? 1.2 + bulk * .7 : 1;
     if (!shot) { body.scale.setScalar(.72 * size); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize()); root.add(body); }
@@ -679,7 +699,10 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (!caster?.position || !Number.isFinite(caster.position.x)) return null;
     const c = colors(fxKey(ab?.school, opts.element ?? ab?.element));
     const castTime = Math.max(0, opts.castTime ?? opts.ant ?? ab?.castTime ?? 0);
-    const ult = !!opts.ultimate, ninja = caster.cls === 'ninja';
+    const ult = !!opts.ultimate, ninja = caster.cls === 'ninja', mine = opts.local !== false;
+    if (!mine && !near(caster.position, 75)) return null;
+    // Yours in full. A teammate's is a step quieter, and quieter again the more of them cast at once.
+    const share = mine ? 1 : Math.max(.3, .75 - .12 * others), rank = mine ? 2 : 0;
     const trace = traces.start(ab, { ...opts, castTime }, c);
     const shape = ab?.shape ?? 'line';
     const charge = castTime > 0;
@@ -689,16 +712,19 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     dir.normalize();
     const origin = opts.pos ?? caster.position;
     const line = shape === 'line' && ab.range > 0;
+    const facts = moveFacts(ab, { ultimate: ult, distance: opts.target ? Math.hypot(opts.target.x - origin.x, opts.target.z - origin.z) : 0 });
     let marker = !charge ? null : line
-      ? lineWindup(root, ctx.world, origin, dir, ab.range, Math.max(.8, ab.radius ?? 1), ab.accent)
+      ? lineWindup(root, opts.quiet ? null : ctx.world, origin, dir, ab.range, facts.radius, ab.accent)
       : shape === 'zone' && opts.target
-        ? zoneWindup(root, ctx.world, opts.target, Math.max(1.5, ab.radius ?? 3), ab.accent)
+        ? zoneWindup(root, ctx.world, opts.target, facts.radius, ab.accent)
         : null;
     let preview;
     if (marker) {
       let time = 0, ended = false;
       const start = line ? new Vector3().copy(origin) : null;
-      const travel = line && ab.speed > 0 ? Math.min(1, ab.range / ab.speed) : 0;
+      // The footprint stays until the last blow has fallen on it: a zone lands up to a second after the release, and one
+      // that strikes again fills its rim again for each beat.
+      const beats = facts.beats, travel = line ? facts.sweep : beats.at(-1);
       // Keep the preview independent of pooled hand glows. A busy brawl
       // can recycle a spark, but must never erase a cast's footprint.
       preview = add({
@@ -711,58 +737,71 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           if (line && charging && opts.local && start.distanceToSquared(caster.position) > .01 && time >= castTime) {
             // Re-sample the ground only once, when a moving player releases.
             marker.dispose();
-            marker = lineWindup(root, ctx.world, caster.position, dir, ab.range, Math.max(.8, ab.radius ?? 1), ab.accent);
+            marker = lineWindup(root, ctx.world, caster.position, dir, ab.range, facts.radius, ab.accent);
           }
-          marker.update(clamp01(time / castTime), time < castTime ? -1 : (time - castTime) / travel);
+          const t = time - castTime; let fill = clamp01(time / castTime);
+          if (!line && t > beats[0]) { let i = 1; while (i < beats.length && beats[i] <= t) i++; if (i < beats.length) fill = clamp01((t - beats[i - 1]) / (beats[i] - beats[i - 1])); }
+          marker.update(fill, t < 0 ? -1 : t / Math.max(.05, travel));
           return true;
         },
         stop() { if (!ended) marker.dispose(); ended = true; },
       });
     }
     // Light alone vanishes on snow and at noon: every landing also breaks the ground and marks it dark.
-    const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); smoke(c, x, y + .1, z, tierCount(4, tier), .7); };
-    // Ground pulses follow server area timing, including the three extra
-    // one-second ticks for an ultimate. This stays readable while a cold TSL
-    // pack is compiling. Mechanics/Foundry provide their own cadence.
+    const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); };
+    // One front for every blow the simulation lands (fx-facts.js), an ultimate's three later ticks included. It reads
+    // even while a staged shot is still compiling.
     let pulses;
-    if (shape === 'zone' && opts.target && !ab.family) {
-      const target = new Vector3().copy(opts.target);
-      const distance = Math.hypot(target.x - origin.x, target.z - origin.z);
-      let due = castTime + (ab.speed ? Math.min(1, distance / ab.speed) : .25);
-      let count = ult ? 4 : 1;
-      const normal = groundNormal(ctx.world, target);
+    if (shape === 'zone' && opts.target) {
+      const own = !ab.family; // Mechanics and Foundry strike their own ground (matrix-additions.js): here only the reach and the air
+      const target = new Vector3().copy(opts.target), radius = facts.radius, normal = groundNormal(ctx.world, target);
+      let time = -castTime, next = 0;
       pulses = add({
         update(dt) {
-          if (!count) return false;
-          due -= dt;
-          if (due > 1e-6) return true;
-          const radius = Math.max(1.5, ab.radius ?? 3);
-          ring(c, target.x, target.y + .085, target.z, radius, .42, .04, normal);
-          flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
-          debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10, tier), .8);
-          if (!ult) ground(target.x, target.y, target.z, 0, { kind: 'circle', reach: radius * .62, half: Math.PI }, radius * .8, normal);
-          due += 1;
-          return --count > 0;
+          time += dt;
+          if (time + 1e-6 < (facts.beats[next] ?? Infinity)) return next < facts.beats.length;
+          // The front stops on the circle the blow reaches (ringMaterial's own front ends at .93 of its square).
+          ring(c, target.x, target.y + .085, target.z, radius / .93, .42, .04, normal);
+          if (own) flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
+          if (own) debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10 * share, tier), .8);
+          if (own && !ult) ground(target.x, target.y, target.z, 0, { kind: 'circle', reach: Math.max(.9, radius - .8), half: Math.PI }, radius * .8, normal);
+          smoke(c, target.x, target.y + .03, target.z, (5 + radius) * share, Math.min(1.9, .62 + radius * .2) * (next ? .75 : 1), { spread: radius * .5, rank, alpha: .55 + .45 * share });
+          return ++next < facts.beats.length;
         },
-        stop() { count = 0; },
+        stop() { next = 99; },
       });
     }
-    // Down a lane the same, at the end of its run.
+    // Down a lane the same, as the front passes: the blow reaches each place when it is struck there.
     if (line && !ult && !ab.family && charge) {
-      let due = castTime + Math.min(1, ab.speed ? ab.range / ab.speed : .1) * .6;
+      let time = -castTime, torn = false, at = 0; const places = [.3, .62, .92], yaw = Math.atan2(dir.x, dir.z), from = new Vector3(), far = Math.min(24, facts.length);
       pulses = add({
         update(dt) {
-          if (due < -1) return false; // broken off
-          due -= dt; return due > 1e-6 || land();
+          if (time < 0) from.copy(caster.position);
+          time += dt;
+          if (time < 0) return true;
+          if (!torn && time >= Math.max(0, (facts.sweep - .22) / 2)) { torn = true; signs.erupt(c.key, from, yaw, { kind: 'line', reach: far, half: Math.PI, width: facts.radius * 2 }); }
+          while (at < 3 && time >= facts.sweep * places[at]) {
+            const k = places[at++], x = from.x + dir.x * far * k, z = from.z + dir.z * far * k, y = combatFloor(ctx.world, x, z, from.y) ?? from.y;
+            decal(c, x, y, z, Math.min(3.2, facts.radius * 1.3), 5, groundNormal(ctx.world, { x, y, z })); smoke(c, x, y + .03, z, 4 * share, Math.min(1.5, .6 + facts.radius * .3), { spread: facts.radius * .6, dir, rank, alpha: .55 + .45 * share });
+          }
+          return at < 3 || !torn;
         },
-        stop() { due = -9; },
+        stop() { at = 3; torn = true; },
       });
-      const land = () => {
-        const p = caster.position, yaw = Math.atan2(dir.x, dir.z), width = Math.max(1.2, (ab.radius ?? 1) * 1.4), far = Math.min(14, ab.range);
-        signs.erupt(c.key, p, yaw, { kind: 'line', reach: far, half: Math.PI, width });
-        for (const k of [.3, .62, .92]) { const x = p.x + dir.x * far * k, z = p.z + dir.z * far * k, y = combatFloor(ctx.world, x, z, p.y) ?? p.y; decal(c, x, y, z, width * .9, 5, groundNormal(ctx.world, { x, y, z })); smoke(c, x, y + .1, z, tierCount(2, tier), .6); }
-        return false;
-      };
+    }
+    // Round the caster: as far as it strikes, when it strikes.
+    if (facts.kind === 'nova' && ab.damage !== 0) {
+      let time = -castTime;
+      pulses = add({
+        update(dt) {
+          time += dt; if (time < facts.beats[0]) return true;
+          const p = caster.position, n = groundNormal(ctx.world, p);
+          ring(c, p.x, p.y + .08, p.z, facts.radius / .93, .4, .05, n);
+          if (!ult) ground(p.x, p.y, p.z, 0, { kind: 'circle', reach: facts.radius - .8, half: Math.PI, inner: 1.2 }, facts.radius * .7, n);
+          smoke(c, p.x, p.y + .03, p.z, 7 * share, 1.1, { spread: facts.radius * .55, rank, alpha: .6 }); return false;
+        },
+        stop() { time = Infinity; },
+      });
     }
     const owner = {};
     const sigil = charge || ult ? sys.sigils.claim(owner) : null;
@@ -776,23 +815,25 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     }
     const motes = new Emission();
     let age = 0, alive = true, released = !charge, cancelled = false, after = 0, gather = 0, beats = 1;
+    if (!mine) others++; let counted = !mine; const leave = () => { if (counted) { counted = false; others--; } };
     const releaseGlows = () => { for (const g of glows.splice(0)) sys.flashes.release(g, owner); };
     owner.evicted = () => {
       if (sigil) sys.sigils.release(sigil, owner);
-      releaseGlows();
+      releaseGlows(); leave();
       alive = false;
     };
     const releaseBurst = () => {
       const n = focusPoints(caster, ninja, _h, _h2);
       const hp = shape === 'zone' || shape === 'self' || shape === 'summon' ? _h.clone().setY(_h.y + 0.15) : _h;
       flash(c, hp.x, hp.y, hp.z, { life: ult ? 0.16 : 0.1, s0: ult ? 1.2 : 0.55, s1: ult ? 2.2 : 1.15, rays: c.pal.sigil[0], rayAmt: 0.9 });
-      shapes(c, { x: hp.x, y: hp.y, z: hp.z, gy: caster.position.y }, { size: ult ? .95 : .6, amount: .8, dir: shape === 'zone' || shape === 'self' || shape === 'summon' ? null : dir, residue: false });
+      shapes(c, { x: hp.x, y: hp.y, z: hp.z, gy: caster.position.y }, { size: ult ? .95 : .6, amount: .8 * share, dir: shape === 'zone' || shape === 'self' || shape === 'summon' ? null : dir, residue: false });
       if (n === 2) flash(c, _h2.x, _h2.y, _h2.z, { life: 0.09, s0: 0.4, s1: 0.8, rays: 4, rayAmt: 0.6 });
       const aim = shape === 'zone' ? dir.clone().multiplyScalar(0.6).add(UP).normalize() : shape === 'self' || shape === 'summon' ? UP : dir;
-      sparks(c, hp.x, hp.y, hp.z, tierCount(ult ? 18 : 8, tier), ult ? 1.1 : 0.7, aim, 0.55, !!c.pal.jitter);
-      sys.light(c.light, hp.x, hp.y + 0.2, hp.z, ult ? 8 : 4, ult ? 7 : 4, ult ? 0.2 : 0.12);
-      if (ult || shape === 'self' || shape === 'summon') ring(c, caster.position.x, caster.position.y + 0.07, caster.position.z, ult ? 4 : 2.2, 0.42, 0.05);
-      if (ult && tier.distortion) distortion(hp.x, hp.y, hp.z, 4.5, 0.4, 0, 0.8);
+      sparks(c, hp.x, hp.y, hp.z, tierCount((ult ? 18 : 8) * share, tier), ult ? 1.1 : 0.7, aim, 0.55, !!c.pal.jitter);
+      if (mine) sys.light(c.light, hp.x, hp.y + 0.2, hp.z, ult ? 8 : 4, ult ? 7 : 4, ult ? 0.2 : 0.12);
+      if (shape === 'summon' || shape === 'self' && facts.kind !== 'nova' || ult && facts.kind !== 'nova') ring(c, caster.position.x, caster.position.y + 0.07, caster.position.z, 2.2, 0.42, 0.05);
+      if (shape === 'self' || shape === 'summon') smoke(c, caster.position.x, caster.position.y + .05, caster.position.z, 4 * share, .9, { spread: .8, rank });
+      if (ult && mine && tier.distortion) distortion(hp.x, hp.y, hp.z, 4.5, 0.4, 0, 0.8);
     };
     if (!charge) releaseBurst();
     const effect = add({
@@ -825,6 +866,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           // The element gathers: small shapes at the hand, and its ground layer waking under the caster.
           for (gather += dt; gather >= .11; gather -= .11) {
             shapes(c, { x: _h.x, y: _h.y, z: _h.z, gy: p.y }, { size: .2 + .24 * prog, amount: .34, residue: false });
+            if (beats % 3 === 1) smoke(c, p.x, p.y + .02, p.z, 2.2 * share, .5 + .35 * prog, { spread: .7, rank, alpha: .55 });
             if (++beats % 3 === 0) shapes(c, { x: p.x, y: p.y + .5, z: p.z, gy: p.y }, { size: .55 + .5 * prog, amount: .7, skin: false, hold: .6 });
           }
           // motes converge on the focus, faster as the charge peaks
@@ -838,7 +880,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         }
         return true;
       },
-      stop() { if (!alive) return; alive = false; if (sigil) sys.sigils.release(sigil, owner); releaseGlows(); },
+      stop() { if (!alive) return; alive = false; leave(); if (sigil) sys.sigils.release(sigil, owner); releaseGlows(); },
       cancel() { if (!released) { released = true; cancelled = true; releaseGlows(); } },
       get done() { return !alive; },
     });
@@ -865,7 +907,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (shell) { shell.u.uColor.value.set(...c.mid); shell.u.uCore.value.set(...c.core); shell.u.uMode.value = SHELL_MODE[cfg.shell] ?? 5; }
     const glyph = cfg.ring ? sys.sigils.claim(owner) : null;
     if (glyph) { glyph.mesh.quaternion.setFromUnitVectors(UP, groundNormal(ctx.world, target.position)); glyph.u.uCore.value.set(...c.mid); glyph.u.uMid.value.set(...c.rim); glyph.u.uSides.value = c.pal.sigil[0]; glyph.u.uRunes.value = c.pal.sigil[1]; glyph.u.uProgress.value = 1; }
-    const emit = new Emission(), arcs = new Emission();
+    const emit = new Emission(), arcs = new Emission(), mark = createStatusMark(sys.forms, kind, c, (tier.name === 'low' ? 2 : 1) * (calm() ? 1.6 : 1));
     const life = Math.max(0.3, Math.min(60, duration));
     let age = 0, alive = true;
     owner.evicted = () => {
@@ -888,6 +930,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           glyph.mesh.position.set(p.x, p.y + 0.05, p.z); glyph.mesh.scale.setScalar(r * 2.1);
           glyph.u.uTime.value += dt * (kind === 'slowed' ? 0.25 : 0.7); glyph.u.uOpacity.value = 0.5 * fade;
         }
+        if (life - age > .3 && near(p, 45)) mark.update(dt, p, h, r);
         const n = emit.take(cfg.rate * tier.particles, dt);
         for (let i = 0; i < n; i++) statusParticle(cfg.emit, c, p, h, r);
         if (cfg.arcs) { const a = arcs.take(14 * tier.particles, dt); for (let i = 0; i < a; i++) arcBolt(c, p, h, r); }
@@ -910,7 +953,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       case 'bubble': G.spawn(x, y, z, rand(-0.1, 0.1), rand(0.4, 0.8), rand(-0.1, 0.1), { color: c.glow, life: rand(0.6, 1), size: rand(0.06, 0.12), shape: 5, drag: 1 }); break;
       case 'implode': { const R = r * 3; const sx = Math.cos(a) * R, sz = Math.sin(a) * R, l = rand(0.4, 0.6); G.spawn(p.x + sx, y, p.z + sz, -sx / l, rand(-0.3, 0.3), -sz / l, { color: c.glow, life: l, size: rand(0.05, 0.09), sizeEnd: 0.02, shape: 0 }); break; }
       case 'wisp':
-        sys.soft.store.spawn(x, y, z, rand(-0.1, 0.1), rand(0.3, 0.6), rand(-0.1, 0.1), { color: c.smoke, life: rand(0.8, 1.2), size: rand(0.25, 0.4), sizeEnd: 0.7, shape: 0, alpha: 0.32, drag: 1 });
+        if (Math.random() < .4) volumes.burst(c.key, c.glow, p.x, p.y + h * rand(.1, .6), p.z, { count: 1, scale: .5 + r * .3, spread: r * .8, rank: 0, alpha: .6 });
         G.spawn(x, y, z, 0, rand(0.3, 0.7), 0, { color: c.glow, life: 0.7, size: 0.05, shape: 0 }); break;
       case 'orbit': { const R = r * 1.6, s = rand(2.5, 3.5); G.spawn(p.x + Math.cos(a) * R, y, p.z + Math.sin(a) * R, -Math.sin(a) * R * s, rand(0.1, 0.4), Math.cos(a) * R * s, { color: c.glow, life: rand(0.6, 0.9), size: rand(0.05, 0.08), shape: 0, swirl: s }); break; }
       case 'chip': sys.soft.store.spawn(x, y, z, rand(-0.5, 0.5), rand(0.4, 1), rand(-0.5, 0.5), { color: c.smoke, life: 0.6, size: rand(0.05, 0.09), shape: 3, gravity: 10, alpha: 1 }); break;
@@ -937,22 +980,23 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   function update(dt) {
     clock += dt; bodies.update(clock); traces.update(dt); signs.update(dt, camera());
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
-    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf());
+    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf()); PALE.value = paleness();
+    volumes.update(dt, camera(), volumes.alive ? breathe() : undefined);
   }
-  function stopAll() { traces.clear(); signs.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = lastBlow = null; packAt = popAt = -1; }
+  function stopAll() { traces.clear(); signs.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); volumes.clear(); others = 0; pending = lastBlow = null; packAt = popAt = -1; }
 
   return {
-    tier, root, systems: sys,
+    tier, root, systems: sys, volumes,
     impact, melee, projectile, eruption, brew, signatures: signs, cast, status, killFlourish, death, heal, dodge, perfectDodge, update, stopAll,
     get distorting() { return sys.distorting; },
     get activeCount() { return effects.size; },
     get stats() {
       return {
-        tier: tier.name, effects: effects.size, glow: sys.glow.store.alive, soft: sys.soft.store.alive, sparks: sys.streaks.store.alive, forms: sys.forms.alive,
+        tier: tier.name, effects: effects.size, glow: sys.glow.store.alive, soft: sys.soft.store.alive, sparks: sys.streaks.store.alive, volumes: volumes.alive, forms: sys.forms.alive,
         flashes: sys.flashes.inUse, rings: sys.rings.inUse, decals: sys.decals.inUse, sigils: sys.sigils.inUse, shells: sys.shells?.inUse ?? 0,
         distortion: sys.distorts?.inUse ?? 0, trails: sys.weaponRibbons.inUse, ribbons: sys.projRibbons.inUse, lights: sys.lightsInUse,
       };
     },
-    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); traces.dispose(); bodies.dispose(); signs.dispose(); root.removeFromParent(); },
+    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); volumes.dispose(); traces.dispose(); bodies.dispose(); signs.dispose(); root.removeFromParent(); },
   };
 }

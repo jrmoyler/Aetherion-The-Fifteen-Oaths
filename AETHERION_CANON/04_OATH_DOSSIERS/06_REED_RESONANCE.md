@@ -26,7 +26,7 @@ All numbered topics below are PROPOSED unless a sentence explicitly says LOCKED 
 
 ## 04. Leadership
 
-[PROPOSED; SRC-WORLD-PROPOSAL] Lio Senn values public improvisation and has already ceded authority in ordinary performances, but insists that emergency coordination needs a final voice. Their conflict with the player is a defensible limit question: who decides when immediate danger ends, and who accepts responsibility if a plural command fails?
+[PROPOSED; SRC-WORLD-PROPOSAL] Lio Senn values public improvisation and has already ceded authority in ordinary performances, but insists that emergency coordination needs a final voice. His conflict with the player is a defensible limit question: who decides when immediate danger ends, and who accepts responsibility if a plural command fails?
 
 ## 05. NPCs
 

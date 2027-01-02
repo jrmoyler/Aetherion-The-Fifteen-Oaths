@@ -1,15 +1,17 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "economy-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-01",
       "region_id": "region-01",
@@ -59,9 +61,10 @@
     },
     {
       "id": "economy-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-02",
       "region_id": "region-02",
@@ -111,9 +114,10 @@
     },
     {
       "id": "economy-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-03",
       "region_id": "region-03",
@@ -164,9 +168,10 @@
     },
     {
       "id": "economy-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-04",
       "region_id": "region-04",
@@ -215,9 +220,10 @@
     },
     {
       "id": "economy-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-05",
       "region_id": "region-05",
@@ -270,9 +276,10 @@
     },
     {
       "id": "economy-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-06",
       "region_id": "region-06",
@@ -323,9 +330,10 @@
     },
     {
       "id": "economy-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-07",
       "region_id": "region-07",
@@ -376,9 +384,10 @@
     },
     {
       "id": "economy-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-08",
       "region_id": "region-08",
@@ -430,9 +439,10 @@
     },
     {
       "id": "economy-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-09",
       "region_id": "region-09",
@@ -485,9 +495,10 @@
     },
     {
       "id": "economy-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-10",
       "region_id": "region-10",
@@ -537,9 +548,10 @@
     },
     {
       "id": "economy-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-11",
       "region_id": "region-11",
@@ -590,9 +602,10 @@
     },
     {
       "id": "economy-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-12",
       "region_id": "region-12",
@@ -643,9 +656,10 @@
     },
     {
       "id": "economy-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-13",
       "region_id": "region-13",
@@ -698,9 +712,10 @@
     },
     {
       "id": "economy-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-14",
       "region_id": "region-14",
@@ -751,9 +766,10 @@
     },
     {
       "id": "economy-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "oath_id": "oath-15",
       "region_id": "region-15",

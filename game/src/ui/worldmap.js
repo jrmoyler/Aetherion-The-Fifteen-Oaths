@@ -38,6 +38,7 @@ export function createWorldMap(ui) {
     h('h4', null, h('b', null, '02'), 'Key'),
     h('div', { class: 'ae-map__key' },
       h('i', { style: { height: '3px', background: '#e2cc96', boxShadow: '0 0 0 1px #3a2c14' } }), h('span', null, 'Covenant road'),
+      h('i', { style: { height: '0', borderTop: '3px dashed #2f8fa8' } }), h('span', null, 'Boat or lift'),
       h('i', { style: { width: '10px', height: '10px', background: '#e8c870', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — attuned (travel)'),
       h('i', { style: { width: '10px', height: '10px', background: '#a09884', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — unknown'),
       objectiveKey, h('span', null, 'Tracked objective'),
@@ -116,6 +117,8 @@ export function createWorldMap(ui) {
 
   const sans = () => getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif';
   /** Find room for a marker of radius r at (x, y). Moved aside, it leaves a dot on the true place and a line back to it. */
+  /** Where the hero is on the map: at the door, for one who is in a dungeon. */
+  const standing = () => { const h = gs.you?.dungeons?.hall; return (h && (h.n > 15 ? ctx.dungeons?.roomDoor?.(h.n) : ctx.net?.welcome?.world?.dungeons?.[h.n - 1])) || gs.pos(); };
   function pin(x, y, r, color, icons, labels) {
     const spot = clearSpot(x, y, r, icons, labels, vw, vh) ?? { x, y };
     const far = Math.hypot(spot.x - x, spot.y - y);
@@ -167,6 +170,18 @@ export function createWorldMap(ui) {
       for (const r of ROUTE_SEGMENTS) { const a = toScreen(r.a[0], r.a[1]); const b = toScreen(r.b[0], r.b[1]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
       g.stroke();
     }
+    // a broken road and the signed way round it (three/caravans.js)
+    for (const r of ctx.caravans?.breaks() ?? []) {
+      const [a, b, v] = [r.a, r.b, r.via].map((c) => toScreen(c[0], c[1]));
+      g.lineWidth = rw; g.strokeStyle = '#c8452e'; g.setLineDash([rw * 2, rw * 2]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+      g.lineWidth = Math.max(1.5, rw * .6); g.strokeStyle = '#8fd0a0'; g.setLineDash([rw * 3, rw * 1.5]); g.beginPath(); g.moveTo(...a); g.lineTo(...v); g.lineTo(...b); g.stroke();
+    }
+    // boats and lifts: the way they go, a dot at each landing, and the name once the map is near enough to read it
+    for (const c of ctx.caravans?.crossings?.() ?? []) {
+      g.lineWidth = Math.max(1.5, rw * .5); g.strokeStyle = '#a9dcea'; g.setLineDash([rw, rw * 1.2]); g.beginPath(); c.path.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...toScreen(q[0], q[1]))); g.stroke(); g.setLineDash([]);
+      for (const q of c.ends) { const [x, y] = toScreen(q[0], q[1]); g.fillStyle = '#a9dcea'; g.strokeStyle = 'rgba(18,24,38,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, Math.max(2, rw * .7), 0, Math.PI * 2); g.fill(); g.stroke(); }
+      if (cam.s > .28) { const m = c.path[c.path.length >> 1], [x, y] = c.path.length > 2 ? toScreen(m[0], m[1]) : toScreen((c.ends[0][0] + c.ends[1][0]) / 2, (c.ends[0][1] + c.ends[1][1]) / 2); g.font = '600 11px Inter, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(18,24,38,.9)'; g.strokeText(c.what, x, y - 7); g.fillStyle = '#d6f1f8'; g.fillText(c.what, x, y - 7); }
+    }
     g.setLineDash([]);
     // sanctuaries, labels, shrines
     hits.length = 0;
@@ -213,6 +228,22 @@ export function createWorldMap(ui) {
       g.strokeStyle = c.wake ? '#ffd58a' : c.mine ? '#e2b46b' : '#c4c8cc'; g.lineWidth = 1.8; g.stroke();
       g.beginPath(); g.moveTo(-3, 7); g.lineTo(0, 1); g.lineTo(3, 7); g.closePath(); g.fillStyle = c.parts?.includes('fire') ? '#ff9d4a' : '#e2b46b'; g.fill(); g.restore();
       hits.push({ kind: 'camp', c, x, y, r: 10 });
+    }
+    // your homes: a gable with its door; a brighter rim on the one you wake in
+    for (const [oath, c] of Object.entries(gs.you?.home?.homes ?? {})) {
+      if (c.x == null) continue; const [x, y] = toScreen(c.x, c.z);
+      g.save(); g.translate(x, y); g.lineJoin = 'round'; g.beginPath(); g.moveTo(-9, -1); g.lineTo(0, -9); g.lineTo(9, -1); g.lineTo(7, -1); g.lineTo(7, 8); g.lineTo(-7, 8); g.lineTo(-7, -1); g.closePath();
+      g.fillStyle = '#2b2117'; g.strokeStyle = '#1a1408'; g.lineWidth = 4; g.stroke(); g.fill(); g.strokeStyle = gs.you.home.wake === oath ? '#ffd58a' : '#e2b46b'; g.lineWidth = 1.8; g.stroke(); g.fillStyle = '#ff9d4a'; g.fillRect(-2, 2, 4, 6); g.restore();
+      hits.push({ kind: 'home', c: { ...c, wake: gs.you.home.wake === oath }, x, y, r: 10 });
+    }
+    // dungeons, towns, villages and watch houses: an outline until one has been there
+    if (cam.s >= .15) for (const m of ui.dungeons?.marks() ?? []) {
+      const [x, y] = toScreen(m.x, m.z); if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
+      g.save(); g.translate(x, y); g.beginPath();
+      if (m.shape === 'hall') { g.moveTo(-7, 7); g.lineTo(-7, -2); g.arc(0, -2, 7, Math.PI, 0); g.lineTo(7, 7); g.closePath(); } else if (m.shape === 'watch') { g.rect(-3.5, -7, 7, 14); } else if (m.shape === 'herds' || m.shape === 'yield') { if (cam.s < .26) { g.restore(); continue; } g.arc(0, 0, 4.5, 0, Math.PI * 2); } else if (m.shape === 'guardian') { g.moveTo(0, -8); g.lineTo(7, 0); g.lineTo(0, 8); g.lineTo(-7, 0); g.closePath(); } else { const q = m.shape === 'town' ? 7 : 5; g.moveTo(-q, q); g.lineTo(-q, -1); g.lineTo(0, -q); g.lineTo(q, -1); g.lineTo(q, q); g.closePath(); }
+      g.fillStyle = m.found ? m.shape === 'hall' ? '#3a2a4a' : '#33402c' : 'rgba(22,26,34,.75)'; g.strokeStyle = '#14100a'; g.lineWidth = 4; g.stroke(); g.fill(); g.strokeStyle = m.done ? '#ffd58a' : m.found ? '#e6d9b8' : 'rgba(216,206,180,.62)'; g.lineWidth = 1.6; g.stroke(); g.restore();
+      if (cam.s > .42 && m.found) { const size = 11.5, w = m.name.length * size * .62, rect = [x - w / 2, y + 9, x + w / 2, y + 9 + size * 1.4]; if (!placed.some((r) => rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1])) { placed.push(rect); drawLabel(m.name, x, y + 9 + size * .7, size, '#f0e6c8', .04); } }
+      hits.push({ kind: 'place', m, x, y, r: 10 });
     }
     // the story marker first, then the player: each steps aside for whatever is already drawn
     const icons = [...hits], labels = [...placed];
@@ -281,7 +312,7 @@ export function createWorldMap(ui) {
       icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
       if (goal.district) hits.push({ kind: 'district', site: gs.districtTarget, x: gx, y: gy, r: 13 });
     }
-    const p = gs.pos();
+    const p = standing();
     const you = pin(...toScreen(p.x, p.z), 14, '#fff3d0', icons, labels);
     // Reserve the player's position and story labels before placing road numbers.
     // At continental scale the full index remains available via Districts.
@@ -336,7 +367,7 @@ export function createWorldMap(ui) {
   function clampCam() { cam.x = clamp(cam.x, -EXTENT, EXTENT); cam.z = clamp(cam.z, -EXTENT, EXTENT); }
   zin.addEventListener('click', () => { zoomAt(1.4); ui.sfx('click'); });
   zout.addEventListener('click', () => { zoomAt(1 / 1.4); ui.sfx('click'); });
-  loc.addEventListener('click', () => { const p = gs.pos(); cam.x = p.x; cam.z = p.z; dirty = true; ui.sfx('click'); });
+  loc.addEventListener('click', () => { const p = standing(); cam.x = p.x; cam.z = p.z; dirty = true; ui.sfx('click'); });
   view.addEventListener('wheel', (e) => { e.preventDefault(); const r = view.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 
   const ptrs = new Map();
@@ -397,6 +428,8 @@ export function createWorldMap(ui) {
       return;
     }
     if (hit.kind === 'event') { tip.innerHTML = `${esc(hit.m.title)}<small>${esc(hit.m.sub)}${hit.m.distance != null ? ` · ${Math.round(hit.m.distance)} m from you` : ''}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
+    if (hit.kind === 'home') { tip.innerHTML = `Your home<small>${hit.c.wake ? 'You wake here' : 'The fire is laid'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
+    if (hit.kind === 'place') { tip.innerHTML = `${esc(hit.m.name)}<small>${esc(hit.m.sub)}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
     tip.innerHTML = hit.kind === 'shrine'
@@ -414,7 +447,8 @@ export function createWorldMap(ui) {
       coords.textContent = hit.site.label + ' · ' + hit.site.x + ', ' + hit.site.z;
       return;
     }
-    if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
+    if (hit.kind === 'place') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
+    if (hit.kind === 'camp' || hit.kind === 'home') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     if (hit.kind === 'event') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.5 / cam.s)); return; }
     const o = hit.s.oath;
     if (hit.kind === 'shrine' && hit.known) travel(o);
@@ -486,7 +520,7 @@ export function createWorldMap(ui) {
       sub.textContent = `${gs.shrines.size} of 15 shrines attuned`;
       requestAnimationFrame(() => {
         resize();
-        const p = gs.pos(), goal = trackedObjective(gs.quests);
+        const p = standing(), goal = trackedObjective(gs.quests);
         if (goal) {
           const w = goal.waypoint;
           cam.x = (p.x + w.x) / 2; cam.z = (p.z + w.z) / 2;

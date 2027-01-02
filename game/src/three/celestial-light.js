@@ -1,12 +1,21 @@
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /**
+ * How high the sun stands, as a share of its noon height, for the sine of the hour angle. A plain sine spends most of the
+ * day near the top, in flat light. This one is up quickly, stays low and golden through the morning and from mid-afternoon,
+ * and reaches the top only around noon. Hours, sunrise and sunset are the simulation's and stay where they were.
+ */
+export const solarRise = (s) => (s <= 0 ? s : s * (1.5 + s * (-2.3 + s * 1.8)));
+/** 1 while the sun is low and lights things from the side, 0 at night and high in the day. */
+export const goldenOf = (elevation) => smooth(-0.03, 0.08, elevation) * (1 - smooth(0.24, 0.46, elevation));
+
+/**
  * Unit vector to the sun for an hour of the day. The arc rises in the east of `azimuth`, peaks at `altitude`
  * radians at noon (never overhead, so noon light still models form) and sets opposite; below the horizon at night.
  */
 export function solarDirection(hour, azimuth, altitude, out) {
   const angle = (hour - 6) / 24 * Math.PI * 2, s = Math.sin(angle);
-  const elevation = s * altitude, az = azimuth + Math.cos(angle) * -1.35;
+  const elevation = solarRise(s) * altitude, az = azimuth + Math.cos(angle) * -1.35;
   const flat = Math.cos(elevation);
   return out.set(flat * Math.sin(az), Math.sin(elevation), flat * Math.cos(az));
 }
@@ -35,15 +44,16 @@ export function updateCelestialKey(light, offset, solarDirection, weather) {
   const cloudTransmission = 1 - 0.55 * weather;
   if (elevation >= 0) {
     // Long, warm light: the key stays golden through most of the afternoon and only whitens high in the sky.
-    const warmth = 1 - smooth(0.04, 0.62, elevation);
-    light.color.setHSL(0.095 - warmth * 0.04, 0.34 + warmth * 0.42, 0.86 - warmth * 0.06);
+    const warmth = 1 - smooth(0.06, 0.58, elevation);
+    light.color.setHSL(0.095 - warmth * 0.035, 0.34 + warmth * 0.52, 0.86 - warmth * 0.1);
     light.intensity = 3.3 * smooth(0, 0.2, elevation) * (0.82 + 0.18 * Math.min(1, elevation / 0.6)) * cloudTransmission;
   } else {
     // Matches the moon placement in biome-sky.generated.js.
     offset.set(-solarDirection.x, Math.max(0.35, -elevation), -solarDirection.z).normalize();
     const phase = Math.min(1, -elevation / 0.3);
     const night = phase * phase * (3 - 2 * phase);
-    light.color.set(0xb4caff);
+    // Cold, so that a fire beside it is the only warm thing in the picture.
+    light.color.set(0x9dbcff);
     light.intensity = 0.95 * night * cloudTransmission;
   }
   offset.multiplyScalar(180);

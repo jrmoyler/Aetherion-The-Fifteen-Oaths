@@ -104,6 +104,56 @@
       "verification_status": "READ_IN_CURRENT_CONVERSATION",
       "canon_status": "LOCKED",
       "scope": "Permission to publish all 114 references publicly only; does not approve final-production art or merging"
+    },
+    {
+      "id": "SRC-TARIN-ESH-APPROVAL",
+      "title": "Owner approves Tarin Esh as a character and as the player's road companion",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Tarin Esh (character-02-wayfarer) exists in the story as the courier who travels with the player and comments on what they do; does not approve his arc, branch outcomes, relationships, quest, final art or any other character"
+    },
+    {
+      "id": "SRC-TARIN-ESH-FULL-APPROVAL",
+      "title": "Owner approves everything written about Tarin Esh",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "All of character-02-wayfarer's design: arc, outcomes, relationships, service, written look and both of his quests. Design approval only: it does not establish that quests, service or model are built or validated, and does not approve the other characters in his relationships"
+    },
+    {
+      "id": "SRC-TARIN-SHARED-APPROVAL",
+      "title": "Owner approves the shared entries that also name Tarin Esh",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Records role-civilians, role-quest-givers, role-wandering-unbound and region-02, and the three passages on the supporting cast in the world bible and the character arcs. Records that these link to (other characters, places, quests) keep their own status"
+    },
+    {
+      "id": "SRC-FOUNDER-ALL-APPROVAL",
+      "title": "Owner approves everything proposed, and asks for it to be built",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "Every design in this package that stood as PROPOSED on 2027-01-02. Design approval only: it does not settle UNRESOLVED entries, grant third-party rights, accept an individual image as final art, or show that anything is built, tested or measured"
+    },
+    {
+      "id": "SRC-FOUNDER-STORY-ANSWERS",
+      "title": "Owner answers four open story questions",
+      "source_type": "authenticated_user_message",
+      "location": "private identifier withheld",
+      "accessibility": "Owner conversation; approval scope recorded here",
+      "verification_status": "READ_IN_CURRENT_CONVERSATION",
+      "canon_status": "LOCKED",
+      "scope": "The player is the last Unbound, and the Weave fragment is in fifteen pieces (owner's words). Neris Vale's mask and the genders of Lio Senn and Veya Noll (left to the editor). Design only: not evidence that anything is built, tested or measured"
     }
   ]
 }

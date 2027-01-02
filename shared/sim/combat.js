@@ -1,15 +1,23 @@
 // Combat resolution: ability shapes, damage math, element reactions, statuses, threat.
 // Functions take the simulation instance `S` (see index.js) as their first argument.
+import { artAt } from './regional.js';
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
 import { ELEMENT_STATUS, LIGHT_MANA, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
+import { matchBlow } from '../wars.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
 import { difficultyMul } from './records.js';
+import { warded } from './rescue.js'; // a stuck hero's ward
 import { blast, sweep, fan, forceOf } from './property.js'; // what else the blow covers
+import { knock } from './combat-knock.js'; // a blow moves what it hits
+import { screened } from './meetings.js'; // a screen of steam or stone stops a bolt
+import { controlled } from './control.js'; // the shared ceiling on being held
+import { atWork } from './arts.js'; // a technique put to work
+import { exposed } from './upkeep.js'; // an Oath run dry
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
@@ -72,6 +80,7 @@ export function applyStatus(S, dst, id, dur, mag = 0, src = null, dps = 0) {
       if (dst.stunImmune > S.t) return;
       dst.stunImmune = S.t + (dur + 3) * 1000;
     }
+    if (kind === 'stun' || kind === 'root') { dur = controlled(S, dst, dur, src); if (!(dur > 0)) return; }
   }
   const until = S.t + dur * 1000;
   const ex = hasStatus(dst, id);
@@ -204,6 +213,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (dst.mo && dodgeBlocks(S, src, dst, opts)) return 0; // motion: a dodge's i-frames ignore strikes
   let mul = 1;
   let rx = null, matrix = null;
+  if (dst.cost && src) mul *= exposed(S, dst);
   const direct = src?.alive && !opts.dot && !opts.followup;
   const guard = direct && hasStatus(dst, 'counter');
   if (guard && guard.until > S.t) {
@@ -250,7 +260,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const ex = hasStatus(dst, 'expose'); if (ex) mul *= 1 + ex.mag;
-  if (dst.mitigate && src) mul *= dst.mitigate(S, src, dst, opts); // creature-sim: armoured fronts, links, boss wards (mobs.js)
+  const ward = dst.mitigate && src ? dst.mitigate(S, src, dst, opts) : 1; mul *= ward; // creature-sim: armoured fronts, links, boss wards (mobs.js)
   if (src && src.lvl && dst.lvl) mul *= clamp(1 + (src.lvl - dst.lvl) * 0.04, 0.55, 1.3);
   let crit = false;
   if (src && !opts.dot && !opts.noCrit) {
@@ -263,7 +273,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!opts.dot) mul *= 0.9 + S.rng() * 0.2;
   const credit = creditOf(S, src);
   const pvp = isPvp(credit, dst);
-  if (pvp) mul *= PVP_DAMAGE_MUL;
+  if (pvp) mul *= PVP_DAMAGE_MUL * (dst.match ? matchBlow(!!credit.bot, !!dst.bot) : 1);
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
   let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
   // A creature short of a guardian never takes a hero from full to nothing in one blow: the first mark is the lesson.
@@ -275,6 +285,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     absorbed = Math.min(sh.pool, amount); sh.pool -= absorbed; amount -= absorbed;
     if (sh.pool <= 0) removeStatus(S, dst, 'shield');
   }
+  if (dst.k === 'p' && src) { const kept = warded(S, src, dst, amount); absorbed += amount - kept; amount = kept; }
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }
@@ -297,6 +308,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (contactAbility?.primedName) hit.primed = contactAbility.primedName;
   if (absorbed) hit.absorbed = absorbed;
   if (block < 1) hit.block = true;
+  if (ward < .8) hit.ward = true; // plate, a link or a boss ward took most of it: the client shows that blow cyan
   // Names are not unique (Holy has two different Absolution effects).
   const tag = vow?.tag ?? opts.tag;
   if (tag || rx) hit.rx = [tag, rx].filter(Boolean).join(' · ');
@@ -318,20 +330,21 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (vow) identityLanded(S, src, dst, vow, amount);
   if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status
+  let gale = 0;
   if (element && !opts.dot && !opts.noStatus) {
     const es = ELEMENT_STATUS[element];
     if (es && es[2] > 0 && S.rng() < es[1] * (opts.statusMul ?? 1)) {
       const [id, , dur, mag] = es;
       const kind = STATUSES[id].kind;
       if (id === 'stagger' && src) { // knockback
-        const dx = dst.x - src.x, dz = dst.z - src.z, d = Math.hypot(dx, dz) || 1;
-        if (dst.k === 'm' && dst.role !== 'boss') S.pushEnt(dst, (dx / d) * mag, (dz / d) * mag);
+        gale = mag;
         applyStatus(S, dst, id, dur, 1, src);
       } else if (kind === 'dot') applyStatus(S, dst, id, dur, mag, src, Math.max(1, Math.round(amount * mag)));
       else applyStatus(S, dst, id, dur, mag, src);
       if (id === 'slow' && element === 'time' && src?.cds) { for (let i = 1; i < src.cds.length; i++) src.cds[i] = Math.max(S.t, src.cds[i] - 500); src.youDirty = true; }
     }
   }
+  if (src?.alive && dst.k === 'm' && !opts.dot && (!opts.followup || abilityId === 'finisher')) knock(S, src, dst, amount, gale);
   return amount;
 }
 
@@ -433,6 +446,7 @@ function stepBolt(S, it, src) {
     const step = Math.min(it.speed * h, it.left);
     const ex = it.x + it.dx * step, ez = it.z + it.dz * step;
     const contact = boltContact(S, src, it, it.x, it.z, ex, ez), far = contact ? contact[1] : 1;
+    if (screened(S, src, it, it.x, it.z, it.x + (ex - it.x) * far, it.z + (ez - it.z) * far)) return false;
     sweep(S, src, it.x, it.z, it.x + (ex - it.x) * far, it.z + (ez - it.z) * far, it.r, forceOf(src, it.amount), it.element, it.ability, it.struck ??= new Set());
     if (contact) {
       const [dst, u] = contact;
@@ -529,6 +543,7 @@ export function areaDamage(S, src, it, x, z, r) {
 export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const shape = ab.shape;
   const el = elementOf(ab, c); // ultimates: one resolver for element (shared/ability-elements.js)
+  if (slot && c.k === 'p' && !artAt(S, c, el, aim, target)) atWork(S, c, el, aim, target); // a yard in trouble first (regional.js); before the blow lands: work it was meant for is not also struck
   const cast = identityCast(S, c, ab, slot); // the hero's rule: stored force, answers, coats of crystal
   const base = ab.damage * (cast?.mul ?? 1), first = cast ? { cast } : undefined;
   let d = dir;

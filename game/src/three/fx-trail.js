@@ -70,7 +70,7 @@ function extrapolate(a, b, out) { out[0] = 2 * a[0] - b[0]; out[1] = 2 * a[1] - 
  *   out.age        Float32Array(maxPoints)    0 newest .. 1 at `life`
  *   out.speed      Float32Array(maxPoints)    tip speed (m/s) at the point
  *   out.u          Float32Array(maxPoints)    0 oldest .. 1 newest along the ribbon
- * Options: life (s), step (m per subdivision), maxSub, maxPoints, refSpeed (m/s for full width),
+ * Options: over (how far past the true tip the sheet reaches, 1 = not at all), life (s), step (m per subdivision), maxSub, maxPoints, refSpeed (m/s for full width),
  * minWidth (0..1 of full width at rest), taper (extra narrowing with age).
  * Returns the number of points written (0 or >= 2).
  */
@@ -79,7 +79,7 @@ const CRESCENT_PEAK = Math.pow(0.65, 1.3) * Math.pow(0.35, 0.7);
 export function buildRibbon(buf, now, out, o = {}) {
   const life = o.life ?? 0.25, maxSub = o.maxSub ?? 8, maxPoints = o.maxPoints ?? (out.age.length);
   const refSpeed = o.refSpeed ?? 9, minWidth = o.minWidth ?? 0.15, taper = o.taper ?? 0.35;
-  const crescent = o.crescent ?? (taper > 0 ? 1 : 0);
+  const crescent = o.crescent ?? (taper > 0 ? 1 : 0), over = o.over ?? 1;
   const n = buf.count;
   if (n < 2) return 0;
   // oldest sample still inside the life window, keeping one sample before it so the tail can end mid-span
@@ -87,18 +87,18 @@ export function buildRibbon(buf, now, out, o = {}) {
   while (first < n - 2 && now - buf.t[buf.idx(first + 1)] > life) first++;
   let step = o.step ?? 0.07;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const n2 = ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent);
+    const n2 = ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent, over);
     if (n2 >= 0) return n2;
     step *= 2; // over budget: coarser subdivision rather than dropping the newest end of the trail
   }
-  return Math.max(0, ribbonPass(buf, now, out, Math.max(first, n - Math.floor(maxPoints / 2)), n, life, step, 1, maxPoints, refSpeed, minWidth, taper, crescent));
+  return Math.max(0, ribbonPass(buf, now, out, Math.max(first, n - Math.floor(maxPoints / 2)), n, life, step, 1, maxPoints, refSpeed, minWidth, taper, crescent, over));
 }
 
-function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent) {
+function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent, over) {
   let written = 0, overflow = false;
   const emit = (ax, ay, az, bx, by, bz, t, speed) => {
     if (written >= maxPoints) { overflow = true; return; }
-    const j = written * 3;
+    const j = written * 3; bx = ax + (bx - ax) * over; by = ay + (by - ay) * over; bz = az + (bz - az) * over;
     // motion-aware width: pull the base edge toward the tip where the blade moved slowly
     const age = Math.min(1, Math.max(0, (now - t) / life));
     const w = Math.max(minWidth, Math.min(1, speed / refSpeed)) * (1 - taper * age);
@@ -145,7 +145,7 @@ function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refS
     for (let k = 0; k < written; k++) {
       const uk = out.u[k];
       const bell = uk > 0 && uk < 1 ? (Math.pow(uk, 1.3) * Math.pow(1 - uk, 0.7)) / CRESCENT_PEAK : 0;
-      const pinch = (0.08 + 0.14 * uk) + (0.92 - 0.14 * uk) * bell;
+      const pinch = (0.08 + 0.03 * uk) + (0.92 - 0.03 * uk) * bell;
       const scale = 1 + (pinch - 1) * crescent;
       const j = k * 3, bx = out.b[j], by = out.b[j + 1], bz = out.b[j + 2];
       out.a[j] = bx + (out.a[j] - bx) * scale;
@@ -154,6 +154,27 @@ function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refS
     }
   }
   return written >= 2 ? written : 0;
+}
+
+/**
+ * The rows of one fitted cut (fx-weapon.js `fitCut`) about `at`. A slash is an arc of a circle, its edge `run` (0..1) of the
+ * way from where the blade landed to the far end; a thrust is a tongue along the line of the blade. Both run to a point at
+ * either end. Returns the points written.
+ */
+export function buildCut(fit, at, out, { run = 1, age = 0, points = 40 } = {}) {
+  const { centre: c, x, y, reach, width } = fit, ease = 1 - (1 - run) ** 2, n = Math.max(2, Math.min(points, out.age.length)), start = Math.max(0, fit.from);
+  const head = start + (fit.to - start) * ease, ox = at.x + c.x, oy = at.y + c.y, oz = at.z + c.z;
+  for (let k = 0; k < n; k++) {
+    const u = k / (n - 1), j = k * 3, bell = u > 0 && u < 1 ? u ** 1.3 * (1 - u) ** .7 / CRESCENT_PEAK : 0;
+    let cs, sn, inner, outer, side = 0;
+    if (fit.thrust) { cs = 1; sn = 0; inner = outer = reach * (.25 + .75 * u) * (.7 + .3 * ease); side = .004 + .12 * bell; }
+    else { const a = fit.from + (head - fit.from) * u; cs = Math.cos(a); sn = Math.sin(a); outer = reach; inner = reach - Math.min(width, reach * .5) * (.01 + .99 * bell); }
+    const dx = x.x * cs + y.x * sn, dy = x.y * cs + y.y * sn, dz = x.z * cs + y.z * sn;
+    out.a[j] = ox + dx * inner - y.x * side; out.a[j + 1] = oy + dy * inner - y.y * side; out.a[j + 2] = oz + dz * inner - y.z * side;
+    out.b[j] = ox + dx * outer + y.x * side; out.b[j + 1] = oy + dy * outer + y.y * side; out.b[j + 2] = oz + dz * outer + y.z * side;
+    out.age[k] = Math.min(1, age + (1 - u) * .35); out.speed[k] = 12; out.u[k] = u;
+  }
+  return n;
 }
 
 export function ribbonRows(maxPoints) {
@@ -191,11 +212,14 @@ const RIBBON_VERTEX = /* glsl */`
   varying float vSide;
   varying float vU;
   varying vec3 vViewPos;
+  uniform float uMode;
   void main() {
     vAge = aAge; vSide = aSide; vU = aU;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vViewPos = -mv.xyz;
     gl_Position = projectionMatrix * mv;
+    // The head of a swing runs on behind the very body it lands on. A weapon's cut is judged .7 m nearer the eye than it is, so it crosses that body in sight; what is well behind the hero stays behind.
+    if (uMode < .5 && mv.z < -1.4) { vec4 near = projectionMatrix * vec4(mv.xy, mv.z + .7, 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
   }`;
 const RIBBON_FRAGMENT = /* glsl */`
   uniform vec3 uCore;
@@ -233,9 +257,27 @@ const RIBBON_FRAGMENT = /* glsl */`
     if (s == 15) { float cell = step(0.16, fract(u * 11.0)), scan = step(0.4, fract(edge * 7.0)); return vec3(cell * max(scan * 0.8, step(0.86, edge) * 1.6), step(0.86, edge) * 0.7, 0.0); }
     return vec3(1.0, 0.0, 0.0);
   }
+  // A weapon's cut, a slim crescent. Across it: the element for most of its width, a thin near-white line where the steel truly
+  // passed (.8: the sheet runs past the tip on purpose), and beyond that a few flakes of the contrasting colour. Noise drawn
+  // out along the travel eats it from the tail with a hard bite; sheared, so every tear is a tongue that trails the blade.
+  vec4 slash(float edge) {
+    vec3 cut = torn(edge); float u = vU, t = 1.0 - uOpacity, z = uStyle * 7.0, f = u - edge * .22, g = u + edge * .13;
+    float n = rn(vec2(f * 9.0 - t * 1.6 + z, edge * 3.2 + uStyle)) * .6 + rn(vec2(f * 24.0 - t * 3.0 + 3.0, edge * 7.0 + uStyle)) * .4;
+    float o = rn(vec2(g * 13.0 - t * 1.6 + z + 9.0, edge * 3.0 + uStyle)) * .65 + rn(vec2(g * 31.0 - t * 3.0, edge * 6.0)) * .35;
+    float beyond = smoothstep(.8, .83, edge), gone = .12 + 1.05 * pow(t, 1.35);
+    float m = n * 1.05 + edge * .7 - .34 * (1.0 - smoothstep(.05, .8, u)) - .2 + .1 * (min(cut.x, 1.3) - 1.0);
+    m = mix(m, min(m, o * 1.15 - (edge - .8) * 1.9 - .16 - .1 * smoothstep(.7, 1.0, u)), beyond); // a flake runs to a point as it leaves the steel
+    float bite = max(.07, fwidth(m)), a = smoothstep(gone, gone + bite, m);
+    vec3 col = mix(uMid * .5 + uRim * .22, uMid, .3 + .7 * smoothstep(.08, .42, edge + (n - .5) * .7));
+    col = mix(mix(col, uMid * .4, cut.z * .45), uCore, clamp(cut.y, 0.0, 1.0) * .25); col = mix(col, uRim, beyond);
+    float w = .02 + .08 * smoothstep(.02, .45, u), hot = smoothstep(.75 - w, .8 - w * .5, edge + (n - .5) * .06) * (1.0 - beyond) * smoothstep(gone, gone + .12, m);
+    return vec4(mix(col, uCore * 1.1, hot), a);
+  }
   void main() {
     float edge = mix(vSide, 1.0 - abs(vSide * 2.0 - 1.0), uMode);
     edge = clamp(edge, 0., 1.);
+    if (uMode < .5) { vec4 c = slash(edge); if (c.a < .01) discard; gl_FragColor = vec4(min(c.rgb, vec3(2.0)), c.a); }
+    else {
     float fresh = clamp(1.0 - vAge, 0., 1.);
     // fibrous streaks along the length, slowly drifting so the sheet never looks like flat plastic
     float streak = 0.74 + 0.26 * sin(vU * 21.0 + edge * 17.0 + sin(edge * 7.0 + uTime * 2.0) * 2.0);
@@ -271,6 +313,7 @@ const RIBBON_FRAGMENT = /* glsl */`
     alpha = max(alpha, max(filament * 0.98, sheen * 0.5) * uOpacity);
     alpha *= smoothstep(0.0, 0.12, vU);
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(alpha, 0.0, 1.0));
+    }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -292,6 +335,7 @@ export function createRibbonMesh(maxPoints = 64, mode = 0) {
     vertexShader: RIBBON_VERTEX, fragmentShader: RIBBON_FRAGMENT,
     transparent: true, depthWrite: false, side: DoubleSide, blending: NormalBlending, forceSinglePass: true,
   });
+  material.userData.fightBrief = !mode; // fight-clarity.js: a cut stays a cut where it meets a body
   const mesh = new Mesh(geometry, material);
   mesh.name = mode ? 'FxProjectileRibbon' : 'FxWeaponTrail';
   mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false;

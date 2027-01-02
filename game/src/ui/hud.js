@@ -12,14 +12,14 @@ import { contactIcons, abilityIcon, kilnIcon, installKilnFrames } from './painte
 import './kiln.css';
 import { statusIcon } from './icons.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { CREATURES } from '@shared/creatures.js';
+import { CREATURES, CREATURE_BY_ID, STORY_BOSSES } from '@shared/creatures.js';
 import { biomeLabel } from './heroProfile.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
 import { arrivalLine } from './openworldView.js';
 import { barDelta, conTier, xpLabel } from './hud-feedback.js';
 
-const CREATURE_BY_NAME = Object.fromEntries(CREATURES.map((c) => [c.name, c]));
+const CREATURE_BY_NAME = Object.fromEntries([...CREATURES, ...STORY_BOSSES].map((c) => [c.name, c]));
 const setText = (el, v) => { const t = String(v); if (el._t !== t) { el._t = t; el.textContent = t; } };
 
 /** Resource bar with smooth drain trail. */
@@ -122,7 +122,9 @@ export function createHud(ui) {
   const xpL = h('span', { class: 'ae-num' }, 'Level 1');
   const xpR = h('span', { class: 'ae-num' }, '0 / 0');
   const xpTicks = h('div', { class: 'ae-xpticks', 'aria-hidden': 'true' });
-  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, xpTicks, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR));
+  const xpNext = h('button', { type: 'button', class: 'ae-xpnext ae-int', tabindex: '-1', hidden: true }); // ladder.js gives it its words
+  xpNext.onclick = () => { ui.sfx('click'); ui.openWindow('ladder'); };
+  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, xpTicks, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR), xpNext);
   // "+N XP" rises off the bar's leading edge; bursts inside 300 ms merge into one tick.
   let xpTick = null, xpTickAmt = 0, xpTickAt = 0;
   function spawnXpTick(amount) {
@@ -266,7 +268,7 @@ export function createHud(ui) {
     const a = gs.actor(gs.target);
     if (!a || a.alive === false) { if (!tf.el.hidden && !a) tf.el.hidden = true; if (a && a.alive === false) { tf.hp.set(0, a.mhp || 1, 'Dead'); } return; }
     if (tf.el.hidden) { tf.el.hidden = false; tf.hp.snap(); }
-    const cr = CREATURE_BY_NAME[a.name];
+    const cr = CREATURE_BY_NAME[a.name] ?? CREATURE_BY_ID[a.model];
     const oath = OATH_BY_ID[a.oath || cr?.oath];
     if (tf._id !== a.id) {
       tf._id = a.id;
@@ -313,8 +315,9 @@ export function createHud(ui) {
   // ----- region
   let regionId = null;
   // The ground under the player, as Biome Triad's surface layer reads it (wet, iced, burning...), follows the realm name.
-  let regionLabel = '', groundLabel = '';
-  const paintRegion = () => { regionChip.textContent = groundLabel || regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); }; // the realm itself is named on the minimap; this line is for places inside it
+  let regionLabel = '', groundLabel = '', placeLabel = '';
+  const paintRegion = () => { regionChip.textContent = groundLabel || placeLabel || regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); }; // the realm itself is named on the minimap; this line is for places inside it
+  ui.ctx.bus.on('world:where', ({ text }) => { placeLabel = text || ''; paintRegion(); }); // a town, a road, a quarter of a city, a room underground
   ui.ctx.bus.on('world:ground', ({ text }) => { groundLabel = text || ''; paintRegion(); });
   function setRegion(oath, { announce = true } = {}) {
     if (!oath || oath.id === regionId) return;
@@ -414,6 +417,7 @@ export function createHud(ui) {
       setText(pf.lvl, gs.level);
       xpBar.set(gs.xp, gs.next);
       setText(xpL, `Level ${gs.level}`); setText(xpR, `${fmtNum(gs.xp)} / ${fmtNum(gs.next)} XP`);
+      if (ui.nextUnlock) { const line = ui.nextUnlock(gs.level); setText(xpNext, line); xpNext.hidden = !line; }
       if (gs.target != null) renderTarget(); else if (!tf.el.hidden) tf.el.hidden = true;
       // compass
       const hd = ((gs.heading() * 180) / Math.PI + 360) % 360;

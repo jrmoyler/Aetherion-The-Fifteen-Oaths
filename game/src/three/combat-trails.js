@@ -1,5 +1,6 @@
 import { guardEffects } from './fight-clarity.js';
 import { combatFloor } from '../combat/surface.js';
+import { PALE } from './fx-forms.js';
 import {
   AdditiveBlending, BufferGeometry, Color, DoubleSide, DynamicDrawUsage,
   Float32BufferAttribute, LineBasicMaterial, LineSegments, Mesh, PlaneGeometry,
@@ -123,7 +124,7 @@ export function zoneWindup(scene, world, target, radius, accent) {
   geometry.setAttribute('arcFraction', new Float32BufferAttribute(fractions, 1));
   geometry.setIndex(indices);
   const material = new ShaderMaterial({
-    uniforms: { progress: { value: 0 }, tint: { value: new Color(accent ?? '#e9c584') } },
+    uniforms: { uPale: PALE, progress: { value: 0 }, tint: { value: new Color(accent ?? '#e9c584') } },
     vertexShader: `
       attribute float arcFraction, across;
       varying float vArc, vBand;
@@ -133,13 +134,14 @@ export function zoneWindup(scene, world, target, radius, accent) {
       }`,
     fragmentShader: `
       varying float vArc, vBand;
-      uniform float progress;
+      uniform float progress, uPale;
       uniform vec3 tint;
       void main() {
         float charged = 1.0 - smoothstep(progress - .012, progress, vArc);
         float ink = smoothstep(.7, .9, vBand);
         float tick = 1. - smoothstep(.035,.07,abs(fract(vArc * 16. + .5) - .5));
         vec3 hue = mix(tint, vec3(1.), .32 * charged + .45 * tick);
+        hue = mix(hue, tint * tint * .3, uPale); // white on snow says nothing: there the line is deep
         gl_FragColor = vec4(mix(hue, vec3(.015,.018,.036), ink), .53 + .4 * charged);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -186,7 +188,7 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
   geometry.setIndex(index);
   const material = new ShaderMaterial({
     uniforms: {
-      tint: { value: new Color(accent ?? '#e9c584') },
+      uPale: PALE, tint: { value: new Color(accent ?? '#e9c584') },
       progress: { value: 0 }, front: { value: -1 }, metres: { value: length },
     },
     vertexShader: `
@@ -197,7 +199,7 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
       }`,
     fragmentShader: `
       uniform vec3 tint;
-      uniform float progress, front, metres;
+      uniform float progress, front, metres, uPale;
       varying vec2 path;
       void main() {
         float x = abs(path.x), z = path.y;
@@ -210,6 +212,7 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
         float alpha = .09 + edge * .62 + arrow * .62 + wave * .5;
         if (front >= 0.) alpha *= wave;
         vec3 hue = mix(tint, vec3(1.), .3 * arrow + .28 * wave);
+        hue = mix(hue, tint * tint * .3, uPale); alpha *= 1. + .35 * uPale;
         gl_FragColor = vec4(mix(hue, vec3(.015,.018,.036), ink), min(1.,alpha));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

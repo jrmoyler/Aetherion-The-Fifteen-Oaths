@@ -15,14 +15,17 @@ import { AnimationMixer, LoopRepeat, Vector3 } from 'three';
 import { BASE_CLIPS, GAIT_SPEED } from './character/locomotion.js';
 import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips, contactTime } from './combat-clips.js';
-import { withPerformedMoves } from './motion-moves.js';
+import { withPerformedMoves, beatClips } from './motion-moves.js';
+import { PERFORMED, loadBeats } from './performances.js';
 import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
+import { personClips } from './creature/person-clips.js';
 import { shiftClips } from './creatureProportions.js';
 import { ProceduralPose } from './anim-procedural.js';
+import { BeatWatch } from './anim-beats.js';
 
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco', glide: 'fall', ride: 'pose' }; // motion: glide hangs in jump_loop, ride sits
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
@@ -87,8 +90,8 @@ export class AnimGraph {
     this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
     const cls = this.kind === 'mob' ? null : /ninja|sorcerer/.exec(opts.identity ?? '')?.[0];
     const raw = withPerformedMoves(gltf.scene, gltf.animations ?? [], cls);
-    const clips = this.kind === 'mob' ? shiftClips(creatureClips(raw), opts.jointShift) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
-    this.gltfScene = gltf.scene;
+    const clips = this.kind === 'mob' ? shiftClips(opts.creature?.person ? personClips(raw) : creatureClips(raw), opts.jointShift) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
+    this.gltfScene = gltf.scene; this.authored = cls ? gltf.animations ?? [] : null;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
     this.mixer = new AnimationMixer(root);
     this.entries = new Map();
@@ -104,6 +107,8 @@ export class AnimGraph {
       this.gaitDur[name] = c.duration;
       this.gaitPhase[name] = GAIT_SPEED[name] ? footPhase(root, c, this.rig) : 0;
     }
+    // beats between the gaits: a hard stop, a stumble (anim-beats.js). One at a time, over locomotion only.
+    this.watch = new BeatWatch(); this.beat = null; this.hardLanding = 0;
     // action layer: [{name, e, t, w, target, rate, loop, dur, speed, ending}]
     this.slots = [];
     this.move = 0; // 0 = full-body actions, 1 = upper-body only (smoothed from locomotion)
@@ -125,6 +130,32 @@ export class AnimGraph {
     return this.clips.has('swim');
   }
 
+  /** The beats arrive behind the game: false until they are here (then they are this model's own clips). */
+  beatsReady() {
+    if (!this.authored) return false;
+    if (this.beatsIn) return true;
+    if (!PERFORMED.beats) { loadBeats(); return false; }
+    this.beatsIn = true;
+    for (const clip of beatClips(this.gltfScene, this.authored) ?? []) this.clips.set(clip.name, clip);
+    return true;
+  }
+
+  /** Lay one beat over the gait. `k` 0..1 how much of it shows; `mirror` leads with the other foot. */
+  playBeat(name, { k = 1, mirror = false, speed = 1, fade = .07 } = {}) {
+    if (this.state !== 'loco' || !this.beatsReady()) return false;
+    const e = this.entry(mirror ? `${name}~` : name); if (!e) return false;
+    this.beat = { kind: name, e, t: 0, w: this.beat?.w ?? 0, k, speed, dur: e.dur, ending: false };
+    fadeTo(this.beat, k, fade);
+    return true;
+  }
+
+  get stumbling() { return !!this.beat && !this.beat.ending && this.beat.kind.startsWith('stumble'); }
+  /** A blow pushed the whole body: (lx, lz) is the way it goes, in body space. The feet go after it and catch it. */
+  shoved(lx, lz) {
+    if (!this.humanoid || this.state === 'dead') return false;
+    return this.playBeat(lz > 0 ? 'stumble_f' : 'stumble_b', { mirror: lx > 0 === lz > 0, speed: lz > 0 ? 1.15 : 1.3, fade: .06 });
+  }
+
   /** Lazily build the lower/upper actions for a clip. */
   entry(name) {
     let e = this.entries.get(name);
@@ -140,15 +171,23 @@ export class AnimGraph {
 
   // ------------------------------------------------------------------ public API (models.js compatible)
   setState(name) {
+    if (name === 'land' && this.stumbling && !this.hardLanding) name = 'loco'; // thrown, and already catching itself
     if (this.state === name) return;
-    if (name === 'loco' && this.state === 'land' && this.stateT < (this.clips.get('land')?.duration ?? 0) * 0.6) return;
+    if (name === 'loco' && this.state === 'land' && this.stateT < this.landTime * 0.6) return;
     const prev = this.state;
+    // The controller says a landing was hard just before it asks for it; the next time in the air clears that.
+    if (name === 'jump' || name === 'fall') this.hardLanding = 0;
+    if (name === 'land') this.landClip = this.hardLanding && this.beatsReady() && this.clips.has('land_hard') ? 'land_hard' : 'land';
     this.state = name; this.stateT = 0;
     if (name === 'dead') { this.combo.reset(); this.combatHold = 0; }
     if (name === 'dead' || name === 'dodge' || name === 'jump' || name === 'swim' || (name === 'loco' && prev === 'dead')) this.clearActions(name === 'dead' ? 0.12 : 0.08);
     const key = STATE_SOURCE[name] ?? (this.has(resolveClip(name, this.has) ?? '') ? 'pose' : 'loco');
     this.switchBase(key, name);
   }
+
+  get landTime() { return (this.clips.get(this.landClip ?? 'land')?.duration ?? 0.2) / (this.landClip === 'land_hard' ? this.landRate : 1); }
+  /** A body that fell too far takes the time the controller holds it for. */
+  get landRate() { return this.hardLanding > 1 ? .8 : 1; }
 
   /** Play a one-shot (or looping cast_channel) on the action layer. opts: { loop, speed, blend, time } */
   playAnim(name, opts = {}) {
@@ -237,7 +276,7 @@ export class AnimGraph {
     // jump_start → loop, land → loco
     if (this.state === 'jump' && this.baseKey === 'jump' && this.stateT >= (this.clips.get('jump_start')?.duration ?? 0)) this.switchBase('fall', 'fall');
     if (this.state === 'fall' && this.baseKey !== 'fall') this.switchBase('fall', 'fall');
-    if (this.state === 'land' && this.stateT >= (this.clips.get('land')?.duration ?? 0.2)) { this.state = 'loco'; this.stateT = 0; this.switchBase('loco', 'loco'); }
+    if (this.state === 'land' && this.stateT >= this.landTime) { this.state = 'loco'; this.stateT = 0; this.switchBase('loco', 'loco'); }
     this.evaluate(dt);
     return true;
   }
@@ -283,14 +322,16 @@ export class AnimGraph {
     const stride = land ? land.w * smooth01((this.speed - .5) / 3)
       * smooth01((land.t + dt - (contactTime('land') ?? .05)) / .11) : 0;
     const gait = this.sources.get('loco').w + stride;
-    if (gait > 1e-4) this.locomotion(dt, gait, addW);
+    const over = this.stepBeat(dt);
+    if (gait > 1e-4) this.locomotion(dt, gait * (1 - over), addW);
+    if (over > 0) addW(this.beat.e.name, gait * over, this.beat.t);
     for (const [k, s] of this.sources) {
       if (k === 'loco' || s.w <= 1e-4) continue;
       s.t += dt;
       let name;
       if (k === 'jump') name = 'jump_start';
       else if (k === 'fall') name = this.has('jump_loop') ? 'jump_loop' : 'jump_start';
-      else if (k === 'land') name = 'land';
+      else if (k === 'land') name = this.landClip ?? 'land';
       else if (k === 'dodge') name = 'dodge';
       else if (k === 'dead') name = 'death';
       else if (k === 'swim') name = this.has('swim') ? (this.speed < 0.32 && this.has('tread_water') ? 'tread_water' : 'swim') : 'walk';
@@ -298,7 +339,7 @@ export class AnimGraph {
       if (!this.has(name)) name = 'idle';
       const c = this.clips.get(name); if (!c) continue;
       const once = ONCE_STATES.has(k);
-      const t = once ? Math.min(s.t, c.duration - 1e-4) : s.t % c.duration;
+      const t = once ? Math.min(name === 'land_hard' ? s.t * this.landRate : s.t, c.duration - 1e-4) : s.t % c.duration;
       addW(name, k === 'land' ? s.w - stride : s.w, t);
     }
     // write the mixer
@@ -332,13 +373,29 @@ export class AnimGraph {
       this.proc.apply(dt, {
         state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
         yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
-        actionWeight: A, idleWeight: gait * ((this.locoW.idle ?? 0) + .55 * (this.locoW.idle_combat ?? 0)) * (1 - this.turnW),
-        guard: gait * (this.locoW.idle_combat ?? 0) * (1 - this.turnW), clock: this.idleT,
+        actionWeight: A, idleWeight: gait * (1 - over) * ((this.locoW.idle ?? 0) + .55 * (this.locoW.idle_combat ?? 0)) * (1 - this.turnW),
+        guard: gait * (1 - over) * (this.locoW.idle_combat ?? 0) * (1 - this.turnW), clock: this.idleT,
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
       this.poseFace?.(dt, this);
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));
     }
+  }
+
+  /** Watch the body for a reason to play a beat, run the one in flight, and give the legs back the moment it moves on. */
+  stepBeat(dt) {
+    if (!this.authored || !(dt > 0)) return this.beat?.w ?? 0;
+    const acting = this.slots.some(s => !s.ending), loco = this.state === 'loco';
+    const ask = this.watch.step(dt, this, loco && !acting);
+    if (ask && !this.beat) this.playBeat(ask.name, { ...ask, mirror: ask.foot ? this.phase < .25 || this.phase > .75 : false });
+    const b = this.beat; if (!b) return 0;
+    // A shove also lifts the body for a moment: the stumble waits out the hop and goes on where the feet come down.
+    const thrown = this.stumbling && (this.state === 'fall' || this.state === 'jump');
+    b.t = Math.min(b.dur - 1e-4, b.t + dt * b.speed * (thrown ? .25 : 1));
+    if (!b.ending && ((!loco && !thrown) || acting || this.watch.leaves(b, this.speed) || b.t >= b.dur - .2)) { b.ending = true; fadeTo(b, 0, b.t >= b.dur - .2 ? .2 : .1); }
+    advanceFade(b, dt);
+    if (b.ending && b.w <= 0) { this.beat = null; return 0; }
+    return b.w;
   }
 
   dominantBase(want) { let best = null, bw = -1; for (const [e, v] of want) if (v.w > bw) { bw = v.w; best = e.name; } return best; }

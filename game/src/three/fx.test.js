@@ -5,7 +5,7 @@ import { Bus } from '../core/bus.js';
 import { FX_HDR_CEILING, FX_KEYS, FX_PALETTE, DECAL_VARIANT, DEBRIS_SHAPE, STATUS_FX, fxKey, fxTier, hdr, impactLevel, linear, tierCount } from './fx-palette.js';
 import { BLOOM_INPUT_CEILING } from './postprocessing.js';
 import { Emission, ObjectPool, ParticleStore } from './fx-pool.js';
-import { TrailBuffer, buildRibbon, centripetal, createRibbonMesh, ribbonRows } from './fx-trail.js';
+import { TrailBuffer, buildCut, buildRibbon, centripetal, createRibbonMesh, ribbonRows } from './fx-trail.js';
 import { decalMaterial, ringMaterial, sigilMaterial, streakMaterial } from './fx-materials.js';
 import { createRiftVisuals } from './rift-visual.js';
 import { guardMaterial } from './fight-clarity.js';
@@ -337,3 +337,26 @@ test('rift visuals clamp shaders <= 2.0, guard effects for fight clarity, and ga
   }
 });
 
+test('a cut is eaten in strips with a hard bite rather than faded, and has an end to it both ways', () => {
+  const rows = ribbonRows(64), fit = { centre: new Vector3(0, .2, 0), x: new Vector3(1, 0, 0), y: new Vector3(0, 0, 1), reach: 1.6, width: .5, from: -1.4, to: 1.4 };
+  for (const run of [0, .5, 1]) {
+    const n = buildCut(fit, { x: 0, y: 1, z: 0 }, rows, { run, points: 48 }), wide = (k) => Math.hypot(rows.b[k * 3] - rows.a[k * 3], rows.b[k * 3 + 2] - rows.a[k * 3 + 2]);
+    assert.ok(wide(0) < .01 && wide(n - 1) < .01 && wide(Math.round(n * .65)) > .4, 'a point at either end'); for (let i = 0; i < n; i++) assert.ok(Math.abs(Math.hypot(rows.b[i * 3], rows.b[i * 3 + 2]) - 1.6) < 1e-5);
+  }
+  const r = createRibbonMesh(16, 0), f = r.mesh.material.fragmentShader; assert.match(f, /smoothstep\(gone, gone \+ bite, m\)/); assert.match(f, /max\(\.07/); r.dispose();
+});
+
+test('a hero\'s cut is drawn by the blade itself, waits with a held arm, burns away and gives its ribbon back', async () => {
+  const { bladeArc, SLASH_EDGE } = await import('./fx-weapon.js'), { FX_PALETTE, linear } = await import('./fx-palette.js'), { Object3D, Vector3: V } = await import('three');
+  const hand = new Object3D(), caster = { position: new V(), body: { height: 1.8, sockets: { 'socket.hand.R': hand } }, root: new Object3D(), lastMove: 'attack_1' }; hand.position.set(0, 1.2, .3);
+  const ribbon = createRibbonMesh(64, 0); let held = 1, out = 0; const sys = { weaponRibbons: { claim: () => (out++, ribbon), release: () => { out--; ribbon.hide(); } } }, c = { key: 'frost', core: [1, 1, 1], mid: [0, 1, 1], rim: [0, 0, 1], style: 2 };
+  const swing = () => bladeArc({ juice: { animScale: () => held } }, sys, { trailSub: 4 }, caster, c, .16);
+  const play = (arc, slow = 1) => { let t = 0, turn = 0; for (; arc.live && t < 2; t += .01) { held = t > .1 && t < .2 ? slow : 1; hand.rotation.x = turn += .09 * held; arc.update(.01); } return t; };
+  const free = play(swing()); assert.ok(free > .4 && free < .55, `${free}`); assert.equal(out, 0); assert.equal(ribbon.mesh.visible, false);
+  assert.ok(play(swing(), .04) - free > .08, 'the arm that is held draws later');
+  // A wind-up that runs the other way, and an arm that comes to rest: neither is part of the cut.
+  { const arc = swing(); let t = 0, turn = 0; held = 1; for (; t < .2; t += .01) { turn += t < .1 ? -.1 : .1; hand.rotation.x = turn; arc.update(.01); } const z = ribbon.rows.b, n = ribbon.mesh.geometry.drawRange.count / 6 + 1; let back = 0; for (let k = 2; k < n; k++) { const j = k * 3, d = (i) => z[j + i] - z[j + i - 3], w = (i) => z[j + i - 3] - z[j + i - 6]; if (d(1) * w(1) + d(2) * w(2) < 0) back++; } assert.ok(n > 4); assert.equal(back, 0); arc.stop(); }
+  caster.lastMove = 'cast_release'; assert.equal(swing(), null); assert.equal(out, 0); ribbon.dispose();
+  const apart = (a, b) => { const x = linear(a), y = linear(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  for (const [key, hex] of Object.entries(SLASH_EDGE)) assert.ok(apart(hex, FX_PALETTE[key].mid) > .3, `${key}: the edge stands off the element`);
+});

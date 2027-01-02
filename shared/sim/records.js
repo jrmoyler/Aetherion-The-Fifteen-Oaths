@@ -10,6 +10,8 @@
 //             { type:'records', board:[{id,name,oath,lvl,rifts:{<tier>:ms},bosses,flawless,ach,streak}] }      private
 //
 // Other streams can report feats this file cannot see with note(S, p, 'dodge' | 'glide' | 'ride' | 'class', key).
+import { isShape } from '../beasts.js';
+import { helped, objectiveOf } from './rescue.js';
 import { REACTIONS } from './data.js';
 import { FAMILY_LABEL, arsenalEntry } from '../arsenal.js';
 import { OATHS } from '../oaths.js';
@@ -138,7 +140,7 @@ export function tick(S) {
     }
     live.dead = false;
     if (p.mo?.mode === 'glide') grant(S, p, 'first-glide');
-    if (p.mount) grant(S, p, 'first-ride');
+    if (p.mount && !isShape(p.mount)) grant(S, p, 'first-ride');
     const shrines = p.discovered?.size ?? 0;
     if (shrines !== r.prog.shrines) {
       r.prog.shrines = shrines; touch(p);
@@ -252,6 +254,14 @@ function fell(S, p, mob) {
   const start = live.fights.get(mob.id) ?? S.t;
   live.fights.delete(mob.id);
   const ms = Math.max(1, Math.round(S.t - start)), noHit = live.hurtAt < start;
+  // A ward took a share of the blows (rescue.js): the win is the hero's and is told as one, and the book stays as it was.
+  if (helped(p, objectiveOf(S, mob), start)) {
+    p.prowess?.fights.delete(mob.id);
+    const title = S.records.titles.get(mob.id);
+    S.evTo(p, { type: 'record', kind: 'boss', key, name: title ? `${mob.name}, ${title}` : mob.name, ms, prev: r.bosses[key]?.ms || null, best: false, noHit: false, n: 1, helped: true });
+    if (!isWarden(mob)) grant(S, p, mob.worldBoss ? 'herald' : 'first-boss');
+    return;
+  }
   const e = (r.bosses[key] ??= { name: mob.name, ms: 0, n: 0, noHit: false });
   const prev = e.ms || null, best = !prev || ms < prev;
   e.n++; e.name = S.records.titles.get(mob.id) ? `${mob.name}, ${S.records.titles.get(mob.id)}` : mob.name;
@@ -279,6 +289,7 @@ export function recordRift(S, p, tier, ms) {
   const r = p?.records; if (!r) return null;
   ms = Math.max(1, Math.round(ms));
   const key = String(tier), noHit = p.recordsLive.hurtAt < S.t - ms;
+  if (helped(p, 'rift', S.t - ms)) { grant(S, p, 'first-seal'); return null; } // sealed under a ward: no time, no streak
   const e = (r.rifts[key] ??= { ms: 0, n: 0, noHit: false });
   const prev = e.ms || null, best = !prev || ms < prev;
   e.n++; if (best) e.ms = ms; if (noHit) e.noHit = true;

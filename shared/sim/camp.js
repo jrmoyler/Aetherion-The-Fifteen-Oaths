@@ -8,11 +8,14 @@ import { OATH_BY_ID } from '../oaths.js';
 import { onApproach } from '../road-approaches.js';
 import { roadInfo, heightAt, WORLD_HALF } from '../terrain.js';
 import { CAMP_MAX, CAMP_REACH, MATERIALS, STORAGE_MAX, STRUCTURES, structureCost } from '../crafting.js';
+import { campsFor } from '../unlocks.js';
 import { SAFE_RADIUS } from './world.js';
 import { heal } from './combat.js';
 import { partyOf } from './social.js';
 import { q2, clamp } from './util.js';
 import * as covenant from './covenant.js';
+import * as home from './home.js';
+import { homeGround } from '../home-ground.js';
 import {
   allow, cleanMaterials, cleanse, count, give, isNum, lacking, makeObject, openGround, removeObject, setBoon, spend, touch,
 } from './wilds.js';
@@ -20,6 +23,7 @@ import {
 export const id = 'camp';
 const PLACE_REACH = 10;
 const REST_AGAIN_MS = 30000;
+export const GARDEN_MS = 480000, GARDEN_HERBS = 3; // one picking for all a traveller's beds together
 const UNWELCOME = -25; // standing at or below this, without an accord, makes building trespass
 const PARTS = Object.keys(STRUCTURES).filter((k) => k !== 'camp');
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
@@ -29,6 +33,10 @@ export function init(S) { S.campsites = new Map(); } // owner id -> their standi
 
 // ---------------------------------------------------------------------------------------------- shape in the world
 const levelOf = (rec) => 1 + rec.parts.length;
+/** Marks on a trophy post: lairs emptied and night watches kept, as many as the post has room for. */
+export const TROPHY_MAX = 8;
+export const trophies = (p) => Math.min(TROPHY_MAX, Object.keys(p.records?.bosses ?? {}).filter((k) => !k.startsWith('warden:')).length + (p.ladder?.watch ?? 0));
+const pubOf = (p, rec) => ({ obj: 'camp', sub: 'camp', oath: rec.oath, stage: levelOf(rec), owner: p.id, parts: [...rec.parts], ...(rec.parts.includes('trophy') && { marks: trophies(p) }) });
 /** Where the foundry stands: a few steps from the bedroll, on the most level side. Pure, so it returns to the same spot. */
 function foundrySpot(rec) {
   let best = null, bd = Infinity;
@@ -44,7 +52,7 @@ function raise(S, p, rec) {
   const site = { owner: p.id, rec, foundry: null };
   site.e = makeObject(S, {
     name: `${p.name}'s Camp`, oath: rec.oath, x: rec.x, z: rec.z, ry: rec.ry, radius: 2,
-    pub: { obj: 'camp', sub: 'camp', oath: rec.oath, stage: levelOf(rec), owner: p.id, parts: [...rec.parts] },
+    pub: pubOf(p, rec),
   });
   rec.id = site.e.id;
   if (rec.parts.includes('foundry')) raiseFoundry(S, p, site);
@@ -68,16 +76,16 @@ function strike(S, site) {
 // ---------------------------------------------------------------------------------------------- who may use what
 /** The player's own camps and those of everyone travelling in their party. */
 function shared(S, p) {
-  const party = p.party ? partyOf(S, p) : null;
-  if (!party) return S.campsites.get(p.id) ?? [];
-  return [...new Set([p.id, ...party.members])].flatMap((m) => S.campsites.get(m) ?? []);
+  const party = p.party ? partyOf(S, p) : null, old = p.ladder?.found && S.oldCamp ? [S.oldCamp] : []; // ladder.js: the fire nobody else keeps
+  if (!party) return [...S.campsites.get(p.id) ?? [], ...old];
+  return [...new Set([p.id, ...party.members])].flatMap((m) => S.campsites.get(m) ?? []).concat(old);
 }
 /** Usable camps within reach of the player, nearest first. */
-function atHand(S, p, r = CAMP_REACH) {
+export function atHand(S, p, r = CAMP_REACH) {
   return shared(S, p).filter((site) => dist(site.rec, p) <= r && Math.abs(site.e.y - p.y) < 8).sort((a, b) => dist(a.rec, p) - dist(b.rec, p));
 }
 /** True when a usable camp here offers the station (and, for realm work, stands in that realm). */
-export const stationNear = (S, p, station, oath) => atHand(S, p).some((c) => c.rec.parts.some((k) => STRUCTURES[k].station === station) && (!oath || c.rec.oath === oath));
+export const stationNear = (S, p, station, oath) => home.stationNear(S, p, station, oath) || atHand(S, p).some((c) => c.rec.parts.some((k) => STRUCTURES[k].station === station) && (!oath || c.rec.oath === oath));
 
 const siteById = (S, p, cid) => shared(S, p).find((site) => site.rec.id === cid || site.foundry?.id === cid) ?? null;
 
@@ -91,6 +99,8 @@ export function groundRefusal(S, x, z) {
   if (onApproach(x, z) || inWard(x,z)) return 'Leave the district entrance clear for travellers.';
   if (roadInfo(x, z).d < 8) return 'Leave the road clear for those still walking it.';
   if (S.camps.some((c) => Math.hypot(c.x - x, c.z - z) < 34) || S.lairs.some((c) => Math.hypot(c.x - x, c.z - z) < 65) || S.storyEncounters.some((c) => Math.hypot(c.x - x, c.z - z) < 40)) return 'Something else sleeps here. Find quieter ground.';
+  if (homeGround(x, z, 3)) return 'This ground is kept for homes. The steward\'s board says how to have one.';
+  if (S.oldCamp && Math.hypot(S.oldCamp.rec.x - x, S.oldCamp.rec.z - z) < 22) return 'There is a camp here already.';
   for (const camps of S.campsites.values()) if (camps.some((c) => Math.hypot(c.rec.x - x, c.rec.z - z) < 22)) return 'There is a camp here already.';
   if (S.wilds.nodes.some((n) => Math.hypot(n.x - x, n.z - z) < 3.5)) return 'You would be sleeping on what you came to gather.';
   return null;
@@ -122,7 +132,8 @@ function place(S, p, m) {
   if (!ready(S, p)) return;
   if (m.kind != null && m.kind !== 'camp' && m.kind !== 'camp-kit') return S.sysTo(p, 'Pitch the camp first. The rest is raised around it.');
   const x = isNum(m.x) ? m.x : p.x + Math.sin(p.ry) * 3, z = isNum(m.z) ? m.z : p.z + Math.cos(p.ry) * 3;
-  if (p.camp.camps.length >= CAMP_MAX) return S.sysTo(p, `You keep ${CAMP_MAX} camps already. Strike one before you pitch another.`);
+  const most = campsFor(p.lvl, CAMP_MAX);
+  if (p.camp.camps.length >= most) return S.sysTo(p, `You keep ${most} camps already. Strike one before you pitch another.`);
   if (Math.hypot(x - p.x, z - p.z) > PLACE_REACH) return S.sysTo(p, 'Too far away.');
   const no = groundRefusal(S, x, z);
   if (no) return S.sysTo(p, no);
@@ -144,20 +155,22 @@ function mine(S, p, cid) {
   return site;
 }
 
-function upgrade(S, p, m) {
+function upgrade(S, p, m, free = false) {
   if (!ready(S, p)) return;
   if (!PARTS.includes(m.kind)) return S.sysTo(p, 'You do not know how to raise that.');
   const site = mine(S, p, m.id);
   if (!site) return;
   const { rec } = site, def = STRUCTURES[m.kind];
   if (rec.parts.includes(m.kind)) return S.sysTo(p, `This camp has its ${def.name} already.`);
+  if (def.lvl > p.lvl && !free) return S.sysTo(p, `You will know how to raise that at level ${def.lvl}.`);
   const wants = def.needs.filter((k) => !rec.parts.includes(k));
   if (wants.length) return S.sysTo(p, `First raise: ${wants.map((k) => STRUCTURES[k].name).join(', ')}.`);
   const cost = structureCost(m.kind, rec.oath), miss = lacking(p, cost);
   if (miss) return S.sysTo(p, `You are short ${miss}.`);
   spend(p, cost);
   rec.parts.push(m.kind);
-  site.e.pub.parts = [...rec.parts]; site.e.pub.stage = levelOf(rec);
+  site.e.pub = pubOf(p, rec);
+  if (m.kind === 'garden') p.camp.pickAt = S.t + GARDEN_MS;
   S.republish(site.e);
   if (m.kind === 'foundry') { raiseFoundry(S, p, site); announce(S, p, rec, 'foundry'); }
   S.sysTo(p, `${def.name} raised. ${def.text}`);
@@ -186,7 +199,7 @@ const stored = (p) => Object.values(p.camp.storage).reduce((a, b) => a + b, 0);
 function store(S, p, m, inward) {
   if (!own(MATERIALS, m.kind) || !Number.isInteger(m.n ?? 1) || (m.n ?? 1) < 1) return S.sysTo(p, 'You consider it, and do nothing.');
   if (p.trade) return S.sysTo(p, 'This is not the moment.');
-  if (!atHand(S, p).some((c) => c.owner === p.id)) return S.sysTo(p, 'Your store is kept at your own camps.');
+  if (!home.atOwn(S, p) && !atHand(S, p).some((c) => c.owner === p.id)) return S.sysTo(p, 'Your store is kept at your own camps and homes.');
   const box = p.camp.storage, name = MATERIALS[m.kind].name;
   if (inward) {
     const n = Math.min(m.n ?? 1, count(p, m.kind), STORAGE_MAX - stored(p));
@@ -201,6 +214,15 @@ function store(S, p, m, inward) {
     S.sysTo(p, `Taken from the store: ${n} ${name}.`);
   }
   changed(S, p);
+}
+
+/** Goods carried to the store by somebody else (services.js): how many went. */
+export function send(S, p, mat, n) {
+  const k = Math.min(n, count(p, mat), STORAGE_MAX - stored(p));
+  if (!p.camp.camps.length || p.trade || !(k > 0) || !spend(p, { [mat]: k })) return 0;
+  p.camp.storage[mat] = (p.camp.storage[mat] ?? 0) + k;
+  changed(S, p);
+  return k;
 }
 
 // ---------------------------------------------------------------------------------------------- rest
@@ -226,6 +248,10 @@ function rest(S, p, m) {
   heal(S, p, p, p.mhp);
   p.hp = p.mhp; p.mp = p.mmp;
   p.camp.wake = site.owner === p.id ? site.rec : p.camp.wake;
+  if (site.owner === p.id && parts.includes('garden') && S.t >= p.camp.pickAt) {
+    const n = give(S, p, 'herb', GARDEN_HERBS);
+    if (n) { p.camp.pickAt = S.t + GARDEN_MS; S.sysTo(p, `The herb bed has come up: ${n} Herbs.`); }
+  }
   const night = m.option !== 'brief' && sleepTillDawn(S);
   S.ev({ type: 'rest', id: p.id, camp: site.rec.id, night }, p.x, p.z);
   S.sysTo(p, night ? 'You bank the fire and sleep. When you wake the light is coming up grey over the road.' : parts.includes('fire') ? 'You sit until the fire has said what it had to say. The road feels shorter.' : 'You lie down for a while. The road feels shorter.');
@@ -274,8 +300,8 @@ function refresh(S, p) {
       stations: rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean), parts: [...rec.parts], mine: site.owner === p.id, wake: c.wake === rec,
     });
   }
-  const hand = atHand(S, p);
-  c.seen = { camps, nearCamp: hand[0]?.rec.id ?? null, stations: [...new Set(hand.flatMap((s) => s.rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean)))] };
+  const hand = atHand(S, p), roof = home.stationsHere(S, p);
+  c.seen = { camps, nearCamp: hand[0]?.rec.id ?? null, stations: [...new Set([...roof?.stations ?? [], ...hand.flatMap((s) => s.rec.parts.map((k) => STRUCTURES[k].station).filter(Boolean))])], roof: roof?.oath ?? null };
   const s = JSON.stringify(c.seen);
   if (s !== c.seenSig) { c.seenSig = s; p.youDirty = true; }
 }
@@ -286,7 +312,7 @@ export function join(S, p, saved) {
   const s = obj(obj(saved).camp), camps = [];
   for (const raw of Array.isArray(s.camps) ? s.camps : []) {
     const r = obj(raw);
-    if (camps.length >= CAMP_MAX || !isNum(r.x) || !isNum(r.z) || Math.abs(r.x) >= WORLD_HALF || Math.abs(r.z) >= WORLD_HALF) continue;
+    if (camps.length >= campsFor(p.lvl, CAMP_MAX) || !isNum(r.x) || !isNum(r.z) || Math.abs(r.x) >= WORLD_HALF || Math.abs(r.z) >= WORLD_HALF) continue;
     // Keep only parts whose footing is there, in building order, so a damaged save cannot conjure a foundry.
     const listed = Array.isArray(r.parts) ? r.parts : [], parts = [];
     for (const k of PARTS) if (listed.includes(k) && STRUCTURES[k].needs.every((n) => parts.includes(n))) parts.push(k);
@@ -296,10 +322,10 @@ export function join(S, p, saved) {
   let room = STORAGE_MAX;
   for (const [m, n] of Object.entries(cleanMaterials(s.storage, STORAGE_MAX))) { const k = Math.min(n, room); if (k) { storage[m] = k; room -= k; } }
   p.camp = {
-    camps, storage, restAt: 0, wake: Number.isInteger(s.wake) ? camps[s.wake] ?? null : null, seen: null, seenSig: '',
+    camps, storage, restAt: 0, pickAt: S.t + GARDEN_MS, wake: Number.isInteger(s.wake) ? camps[s.wake] ?? null : null, seen: null, seenSig: '',
     told: (Array.isArray(s.told) ? s.told : []).filter((t) => typeof t === 'string' && /^oath-\d\d:(camp|foundry)$/.test(t)).slice(0, 30), now: () => S.t,
   };
-  if (isNum(s.rested) && s.rested > 0) setBoon(p, 'rested', { hp: 0.05, mp: 0.08, until: S.t + Math.min(s.rested, 25 * 60000) }, false);
+  if (isNum(s.rested) && s.rested > 0) setBoon(p, 'rested', { hp: 0.05, mp: 0.08, until: S.t + Math.min(s.rested, 45 * 60000) }, false);
   for (const rec of camps) raise(S, p, rec);
   refresh(S, p);
 }
@@ -321,7 +347,10 @@ export function view(p, S) {
 }
 
 export function tick(S) {
-  for (const p of S.players.values()) if (!p.bot && p.camp && (S.tickN + p.idn) % 10 === 0) refresh(S, p);
+  for (const p of S.players.values()) if (!p.bot && p.camp && (S.tickN + p.idn) % 10 === 0) {
+    refresh(S, p);
+    for (const site of S.campsites.get(p.id) ?? []) if (site.e.pub.marks != null && site.e.pub.marks !== trophies(p)) { site.e.pub = pubOf(p, site.rec); S.republish(site.e); }
+  }
 }
 
 export function command(S, p, cmd, rest) {
@@ -345,7 +374,7 @@ export function command(S, p, cmd, rest) {
   for (const k of rest === 'all' ? PARTS : own(STRUCTURES, rest) && rest !== 'camp' ? [rest] : []) {
     if (site.rec.parts.includes(k)) continue;
     for (const [m, n] of Object.entries(structureCost(k, site.rec.oath))) give(S, p, m, clamp(n, 0, 99));
-    upgrade(S, p, { id: site.rec.id, kind: k });
+    upgrade(S, p, { id: site.rec.id, kind: k }, true);
   }
   return true;
 }

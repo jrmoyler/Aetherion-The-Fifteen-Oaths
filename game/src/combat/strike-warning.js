@@ -1,100 +1,76 @@
+import { blastFor } from './juice-logic.js';
 import { combatFloor } from './surface.js';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
 // The simulation locks this sector in world coordinates when the creature plants its feet.
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
 // the last 18 % flashes hot to say "now".
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial, DoubleSide } from 'three';
 // creature-client: `move` picks the shape (line for a charge or bolt, cone for a breath, ring for a nova, a growing
 // shadow under a dive) and `wind` times it; strikes aimed at other players nearby are drawn too, dimmer.
 // The move table loads with the world, not the title: until it has, only the sim's own sectors and zones are drawn.
 let moves = null;
 const loadMoves = () => import('../three/creature/strike.js').then((m) => { moves = m; }).catch(() => {});
 
-const SEG = 24;
 const PLAYER_RADIUS = .45; // shared/sim/index.js player collision radius
 
-const PERIM_VS = /* glsl */`
+// The mark is paint on the ground: a soft-edged band of the same width in metres all the way round, whatever the shape,
+// slanted hazard strokes inside it, and a tint that runs out from the creature. `edge` is the distance to the rim in metres.
+const VS = /* glsl */`
   attribute vec3 color;
-  varying vec3 vColor;
+  attribute float edge;
+  uniform float uLift;
+  varying vec3 vColor, vAt;
   varying vec2 vUv;
+  varying float vEdge;
   void main() {
-    vColor = color;
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vColor = color; vUv = uv; vEdge = edge; vAt = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.0, uLift, 0.0), 1.0);
   }`;
 
-const PERIM_FS = /* glsl */`
+const HEAD = /* glsl */`
   uniform vec3 uColor;
   uniform float uOpacity, uTime, uSweep, uUrgent, uInner, uShadow, uMotion;
-  varying vec3 vColor;
+  varying vec3 vColor, vAt;
   varying vec2 vUv;
+  varying float vEdge;`;
+
+const PERIM_FS = /* glsl */`${HEAD}
   void main() {
-    float f = clamp(vUv.y, 0.0, 1.0);
+    float f = clamp(vUv.y, 0.0, 1.0), soft = smoothstep(0.0, 0.34, vEdge);
     if (uShadow > 0.5) {
-      float rim = smoothstep(0.84, 0.99, f);
-      vec3 col = mix(vec3(0.02, 0.025, 0.035), vec3(0.08, 0.07, 0.09), rim);
-      float a = clamp((0.32 + 0.55 * rim) * uOpacity, 0.0, 1.0);
-      gl_FragColor = vec4(min(col, vec3(2.0)), a);
+      float rim = 1.0 - smoothstep(0.1, 0.7, vEdge);
+      gl_FragColor = vec4(mix(vec3(0.02, 0.025, 0.035), vec3(0.08, 0.07, 0.09), rim), clamp((0.32 + 0.55 * rim) * uOpacity * soft, 0.0, 1.0));
       return;
     }
-    // Outer diagonal hazard chevron border + razor outer perimeter line
-    float borderBand = smoothstep(0.84, 0.91, f);
-    float outerEdge = smoothstep(0.955, 0.995, f);
-    float diag = 0.5 + 0.5 * sin((vUv.x * 24.0 + f * 9.0) * 6.2831853 - uTime * 3.6 * uMotion);
-    float hazard = smoothstep(0.38, 0.62, diag) * borderBand;
-    // Crisp inner-eye safe-zone rim on ring moves
-    float innerBand = uInner * (1.0 - smoothstep(0.015, 0.09, f));
-    float innerEdge = uInner * (1.0 - smoothstep(0.004, 0.032, f));
-    // Animated timing sweep front line tracking where the fill meets the perimeter
-    float sweepLine = (1.0 - smoothstep(0.006, 0.038, abs(f - uSweep))) * smoothstep(0.02, 0.1, uSweep);
-    // Final-18% urgent lock-in pulse (steady glow under reducedMotion)
-    float pulse = mix(0.85, 0.6 + 0.4 * cos(uTime * 22.0), uMotion);
-    float lockIn = uUrgent * pulse;
-    vec3 baseCol = vColor * (0.72 + 0.45 * hazard + 0.55 * outerEdge);
-    vec3 hotCol = mix(uColor * 1.45, vec3(1.55, 1.44, 1.25), 0.55);
-    vec3 safeCol = mix(uColor * 1.1, vec3(1.25, 1.35, 1.45), 0.45);
-    vec3 col = baseCol;
-    col = mix(col, hotCol, clamp(outerEdge * 0.5 + sweepLine * 0.65 + lockIn * (0.42 + 0.45 * borderBand), 0.0, 1.0));
-    col = mix(col, safeCol, clamp(innerEdge * 0.85 + innerBand * 0.35, 0.0, 1.0));
-    float bodyAlpha = 0.28 + 0.58 * borderBand + 0.38 * hazard + 0.45 * outerEdge + 0.55 * innerEdge + 0.32 * sweepLine + 0.25 * lockIn * borderBand;
-    float a = clamp(bodyAlpha * uOpacity, 0.0, 1.0);
-    gl_FragColor = vec4(min(col, vec3(2.0)), a);
+    float band = soft * (1.0 - smoothstep(0.3, 0.62, vEdge));
+    float glow = soft * (1.0 - smoothstep(0.1, 1.5, vEdge));
+    float wave = 0.5 + 0.5 * sin((vAt.x + vAt.z) * 5.2 - uTime * 3.0 * uMotion);
+    float strokes = smoothstep(0.55, 0.8, wave) * (1.0 - smoothstep(0.4, 1.9, vEdge));
+    // The eye of a ring is safe: its rim is pale, not hot.
+    float eye = uInner * band * (1.0 - smoothstep(0.35, 0.6, f));
+    float front = (1.0 - smoothstep(0.0, 0.05, abs(f - uSweep))) * smoothstep(0.02, 0.1, uSweep);
+    float now = uUrgent * mix(0.85, 0.6 + 0.4 * cos(uTime * 22.0), uMotion);
+    // The palette is screen colour: taken as light it came out cream in the daylight grade.
+    vec3 ink = pow(uColor, vec3(2.2)), hot = ink * 1.25 + vec3(0.3, 0.2, 0.1);
+    vec3 col = pow(vColor, vec3(2.2)) * (0.45 + 0.4 * band);
+    col = mix(col, hot, clamp(band * (0.1 + 0.8 * now) + front * 0.35, 0.0, 1.0));
+    col = mix(col, vec3(0.95, 1.1, 1.25), eye * 0.7);
+    float a = 0.1 + 0.2 * glow + 0.24 * strokes + 0.85 * band + 0.22 * front;
+    gl_FragColor = vec4(min(col, vec3(2.0)), clamp(a * soft * uOpacity, 0.0, 1.0));
   }`;
 
-const FILL_VS = /* glsl */`
-  varying vec2 vUv;
+const FILL_FS = /* glsl */`${HEAD}
   void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }`;
-
-const FILL_FS = /* glsl */`
-  uniform vec3 uColor;
-  uniform float uOpacity, uTime, uSweep, uUrgent, uInner, uShadow, uMotion;
-  varying vec2 vUv;
-  void main() {
-    float f = clamp(vUv.y, 0.0, 1.0);
+    float f = clamp(vUv.y, 0.0, 1.0), soft = smoothstep(0.0, 0.3, vEdge), swept = 1.0 - smoothstep(0.0, 0.05, f - uSweep);
     if (uShadow > 0.5) {
-      float core = 1.0 - smoothstep(0.75, 1.0, f);
-      vec3 col = vec3(0.02, 0.028, 0.04);
-      float a = clamp((0.55 + 0.45 * core) * uOpacity, 0.0, 1.0);
-      gl_FragColor = vec4(min(col, vec3(2.0)), a);
+      float core = 1.0 - smoothstep(0.75, 1.0, f / max(uSweep, 0.04));
+      gl_FragColor = vec4(min(vec3(0.02, 0.028, 0.04), vec3(2.0)), clamp((0.55 + 0.45 * core) * uOpacity * soft * swept, 0.0, 1.0));
       return;
     }
-    // Advancing sweep energy gradient + razor leading wavefront + subtle scanlines
-    float grad = 0.38 + 0.62 * smoothstep(0.15, 0.96, f);
-    float front = smoothstep(0.84, 0.995, f);
-    float scan = 0.88 + 0.12 * sin(f * 24.0 - uTime * 7.5 * uMotion);
-    float innerRim = uInner * (1.0 - smoothstep(0.0, 0.065, f));
-    float pulse = mix(0.85, 0.55 + 0.45 * cos(uTime * 24.0), uMotion);
-    float lockIn = uUrgent * pulse;
-    vec3 hotFront = mix(uColor * 1.4, vec3(1.6, 1.48, 1.32), 0.52);
-    vec3 col = uColor * grad * scan;
-    col = mix(col, hotFront, clamp(front * 0.85 + lockIn * 0.5, 0.0, 1.0));
-    col += uColor * innerRim * 0.45;
-    float a = clamp((0.55 + 0.45 * grad + 0.5 * front + 0.3 * innerRim + 0.32 * lockIn) * uOpacity, 0.0, 1.0);
-    gl_FragColor = vec4(min(col, vec3(2.0)), a);
+    // A tint that thickens towards its front; grass and paving stay readable through it, and nothing in it turns white.
+    float front = smoothstep(0.0, 1.0, f / max(uSweep, 0.04));
+    gl_FragColor = vec4(min(pow(uColor, vec3(2.2)) * (0.45 + 0.3 * front), vec3(2.0)), clamp((0.14 + 0.5 * front * front) * uOpacity * soft * swept, 0.0, 1.0));
   }`;
 
 function attachOpacityProxy(mat, initialOpacity) {
@@ -121,12 +97,14 @@ function createPerimeterMaterial(shadow, inner) {
       uInner: { value: inner > 0 ? 1 : 0 },
       uShadow: { value: shadow ? 1 : 0 },
       uMotion: { value: 1 },
+      uLift: { value: 0 },
     },
-    vertexShader: PERIM_VS,
+    vertexShader: VS,
     fragmentShader: PERIM_FS,
     transparent: true,
     side: DoubleSide,
     depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,   // the drawn hill is coarser than the height it was made from
     toneMapped: false,
   });
   return attachOpacityProxy(mat, 0.55);
@@ -144,14 +122,15 @@ function createFillMaterial(shadow, inner) {
       uInner: { value: inner > 0 ? 1 : 0 },
       uShadow: { value: shadow ? 1 : 0 },
       uMotion: { value: 1 },
+      uLift: { value: .02 },
     },
-    vertexShader: FILL_VS,
+    vertexShader: VS,
     fragmentShader: FILL_FS,
     transparent: true,
     side: DoubleSide,
     depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,   // the drawn hill is coarser than the height it was made from
     toneMapped: false,
-    blending: shadow ? NormalBlending : AdditiveBlending,
   });
   return attachOpacityProxy(mat, 0.16);
 }
@@ -160,7 +139,7 @@ function createFillMaterial(shadow, inner) {
 export function warningSamples() {
   const group = new Group(); group.name = 'Warning samples'; group.visible = false;
   for (const material of [createPerimeterMaterial(false, 0), createFillMaterial(false, 0), createFillMaterial(true, 0)]) {
-    const geometry = new BufferGeometry(); for (const [name, size] of [['position', 3], ['color', 3], ['uv', 2]]) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * size), size)); geometry.setIndex([0, 1, 2]);
+    const geometry = new BufferGeometry(); for (const [name, size] of [['position', 3], ['color', 3], ['uv', 2], ['edge', 1]]) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * size), size)); geometry.setIndex([0, 1, 2]);
     group.add(new Mesh(geometry, material));
   }
   return group;
@@ -240,12 +219,15 @@ export function createStrikeWarnings(ctx, groundY) {
     }
   };
   const offPalette = ctx.bus?.on?.('palette:changed', () => { for (const w of active.values()) paint(w); });
-  // A point of the shape: column i of SEG, at fraction f of its reach.
-  const point = (w, i, f, out) => {
-    if (w.line) { const s = Math.sin(w.heading), c = Math.cos(w.heading), a = (i / SEG * 2 - 1) * w.width / 2, d = w.reach * f; out[0] = w.x + s * d + c * a; out[1] = w.z + c * d - s * a; return out; }
-    const angle = w.heading - w.halfAngle + 2 * w.halfAngle * i / SEG, r = w.inner > 0 ? w.inner + (w.reach - w.inner) * f : w.reach * f; out[0] = w.x + r * Math.sin(angle); out[1] = w.z + r * Math.cos(angle); return out;
+  // A point of the shape: `u` across it (0..1), `f` of its reach; the third number is how far inside the rim it lies, in metres.
+  const point = (w, u, f, out) => {
+    if (w.line) { const s = Math.sin(w.heading), c = Math.cos(w.heading), a = (u * 2 - 1) * w.width / 2, d = w.reach * f; out[0] = w.x + s * d + c * a; out[1] = w.z + c * d - s * a; out[2] = Math.min(w.width / 2 - Math.abs(a), d, w.reach - d); return out; }
+    const angle = w.heading - w.halfAngle + 2 * w.halfAngle * u, r = w.inner > 0 ? w.inner + (w.reach - w.inner) * f : w.reach * f; out[0] = w.x + r * Math.sin(angle); out[1] = w.z + r * Math.cos(angle);
+    out[2] = w.reach - r; if (w.inner > 0) out[2] = Math.min(out[2], r - w.inner);
+    if (w.halfAngle < Math.PI - .01) out[2] = Math.min(out[2], r * Math.sin(Math.min(Math.PI / 2, 2 * w.halfAngle * Math.min(u, 1 - u))));
+    return out;
   };
-  const xy = [0, 0];
+  const xy = [0, 0, 0];
   // Strikes the combat module does not announce: other players' peril nearby, and the moves with their own shapes.
   const offEvents = ctx.bus?.on?.('net:ev', (ev) => {
     const e = ev?.e ?? ev;
@@ -271,7 +253,6 @@ export function createStrikeWarnings(ctx, groundY) {
     warning.mesh.removeFromParent();
     warning.mesh.geometry.dispose();
     warning.mesh.material.dispose();
-    warning.fill.geometry.dispose();
     warning.fill.material.dispose();
     if (displayed === warning) { displayed = null; meter?.update(null); }
     active.delete(id);
@@ -281,8 +262,14 @@ export function createStrikeWarnings(ctx, groundY) {
     if (!w.area && !w.line && !w.cone) return;   // an ordinary claw has its own swing to show
     const src = ctx.actors?.get?.(w.src), p = ctx.actors?.player?.position, y = floor(w.x, w.z, w.y0), element = w.event.element ?? src?.element ?? OATH_BY_ID[src?.creature?.oath ?? src?.oath]?.element ?? 'earth';
     ctx.vfx?.erupt?.(element, { x: w.x, y: Number.isFinite(y) ? y : w.y0, z: w.z, heading: w.heading, reach: w.reach - (w.area ? PLAYER_RADIUS : 0), halfAngle: w.halfAngle, line: w.line, area: w.area, width: w.width, inner: w.inner });
-    const far = p ? Math.hypot(p.x - w.x, p.z - w.z) : Infinity, k = Math.max(0, 1 - far / (w.reach + 14));
-    if (k > 0) ctx.bus?.emit?.('camera:shake', { strength: Math.min(.55, .16 + w.reach * .035) * k, duration: .3 });
+    const far = p ? Math.hypot(p.x - w.x, p.z - w.z) : Infinity, b = blastFor(w.reach, far), kind = w.event.as ?? w.event.move ?? '';
+    const at = Number.isFinite(y) ? y : w.y0, dx = far > .1 && far < Infinity ? (p.x - w.x) / far : 0, dz = far > .1 && far < Infinity ? (p.z - w.z) / far : 0, heavy = w.area && w.reach > 2.5;
+    if (b.shake > .02) ctx.bus?.emit?.('camera:shake', { strength: b.shake, duration: b.duration });
+    if (b.push > .02 && heavy && (dx || dz)) ctx.bus?.emit?.('camera:kick', { strength: b.push * .5, fov: 0, dir: { x: dx, z: dz }, dx, dz, push: b.push });
+    if (b.lens > .15 && heavy) ctx.bus?.emit?.('lens:focus', { strength: b.lens, ms: 200 });
+    if (b.near > 0) ctx.bus?.emit?.('hit:landed', { x: w.x, y: at, z: w.z, dx, dz, tier: heavy ? 'finisher' : 'heavy', crit: false, big: heavy });
+    // Only what comes down on the ground breaks it: a breath or a spoken doom leaves no hole.
+    if (w.area && b.near > 0 && (w.event.src == null || /slam|dive|burrow|charge/.test(kind))) ctx.bus?.emit?.('ground:stamp', { x: w.x, z: w.z, yaw: w.heading, kind: 'crater', size: Math.min(3, .7 + w.reach * .32), depth: Math.min(.22, .05 + w.reach * .018) });
   }
   function show(event, bystander = false, started = null) {
     const sim = simShape(event);
@@ -309,75 +296,36 @@ export function createStrikeWarnings(ctx, groundY) {
     const pos = ctx.actors?.player?.position;
     if (pos && Math.hypot(pos.x - x, pos.z - z) > reach + 50) return;
     if (active.size >= 24) drop(active.keys().next().value);
-    const positions = [], colors = [], uvs = [], indices = [], bright = [];
-    const baseY = floor(x, z, y0), shape = { x, z, heading, halfAngle, reach, line, width, inner };
+    const shape = { x, z, heading, halfAngle, reach, line, width, inner };
     const dim = bystander ? .5 : 1;
-    for (let i = 0; i <= SEG; i++) {
-      const u = i / SEG;
-      for (const [f, brightness] of [[0, 0.24], [0.92, 0.36], [1, 1]]) {
-        point(shape, i, f, xy);
-        const px = xy[0], pz = xy[1];
-        positions.push(px, (f || line || inner ? floor(px, pz, y0) : baseY) + 0.10, pz);
-        bright.push(brightness * dim); colors.push(0, 0, 0); uvs.push(u, f);
-      }
-      if (i < SEG) {
-        const j = i * 3;
-        indices.push(j, j+1, j+4, j+1, j+2, j+5, j+1, j+5, j+4);
-      }
+    // Laid on the ground every half metre or so: a few long triangles cut through a hillside and stood out of it as a plank.
+    const step = ctx.quality?.name === 'low' ? 1.1 : .6, steps = (length, least, most) => Math.max(least, Math.min(most, Math.ceil(length / step)));
+    const cols = line ? steps(width, 4, 20) : steps(2 * halfAngle * reach, 24, 72), rows = steps(reach - inner, 4, 32), count = (cols + 1) * (rows + 1);
+    const positions = new Float32Array(count * 3), colors = new Float32Array(count * 3), uvs = new Float32Array(count * 2), edges = new Float32Array(count), bright = new Float32Array(count).fill(dim), indices = [];
+    for (let i = 0, n = 0; i <= cols; i++) for (let k = 0; k <= rows; k++, n++) {
+      point(shape, i / cols, k / rows, xy);
+      positions[n * 3] = xy[0]; positions[n * 3 + 1] = (!k && !line && !inner && i ? positions[1] - .10 : floor(xy[0], xy[1], y0)) + .10; positions[n * 3 + 2] = xy[1];
+      uvs[n * 2] = i / cols; uvs[n * 2 + 1] = k / rows; edges[n] = Math.max(0, xy[2]);
+      if (i < cols && k < rows) indices.push(n, n + 1, n + rows + 2, n, n + rows + 2, n + rows + 1);
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+    geometry.setAttribute('edge', new Float32BufferAttribute(edges, 1));
     geometry.setIndex(indices);
     const mesh = new Mesh(geometry, createPerimeterMaterial(shadow, inner));
     mesh.name = shadow ? 'dive-windup' : line ? 'line-windup' : area ? 'area-windup' : 'claw-windup'; mesh.renderOrder = 3;
-    // Sweep fill: a fan (apex + SEG+1 edge vertices) re-laid on the terrain as it grows.
-    // A ring's fill is a band between its eye and the advancing front, so the eye stays visibly clear.
-    const fillCount = inner > 0 ? (SEG + 1) * 2 : SEG + 2;
-    const fillPos = new Float32Array(fillCount * 3), fillUv = new Float32Array(fillCount * 2), fillIdx = [];
-    fillPos[0] = x; fillPos[1] = baseY + 0.12; fillPos[2] = z;
-    if (inner > 0) {
-      for (let i = 0; i <= SEG; i++) {
-        const u = i / SEG, v = i * 4;
-        fillUv[v] = u; fillUv[v + 1] = 0;
-        fillUv[v + 2] = u; fillUv[v + 3] = 1;
-      }
-    } else {
-      fillUv[0] = 0.5; fillUv[1] = 0;
-      for (let i = 0; i <= SEG; i++) {
-        const v = (i + 1) * 2;
-        fillUv[v] = i / SEG; fillUv[v + 1] = 1;
-      }
-    }
-    for (let i = 0; i < SEG; i++) if (inner > 0) { const a = i * 2; fillIdx.push(a, a + 1, a + 3, a, a + 3, a + 2); } else fillIdx.push(0, i + 1, i + 2);
-    const fillGeometry = new BufferGeometry();
-    fillGeometry.setAttribute('position', new Float32BufferAttribute(fillPos, 3));
-    fillGeometry.setAttribute('uv', new Float32BufferAttribute(fillUv, 2));
-    fillGeometry.setIndex(fillIdx);
-    const fill = new Mesh(fillGeometry, createFillMaterial(shadow, inner));
-    fill.name = area ? 'area-windup-fill' : 'claw-windup-fill'; fill.renderOrder = 4; fill.frustumCulled = false;
+    // The sweep is the same ground, shown as far as it has come.
+    const fill = new Mesh(geometry, createFillMaterial(shadow, inner));
+    fill.name = area ? 'area-windup-fill' : 'claw-windup-fill'; fill.renderOrder = 4;
     mesh.add(fill);
     ctx.scene.add(mesh);
     const motion = ctx.actors?.orbit?.reducedMotion ? 0 : 1;
     mesh.material.uniforms.uMotion.value = motion;
     fill.material.uniforms.uMotion.value = motion;
-    const warning = { mesh, fill, area, line, cone, shadow, width, bright, bystander, inner, src: event.src, follow: event.follow ?? null, event, movedAt: 0, start: started ?? ctx.gameplayNow?.(), elapsed: 0, duration, x, z, y0, heading, halfAngle, reach, lastSweep: -1 };
+    const warning = { mesh, fill, area, line, cone, shadow, width, bright, bystander, inner, src: event.src, follow: event.follow ?? null, event, movedAt: 0, start: started ?? ctx.gameplayNow?.(), elapsed: 0, duration, x, z, y0, heading, halfAngle, reach };
     active.set(id, warning); paint(warning);
-    layFill(warning, 0.04);
-  }
-  function layFill(w, sweep) {
-    const p = w.fill.geometry.attributes.position, f = Math.max(0.04, sweep);
-    if (w.inner > 0) {
-      for (let i = 0; i <= SEG; i++) for (let k = 0; k < 2; k++) { point(w, i, k ? f : 0, xy); p.setXYZ(i * 2 + k, xy[0], floor(xy[0], xy[1], w.y0) + 0.12, xy[1]); }
-      p.needsUpdate = true; w.lastSweep = sweep; return;
-    }
-    for (let i = 0; i <= SEG; i++) {
-      // A line's fan runs from its near corners along the advancing front, so the fill is the lane itself.
-      point(w, i, w.line && (i === 0 || i === SEG) ? 0 : f, xy);
-      p.setXYZ(i + 1, xy[0], floor(xy[0], xy[1], w.y0) + 0.12, xy[1]);
-    }
-    p.needsUpdate = true; w.lastSweep = sweep;
   }
   function update(dt) {
     let soonest = null; const stale = [];
@@ -406,8 +354,6 @@ export function createStrikeWarnings(ctx, groundY) {
       pu.uUrgent.value = fu.uUrgent.value = phase.urgent;
       pu.uMotion.value = fu.uMotion.value = motion;
       if (phase.urgent > 0 && !warning.shadow) { const [r, g, b] = tint(); warning.fill.material.color.setRGB(r, Math.min(1, g + 0.5 * phase.urgent), Math.min(1, b + 0.4 * phase.urgent)); }
-      // re-lay the fan only when it grew visibly (cheap on phones)
-      if (phase.sweep - warning.lastSweep > 0.03 || (phase.sweep > 0.99 && warning.lastSweep < 0.99)) layFill(warning, phase.sweep);
     }
     for (const [w, at] of stale) {
       const elapsed = w.elapsed; show({ ...w.event, aim: { x: at.x, y: at.y, z: at.z } }, w.bystander, w.start ?? null);

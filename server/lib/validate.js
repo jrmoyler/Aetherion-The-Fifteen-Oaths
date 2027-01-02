@@ -21,7 +21,7 @@ const openWorld = (m) => str(m.op, 24) && optStr(m.id, 64) && optStr(m.kind, 48)
 const V = {
   hello: (m) => str(m.name ?? '', 40) && str(m.oath ?? '', 16) && str(m.cls ?? '', 16) && optStr(m.token, 80)
     && optStr(m.world, 24) && (m.host === undefined || typeof m.host === 'boolean') && !(m.host && m.world)
-    && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
+    && { t: 'hello', ...(Number.isInteger(m.tz) && Math.abs(m.tz) <= 840 && { tz: m.tz }), name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
   peek: (m) => optStr(m.world, 24) && optStr(m.token, 80) && { t: 'peek', world: m.world ?? undefined, token: m.token ?? undefined },
   move: (m) => num(m.x, 1e5) && num(m.y, 1e5) && num(m.z, 1e5) && (m.ry === undefined || num(m.ry, 1e3)) && optStr(m.anim, 16) && (m.seq === undefined || num(m.seq, 2 ** 53))
     && (m.mv === undefined || m.mv === 'glide') // motion
@@ -37,6 +37,12 @@ const V = {
     && oneOf(m.op, ['visit', 'keep', 'share', 'return', 'trace', 'join', 'buy', 'deliver', 'work', 'look', 'start', 'quit'])
     && (m.op !== 'buy' || (Number.isInteger(m.quote) && m.quote > 0 && m.quote <= 100))
     && { t: 'district', op: m.op, n: m.n, ...(m.op === 'buy' && { quote: m.quote }) },
+  // the war grounds (shared/sim/wars.js); sides, seats and stock are decided there
+  war: (m) => oneOf(m.op, ['look', 'join', 'ready', 'leave', 'aim', 'watch', 'work']) && optStr(m.id, 16) && optStr(m.option, 8)
+    && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 2)) && (m.pledge === undefined || (Number.isInteger(m.pledge) && m.pledge >= 0 && m.pledge <= 6))
+    && (m.practice === undefined || typeof m.practice === 'boolean')
+    && { t: 'war', op: m.op, id: m.id ?? undefined, n: m.n, pledge: m.pledge, practice: m.practice, option: m.option ?? undefined },
+  daily: (m) => oneOf(m.op, ['claim', 'look', 'read']) && { t: 'daily', op: m.op },
   target: (m) => optStr(m.id, 48) && { t: 'target', id: m.id ?? null },
   chat: (m) => str(m.text, 400) && (m.channel === undefined || CHANNELS.includes(m.channel)) && optStr(m.to, 48) && (m.channel !== 'whisper' || str(m.to, 48))
     && { t: 'chat', text: m.text, channel: m.channel ?? 'say', to: m.to ?? undefined },
@@ -55,11 +61,19 @@ const V = {
   dialog: (m) => str(m.npc, 64) && str(m.option, 32) && { t: 'dialog', npc: m.npc, option: m.option },
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
   // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
-  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
+  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), home: (m) => openWorld(m), saga: (m) => openWorld(m), ladder: (m) => openWorld(m),
   // connect: records and difficulty (shared/sim/records.js)
   records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
-  respawn: () => ({ t: 'respawn' }),
+  respawn: (m) => ({ t: 'respawn', ...(m.at === 'shrine' && { at: 'shrine' }) }),
+  // the named dungeons (shared/sim/dungeons.js): through a door, or a hand on one thing inside
+  town: (m) => oneOf(m.op, ['enter', 'thing', 'use', 'yard', 'divert']) && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 75)) && optStr(m.k, 12) && optStr(m.v, 12)
+    && { t: 'town', op: m.op, ...(m.n !== undefined && { n: m.n }), ...(m.k != null && { k: m.k }), ...(m.v != null && { v: m.v }) },
+  hall: (m) => (m.op === 'enter' ? Number.isInteger(m.n) && m.n >= 1 && m.n <= 15 && { t: 'hall', op: 'enter', n: m.n }
+    : m.op === 'use' && str(m.k, 12) && (m.v === undefined || str(m.v, 12)) && { t: 'hall', op: 'use', k: m.k, ...(m.v !== undefined && { v: m.v }) }),
+  // help for a stuck hero (shared/sim/rescue.js): only an offer that stands open can be answered
+  rescue: (m) => (m.op === 'help' ? typeof m.on === 'boolean' && { t: 'rescue', op: 'help', on: m.on }
+    : oneOf(m.op, ['accept', 'decline']) && str(m.key, 80) && { t: 'rescue', op: m.op, key: m.key }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
   // arsenal-sim: `slot` names where it goes when that is not the item's own slot ('weapon2' stows a weapon, 'offhand'/'weapon' moves a shield)
   equip: (m) => str(m.item, 48) && optStr(m.slot, 12) && { t: 'equip', item: m.item, slot: m.slot ?? undefined },
@@ -75,6 +89,8 @@ const V = {
     && (m.aim === undefined || m.aim === null || vec3(m.aim)) && (m.dir === undefined || m.dir === null || vec2(m.dir))
     && { t: 'ult', op: m.op, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null },
   mount: (m) => typeof m.on === 'boolean' && { t: 'mount', on: m.on },
+  // what answers the call, and work on worn ground (shared/sim/beasts.js)
+  beasts: (m) => (m.op === 'tend' ? str(m.id, 48) && { t: 'beasts', op: 'tend', id: m.id } : oneOf(m.op, ['mount', 'shape']) && (str(m.kind, 32) || (m.op === 'shape' && m.kind === null)) && { t: 'beasts', op: m.op, kind: m.kind }),
 };
 
 export function validate(m) {

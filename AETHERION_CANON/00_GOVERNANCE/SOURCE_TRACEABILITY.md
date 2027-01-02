@@ -8,6 +8,11 @@ The authoritative machine manifest is [SOURCE_TRACEABILITY.json](SOURCE_TRACEABI
 | SRC-RECOVERED-LORE | Prior user-authored foundational story | Arbitrary additions from assistant-generated suggestions |
 | SRC-USER-REFERENCE-LOCATION | Identifies existing project references as the visual source | Individual final concept, model, rig, animation or shader approval |
 | SRC-PUBLIC-REFERENCE-APPROVAL | Permission to publish the 114 recovered images in the public Aetherion PR | Merge, deployment, revised artwork or production-quality acceptance |
+| SRC-TARIN-ESH-APPROVAL | Tarin Esh is in the story as the courier who travels with the player | His arc, branch outcomes, relationships, quest or final art; any other proposed character |
+| SRC-TARIN-ESH-FULL-APPROVAL | All of Tarin Esh's design: arc, outcomes, relationships, service, written look, both quests | That any of it is built or validated; approval of Nemi, Rell or any other character |
+| SRC-TARIN-SHARED-APPROVAL | Three role records, the Rime Archive realm record and three passages on the supporting cast | Approval of the other characters, places or quests they link to |
+| SRC-FOUNDER-ALL-APPROVAL | Every design that stood as PROPOSED on 2027-01-02 | UNRESOLVED entries, third-party rights, final art of single images, built or tested state |
+| SRC-FOUNDER-STORY-ANSWERS | The player as the last Unbound; fifteen fragment pieces; Neris Vale's mask; Lio Senn and Veya Noll | The Archivist's killer, why this player was chosen, built or tested state |
 | SRC-ABILITY-MATRIX-4c4a1eb | Actual source code/data/assets at the pinned commit; preserved behavior is the migration baseline | A complete MMO engine, verified multiplayer, target hardware performance or commercial rights to every third-party asset |
 | SRC-AETHERION-EMPTY | Destination was empty at discovery | Destination remains empty after bootstrap or migration |
 | REF-000…REF-113 | Specific recovered original file, byte hash, visual inspection and origin | All printed values correct or identical to executable source |

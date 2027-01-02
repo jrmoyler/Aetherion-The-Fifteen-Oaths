@@ -27,7 +27,7 @@ export function trialHud(ui) {
       frame: 0, index: -1
     };
     resultUntil = 0;
-    panel.title = 'Time limit ' + seconds(run.spec.limit);
+    panel.title = 'Time limit ' + seconds(run.spec.limit + (trial.extra || 0));
   }
   function finish(visit, now) {
     const { n, spec, previous, runs, course, stats, samples, key } = run;
@@ -78,7 +78,7 @@ export function trialHud(ui) {
     const guide = objectiveGuidance(pos, gs.heading(), point);
     const holding = point.hold && trial.enteredAt != null;
     const progress = holding ? Math.max(0, Math.min(1, (now - trial.enteredAt) / point.hold)) : 0;
-    const left = Math.max(0, spec.limit - elapsed);
+    const left = Math.max(0, spec.limit + (trial.extra || 0) - elapsed); // extra: the longer glass (shared/sim/rescue.js)
     const direction = !guide || guide.distance <= point.radius ? (point.hold ? 'Hold here' : 'On mark') :
       (Math.abs(guide.angle) > 145 ? 'Behind' : Math.abs(guide.angle) < 25 ? 'Ahead' : guide.angle > 0 ? 'Right' : 'Left')
       + ' · ' + Math.ceil(guide.distance) + ' m';

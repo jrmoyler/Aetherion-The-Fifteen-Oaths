@@ -4,12 +4,13 @@
 //   - every move emits a `cast` event carrying `move` and `wind`, and the hit lands `wind` seconds later;
 //   - a stun, a death, a leash reset or a broken channel cancels everything still pending from that cast;
 //   - what the paint on the ground shows is exactly what `teleHits` tests, so the shape is the truth.
+import { MOVED_MAX } from './control.js';
 import { TEAM_MOB, dealDamage, applyStatus, isStunned, schedule, launchBolt, BOLT_TURN, hostile, HEIGHT_REACH, LOW_REACH, heightOver } from './combat.js';
 
 // mobs.js hands these over when it loads (it imports this file, so importing it back would make a cycle).
 let createMob, engage, mobDmg;
 export function bindMobs(fns) { ({ createMob, engage, mobDmg } = fns); }
-import { CREATURES } from '../creatures.js';
+import { CREATURES, CREATURE_BY_ID } from '../creatures.js';
 import { segDist2, q2 } from './util.js';
 import { smash, forceOf } from './property.js';
 
@@ -200,8 +201,8 @@ export const HEAVY_KB = { slam: 3, charge: 4, nova: 3 };
 const kbOf = (t, e, f) => {
   let dx = e.x - t.x, dz = e.z - t.z;
   if (t.shape === 'line') { dx = t.dx; dz = t.dz; }
-  const l = Math.hypot(dx, dz) || 1;
-  return { x: q2(dx / l * f), z: q2(dz / l * f), up: q2(Math.min(6, 2 + f * 0.4)) };
+  const l = Math.hypot(dx, dz) || 1, far = Math.min(MOVED_MAX, f);
+  return { x: q2(dx / l * far), z: q2(dz / l * far), up: q2(Math.min(6, 2 + f * 0.4)) };
 };
 
 // Scale the first, avoidable impact per recipient. Two players sharing a
@@ -371,7 +372,7 @@ export function spawnAdds(S, m, spec) {
   const party = m.bs?.n ?? 1;
   let n = Math.round(spec.n + (spec.per ?? 0) * (party - 1));
   if (m.echo) n = Math.max(1, Math.ceil(n / 2));
-  const def = CREATURES.find((c) => c.id === spec.def) ?? CREATURES.find((c) => c.oath === m.oath && c.role === (spec.def ?? 'common'));
+  const def = CREATURE_BY_ID[spec.def] ?? CREATURES.find((c) => c.oath === m.oath && c.role === (spec.def ?? 'common'));
   const cx = spec.x ?? (spec.at === 'home' ? m.home.x : m.x), cz = spec.z ?? (spec.at === 'home' ? m.home.z : m.z);
   const a0 = S.rng() * Math.PI * 2, ring = spec.ring ?? 6;
   const out = [];

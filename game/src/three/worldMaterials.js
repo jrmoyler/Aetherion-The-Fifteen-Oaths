@@ -49,7 +49,8 @@ export function architectureMaterial(color, o = {}) {
   const macro = o.macro ?? .14, boost = o.envBoost ?? 1, wear = o.wear ?? .22, grime = o.grime ?? 1.6;
   mat.onBeforeCompile = shader => {
     // Paving and steps take rain, frost and scorch too; walls (vEdge.w >= 0) stay dry.
-    applySurfaceShading(shader, 'vArchWorld', '(vEdge.w<0.?1.:0.)');
+    // The round plazas are cylinder caps and carry no face size (vEdge.z 0): those are known by lying level.
+    applySurfaceShading(shader, 'vArchWorld', '(vEdge.w<0.||vEdge.z<=0.&&abs(normalize(cross(dFdx(vArchWorld),dFdy(vArchWorld))).y)>.995?1.:0.)', '(vEdge.w<0.?1.:0.)');
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vArchWorld;\nattribute vec4 aEdge;\nvarying vec4 vEdge;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 archLocal = vec4(transformed,1.);\n#ifdef USE_INSTANCING\narchLocal = instanceMatrix * archLocal;\n#endif\nvArchWorld = (modelMatrix * archLocal).xyz;\nvEdge = aEdge;\nif (aEdge.z == 0. && normal.y > .97) vEdge.w = -1.;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vArchWorld;

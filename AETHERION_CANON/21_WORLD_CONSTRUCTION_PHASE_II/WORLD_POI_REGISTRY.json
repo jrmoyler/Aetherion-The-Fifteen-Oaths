@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "records": [
     {
       "id": "poi-01-capital",
@@ -8,11 +8,12 @@
       "kind": "capital",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Cindervault occupies terraces on an old caldera rim, never an active lava lake. Civic cisterns and outward evacuation roads make its volcanic grandeur physically legible and expose unequal access to safe elevation.",
       "narrative_scope": "region civic anchor",
@@ -27,11 +28,12 @@
       "kind": "settlement",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Ashbridge sits on a cooled causeway between cropland and foundries. Its night market repairs imported tools, while farms beyond the bridge negotiate smoke days instead of existing as an industrial backdrop.",
       "narrative_scope": "region civilian settlement",
@@ -46,11 +48,12 @@
       "kind": "dungeon",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Quench Below is a maintenance complex beneath the rim, with flooded galleries, inactive kilns and contested evidence of diverted safety funds. Its exit remains reachable without equipping a water or fire Oath.",
       "narrative_scope": "party instance",
@@ -65,11 +68,12 @@
       "kind": "event",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A caldera-pressure event asks players to clear vents, move residents and choose a temporary spillway. Combat, engineering and civilian transport contribute separately; failure triggers recoverable road damage and relief work, not erased homes.",
       "narrative_scope": "recoverable regional event",
@@ -84,11 +88,12 @@
       "kind": "capital",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Stillfolio terraces into a sheltered glacial valley on rock foundations. Libraries bridge around ice movement instead of assuming glaciers are permanent bedrock; evacuation stacks can be moved before a shelf becomes unsafe.",
       "narrative_scope": "region civic anchor",
@@ -103,11 +108,12 @@
       "kind": "settlement",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Meltgate is a seasonal exchange town where cold storage meets the warmer valley. It translates catalogues into common trade speech and gives non-archivists a place to challenge access decisions.",
       "narrative_scope": "region civilian settlement",
@@ -122,11 +128,12 @@
       "kind": "dungeon",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Uncatalogued Vault stores material excluded from the public index, including conflicting Fracture testimony. It is an investigative dungeon with transport and containment encounters, not a room containing a single unquestionable exposition tablet.",
       "narrative_scope": "party instance",
@@ -141,11 +148,12 @@
       "kind": "event",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A thaw-front event rescues residents and moves collections before an ice shelf breaks. Choosing which copies travel first changes available research services temporarily; originals have recovery quests rather than undocumented permanent deletion.",
       "narrative_scope": "recoverable regional event",
@@ -160,11 +168,12 @@
       "kind": "capital",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Crownspan straddles several mountain saddles connected by protected cableways. Public squares sit away from discharge paths; dramatic suspended relay galleries are serviced from stable anchor towers and sheltered evacuation stairs.",
       "narrative_scope": "region civic anchor",
@@ -179,11 +188,12 @@
       "kind": "settlement",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Grounding Reach is a pass town with low-tech message houses beside high-energy stations. Its paper couriers remain useful during storms, making fallback infrastructure a lived economy rather than an unexplained game menu.",
       "narrative_scope": "region civilian settlement",
@@ -198,11 +208,12 @@
       "kind": "dungeon",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Silent Junction contains abandoned routing decks and an occupied repair refuge. Evidence shows a deliberate blackout disguised as storm damage, but identifying its sponsor requires corroboration outside the dungeon.",
       "narrative_scope": "party instance",
@@ -217,11 +228,12 @@
       "kind": "event",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A storm-front event divides work among grounding, evacuation and message relay. Players can restore a high-throughput trunk or resilient local meshes; both recover essential warnings but leave different commercial and political outcomes.",
       "narrative_scope": "recoverable regional event",
@@ -236,11 +248,12 @@
       "kind": "capital",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Confluence Quay is a mainland estuary city with shore-attached reef districts and navigable canals. Reef-city imagery never creates disconnected realm islands; occupied reefs connect by maintained causeways and accessible ferries.",
       "narrative_scope": "region civic anchor",
@@ -255,11 +268,12 @@
       "kind": "settlement",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Brackensluice sits where fresh and salt water mix, protected by staged gates rather than a single miraculous wall. Its residents know how upstream choices alter fishing, crops and foundation stability.",
       "narrative_scope": "region civilian settlement",
@@ -274,11 +288,12 @@
       "kind": "dungeon",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Undertide Ledger combines submerged service halls with archives of relief contracts. Air refuges and non-swimming alternatives preserve access; recovered water VFX do not establish underwater locomotion as implemented.",
       "narrative_scope": "party instance",
@@ -293,11 +308,12 @@
       "kind": "event",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A salt-front event threatens freshwater intakes. Players relocate nurseries, repair gates and negotiate temporary use reductions; successful defenses can differ without permanently draining another realm or removing its core services.",
       "narrative_scope": "recoverable regional event",
@@ -312,11 +328,12 @@
       "kind": "capital",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Keystone Hall occupies a broad canyon shoulder anchored to surveyed bedrock. Deep chambers are civic workspaces, not an excuse to remove ventilation, drainage, emergency exits or accessible vertical transport.",
       "narrative_scope": "region civic anchor",
@@ -331,11 +348,12 @@
       "kind": "settlement",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Talus Steps is a movable terrace settlement outside old canyon walls. Its modular houses embarrass traditional elites but offer a practical model for living with unstable geology instead of pretending all movement is failure.",
       "narrative_scope": "region civilian settlement",
@@ -350,11 +368,12 @@
       "kind": "dungeon",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Counterweight Halls combine old civic machinery, worker shelters and evidence of manipulated surveys. Several traversal solutions support different first Oaths and a tool-only route, so Earth allegiance is never the entrance key.",
       "narrative_scope": "party instance",
@@ -369,11 +388,12 @@
       "kind": "event",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A terrace-settlement event stabilizes foundations, moves goods and opens relief paths. Choices prioritize different services, but protected core access returns through reconstruction even if the most prestigious hall cannot be saved.",
       "narrative_scope": "recoverable regional event",
@@ -388,11 +408,12 @@
       "kind": "capital",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Cantilever occupies a broad escarpment with windbreak courts and grounded accessible routes. Suspended stages and bridges dramatize exposure, but essential services always have sheltered paths for people unable or unwilling to glide.",
       "narrative_scope": "region civic anchor",
@@ -407,11 +428,12 @@
       "kind": "settlement",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Hush Vale lies in a sheltered notch where residents cultivate quiet crafts and rest. It supplies counterweights and textiles to the cliffs, while refusing the capital's expectation that every civic gathering be musical.",
       "narrative_scope": "region civilian settlement",
@@ -426,11 +448,12 @@
       "kind": "dungeon",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Muted Amphitheatre contains blocked testimony channels, maintenance galleries and occupied refuge stages. Players reconstruct several viewpoints and restore accessible communication before confronting the authority that ordered the silence.",
       "narrative_scope": "party instance",
@@ -445,11 +468,12 @@
       "kind": "event",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A crosswind gathering event replaces a canceled festival with a rescue and rebuilding effort. Players direct traffic, secure bridges and preserve displaced performers' livelihoods; music is an optional contribution rather than a rhythm-game gate.",
       "narrative_scope": "recoverable regional event",
@@ -464,11 +488,12 @@
       "kind": "capital",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Rootmeet grows around several connected mature trees with inspectable structural supports and ground-level services. Living bridges have dormant-season backups; sap flow and canopy light place real limits on expansion.",
       "narrative_scope": "region civic anchor",
@@ -483,11 +508,12 @@
       "kind": "settlement",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Gleaning Margin is a mixed farm town at the forest edge with open commons and private plots. It tests whether an independent household can receive emergency care without surrendering long-term control over its land.",
       "narrative_scope": "region civilian settlement",
@@ -502,11 +528,12 @@
       "kind": "dungeon",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Common Root is an occupied maintenance network beneath the capital, combining care wards, seed vaults and disputed control junctions. The central question is who may disconnect, not whether all shared infrastructure should die.",
       "narrative_scope": "party instance",
@@ -521,11 +548,12 @@
       "kind": "event",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "An overgrowth event asks players to prune escape routes, relocate animals and preserve food-bearing sections. Success creates several viable recovery landscapes; burning everything may be fast but requires costly soil and habitat repair.",
       "narrative_scope": "recoverable regional event",
@@ -540,11 +568,12 @@
       "kind": "capital",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Vitrial combines sealed greenhouse districts with open civic air corridors. Vent stacks, wash stations and independent sampling kiosks are visible civic infrastructure, preventing the poison realm from becoming an implausibly uninhabitable toxic city.",
       "narrative_scope": "region civic anchor",
@@ -559,11 +588,12 @@
       "kind": "settlement",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Clearfen is a treatment town where clean channels and contaminated channels are physically separated and labeled. Its workers want economic security without concealing the fact that their health and land bear regional costs.",
       "narrative_scope": "region civilian settlement",
@@ -578,11 +608,12 @@
       "kind": "dungeon",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Sealed Distillatory is a compartmentalized plant with protected worker refuges and hidden dependency contracts. Its evidence reveals who benefited from a preventable shortage, while combat remains spatially readable through haze.",
       "narrative_scope": "party instance",
@@ -597,11 +628,12 @@
       "kind": "event",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A containment-breach event separates source control, evacuation, sampling and cleanup. The public receives plain-language uncertainty updates, and recovery is staged so a region cannot remain permanently toxic after a failed server event.",
       "narrative_scope": "recoverable regional event",
@@ -616,11 +648,12 @@
       "kind": "capital",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Aureate Steps is the PROPOSED name for Daybreak's capital, not a recovered name. Its great plaza and the Archivist's death there are LOCKED; the exact stair geometry, districts and urban name await approval.",
       "narrative_scope": "region civic anchor",
@@ -635,11 +668,12 @@
       "kind": "settlement",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Lantern Ward is a mixed refuge district outside the monumental center. Residents benefit from sanctuary but challenge identity checks and curfews that make temporary protection feel like permanent supervision.",
       "narrative_scope": "region civilian settlement",
@@ -654,11 +688,12 @@
       "kind": "dungeon",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Chamber of Appeals contains contested judgments and a malfunctioning protective network. Players can investigate through records, witness access and spatial encounters regardless of their first Oath, then publish or protect evidence selectively.",
       "narrative_scope": "party instance",
@@ -673,11 +708,12 @@
       "kind": "event",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A sanctuary-overload event follows a regional disaster and tests shelter, food and triage logistics. Players decide how to distribute limited services transparently, with no ranking of lives by faction standing or moral score.",
       "narrative_scope": "recoverable regional event",
@@ -692,11 +728,12 @@
       "kind": "capital",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Parallax Crown occupies an eastern headland with anchored observatories and limited suspended platforms. The platforms do not form a separate island realm; redundant mainland stairs and lifts preserve the continent's connected geography.",
       "narrative_scope": "region civic anchor",
@@ -711,11 +748,12 @@
       "kind": "settlement",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Ballast Haven sits on stable mainland rock beneath the research platforms. It houses maintenance families and visitors who cannot tolerate altered gravity, keeping accessibility and ordinary life central to the cosmic realm.",
       "narrative_scope": "region civilian settlement",
@@ -730,11 +768,12 @@
       "kind": "dungeon",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Falling Meridian crosses instrument halls and evacuated platform segments around a failing calibration system. Multiple routes use conventional lifts or Oath-assisted shortcuts, preserving first-Oath independence and accessibility.",
       "narrative_scope": "party instance",
@@ -749,11 +788,12 @@
       "kind": "event",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A meteor-watch event requires forecasts, shelter preparation and safe recovery of fragments. Players distinguish predicted impact corridors from uncertain ones, and success is measured in protected lives and infrastructure rather than spectacular destruction.",
       "narrative_scope": "recoverable regional event",
@@ -768,11 +808,12 @@
       "kind": "capital",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Absent Seat occupies a mainland valley with a persistent public footprint and intermittently concealed civic wings. The city does not vanish wholesale from shared navigation; safe roads and accessible service anchors remain consistently available.",
       "narrative_scope": "region civic anchor",
@@ -787,11 +828,12 @@
       "kind": "settlement",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Witness Ford is a stable settlement outside the most severe phasing zones. It provides public services without demanding full disclosure of residents' histories, while maintaining bounded records needed for safety and mutual accountability.",
       "narrative_scope": "region civilian settlement",
@@ -806,11 +848,12 @@
       "kind": "dungeon",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Unfiled Palace contains protected testimony, erased obligations and stable service tunnels beneath shifting ceremonial rooms. Players separate evidence needed for justice from identities unnecessary to publish, rather than solving everything through total revelation.",
       "narrative_scope": "party instance",
@@ -825,11 +868,12 @@
       "kind": "event",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A phasing-failure event exposes refuge routes while destabilizing public buildings. Players escort residents, restore stable thresholds and choose what emergency information to share, with no random deletion of NPCs or player services.",
       "narrative_scope": "recoverable regional event",
@@ -844,11 +888,12 @@
       "kind": "capital",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Kinhold rises on red-stone terraces above an inland river crossing. Ritual halls sit beside kitchens and recovery wards, making the material work of sustaining sacrifice visible instead of presenting blood symbolism without civilian life.",
       "narrative_scope": "region civic anchor",
@@ -863,11 +908,12 @@
       "kind": "settlement",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Open Hearth is a mixed household settlement that admits people without ancestral credentials. Its success challenges fortress elites while creating practical questions about how newcomers contribute to shared care and defense.",
       "narrative_scope": "region civilian settlement",
@@ -882,11 +928,12 @@
       "kind": "dungeon",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Inheritance Engine combines ritual chambers with public care infrastructure and disputed records. Its challenge is dismantling coercive collection without abandoning people whose survival has become dependent on the same system.",
       "narrative_scope": "party instance",
@@ -901,11 +948,12 @@
       "kind": "event",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A relief-muster event responds to flood or siege displacement. Players organize food, rest and voluntary service rotations; success rewards sustainable care, while exhaustion creates recoverable staffing gaps instead of glorified endless sacrifice.",
       "narrative_scope": "recoverable regional event",
@@ -920,11 +968,12 @@
       "kind": "capital",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Manydoor grows through rearrangeable facades around a persistent structural street plan. Interior performance spaces can change within authored bounds, while hospitals, exits and public services retain recognizable anchors.",
       "narrative_scope": "region civic anchor",
@@ -939,11 +988,12 @@
       "kind": "settlement",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Plainmarket is a stable trading district where appearance-altering effects are disclosed and optional. It gives visitors a baseline for contracts and navigation without treating artistic participation as foolish or inherently dishonest.",
       "narrative_scope": "region civilian settlement",
@@ -958,11 +1008,12 @@
       "kind": "dungeon",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Unfinished House contains abandoned civic futures commissioned by rival patrons. Each wing reveals who would benefit and who would disappear from the imagined city, turning spatial puzzles into concrete political choices.",
       "narrative_scope": "party instance",
@@ -977,11 +1028,12 @@
       "kind": "event",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A citywide rehearsal event accidentally locks public services inside competing visual versions. Players restore stable anchors, guide residents and negotiate what shared appearance returns, with personal opt-outs and no permanent loss of navigation.",
       "narrative_scope": "recoverable regional event",
@@ -996,11 +1048,12 @@
       "kind": "capital",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Wayclock occupies a broad junction of roads, workshops and public timekeeping halls. Fast lanes remain physically separated from homes and markets, with conventional walkable routes that never require a mount or temporal ability.",
       "narrative_scope": "region civic anchor",
@@ -1015,11 +1068,12 @@
       "kind": "settlement",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Restmile is a service town with sheltered stops, repair yards and accessible boarding. It argues that pauses are infrastructure rather than inefficiency, particularly for families, animals and crews who cannot live at express tempo.",
       "narrative_scope": "region civilian settlement",
@@ -1034,11 +1088,12 @@
       "kind": "dungeon",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Returned Mile is an abandoned transport segment where unfinished maintenance repeats. Players distinguish echoes from present residents, repair actual infrastructure and choose which recorded account of the accident enters public history.",
       "narrative_scope": "party instance",
@@ -1053,11 +1108,12 @@
       "kind": "event",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A corridor-loop event traps travelers in a repeated route segment. Players establish stable exits, deliver supplies and repair timing anchors; failure prolongs a bounded event state but never traps a player indefinitely or rolls back their inventory.",
       "narrative_scope": "recoverable regional event",
@@ -1072,11 +1128,12 @@
       "kind": "capital",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Counterpoise occupies the southeast coastal plain around freight yards and kinetic foundries. Heavy industry is separated from homes by service buffers and public transit, with coastal evacuation routes independent of factory command systems.",
       "narrative_scope": "region civic anchor",
@@ -1091,11 +1148,12 @@
       "kind": "settlement",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Handshift is a mixed workshop town that preserves repairable tools and shared technical education. It seeks access to modern equipment without surrendering control of production schedules or becoming a disposable subcontractor district.",
       "narrative_scope": "region civilian settlement",
@@ -1110,11 +1168,12 @@
       "kind": "dungeon",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "The Idle Assembly is an occupied factory where workers have halted unsafe production and automated enforcement continues. The dungeon combines negotiation, rescue and mechanical encounters, with evidence determining responsibility rather than faction uniforms alone.",
       "narrative_scope": "party instance",
@@ -1129,11 +1188,12 @@
       "kind": "event",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "An infrastructure surge event threatens freight, housing power and river pumps. Players isolate failing sectors, move supplies and keep essential services running; repair outcomes alter temporary production bonuses rather than permanently erasing a city.",
       "narrative_scope": "recoverable regional event",
@@ -1148,11 +1208,12 @@
       "kind": "neutral_service",
       "region_id": "region-09",
       "oath_id": null,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A treaty-protected road and relief exchange on the central basin margin. Neutral is a legal service status inside region-09, not a sixteenth realm or Oath.",
       "narrative_scope": "shared recoverable hub",
@@ -1170,11 +1231,12 @@
         "region-06"
       ],
       "oath_id": null,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A Storm–Reed border pass with disputed commercial routing rights and a protected relief path. Control changes toll policy and limited bonuses, never all continent access.",
       "narrative_scope": "bounded territory event",
@@ -1189,11 +1251,12 @@
       "kind": "endgame_assembly",
       "region_id": "region-09",
       "oath_id": null,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A proposed old covenant-interface chamber beneath a stable central terrace, reached through an openly declared final story instance. It is an assembly site, not a new elemental realm.",
       "narrative_scope": "personal or consented party finale",
@@ -1208,11 +1271,12 @@
       "kind": "village",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "ash-bed horticulture and seed washing on a cooled slope",
       "narrative_scope": "functional village",
@@ -1235,11 +1299,12 @@
       "kind": "outpost",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "pressure observation and marked pass closure at the outer rim",
       "narrative_scope": "functional outpost",
@@ -1262,11 +1327,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "freight inspection and relief depot; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1289,11 +1355,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "assembly, potable reserve and cooling accounts; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1316,11 +1383,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "separated ceramic and metal work courts; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1343,11 +1411,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "shared ovens and courtyard housing; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1370,11 +1439,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "vent-watch school and inspection archive; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1397,11 +1467,12 @@
       "kind": "district",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "closed-return cooling works; part of Cindervault, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1424,11 +1495,12 @@
       "kind": "interior",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1451,11 +1523,12 @@
       "kind": "interior",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1478,11 +1551,12 @@
       "kind": "interior",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1505,11 +1579,12 @@
       "kind": "housing",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Housing clusters around shared cool courts outside hazard corridors. Players can customize kilns and ceramics, but a protected workshop lease cannot block evacuation; relocation after an event preserves ownership and stored belongings.",
       "narrative_scope": "recoverable player interior entry",
@@ -1532,11 +1607,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cooled scrub and mineral-dispersing burrowers outside vent plumes",
       "narrative_scope": "regional wildlife_habitat",
@@ -1559,11 +1635,12 @@
       "kind": "resource_site",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "refractory clay pits with erosion bunds above the clean-water intake",
       "narrative_scope": "regional resource_site",
@@ -1586,11 +1663,12 @@
       "kind": "secret",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a sealed inspection alcove reveals altered safety-fund tallies",
       "narrative_scope": "regional secret",
@@ -1613,11 +1691,12 @@
       "kind": "pvp",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "decommissioned training apron isolated from working furnaces",
       "narrative_scope": "regional pvp",
@@ -1640,11 +1719,12 @@
       "kind": "worldboss",
       "region_id": "region-01",
       "oath_id": "oath-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A migrating ash-fed guardian may obstruct multiple evacuation roads during an eruption. The public encounter rewards redirecting it toward an unoccupied mineral field; lethal resolution is possible but loses its soil-renewal service. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -1667,11 +1747,12 @@
       "kind": "village",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "short-season roots, fodder storage and runoff measurement below the snow line",
       "narrative_scope": "functional village",
@@ -1694,11 +1775,12 @@
       "kind": "outpost",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "whiteout shelter and ice-dam observation on exposed approach",
       "narrative_scope": "functional outpost",
@@ -1721,11 +1803,12 @@
       "kind": "district",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cold-chain freight and public lodging; part of Stillfolio, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1748,11 +1831,12 @@
       "kind": "district",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "public records and appeals hall; part of Stillfolio, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1775,11 +1859,12 @@
       "kind": "district",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "insulation, copying and heated workshops; part of Stillfolio, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1802,11 +1887,12 @@
       "kind": "district",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "compact insulated housing and shared kitchens; part of Stillfolio, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1829,11 +1915,12 @@
       "kind": "district",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mobile archive storage and supervised preservation wards; part of Stillfolio, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -1856,11 +1943,12 @@
       "kind": "interior",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1883,11 +1971,12 @@
       "kind": "interior",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1910,11 +1999,12 @@
       "kind": "interior",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -1937,11 +2027,12 @@
       "kind": "housing",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes have warm inhabited cores and optional cold storage annexes. Housing progression expands workshops and shared reading access; players are not asked to maintain a fictional medical cryostasis system through punitive daily login fees.",
       "narrative_scope": "recoverable player interior entry",
@@ -1964,11 +2055,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "conifer margins and seasonal grazer passage kept clear of ice-dam outlets",
       "narrative_scope": "regional wildlife_habitat",
@@ -1991,11 +2083,12 @@
       "kind": "resource_site",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "renewable insulation fibers and spring water gathered without disturbing frozen stores",
       "narrative_scope": "regional resource_site",
@@ -2018,11 +2111,12 @@
       "kind": "secret",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "an omitted shelf index links conflicting evacuation witnesses",
       "narrative_scope": "regional secret",
@@ -2045,11 +2139,12 @@
       "kind": "pvp",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rock-founded sparring depression away from avalanche runout",
       "narrative_scope": "regional pvp",
@@ -2072,11 +2167,12 @@
       "kind": "worldboss",
       "region_id": "region-02",
       "oath_id": "oath-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A glacial guardian follows an old migratory corridor through settled land during thaw. The public objective opens a safe passage and stabilizes ice bridges; combat is one component of a larger relocation effort. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -2099,11 +2195,12 @@
       "kind": "village",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "windbreak farming, rope fiber and pack-animal rest in the lee valley",
       "narrative_scope": "functional village",
@@ -2126,11 +2223,12 @@
       "kind": "outpost",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "manual semaphore and sheltered pass watch beyond powered relay reach",
       "narrative_scope": "functional outpost",
@@ -2153,11 +2251,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cargo winches and paper courier house; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2180,11 +2279,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "routing council and public announcements; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2207,11 +2307,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "repair workshops and breaker stores; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2234,11 +2335,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "wind-sheltered family courts; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2261,11 +2363,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "message provenance and routing instruction; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2288,11 +2391,12 @@
       "kind": "district",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "isolated discharge apparatus; part of Crownspan, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2315,11 +2419,12 @@
       "kind": "interior",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2342,11 +2447,12 @@
       "kind": "interior",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2369,11 +2475,12 @@
       "kind": "interior",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2396,11 +2503,12 @@
       "kind": "housing",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes use shielded rooftop receivers and shared maintenance stairs. Players customize message rooms and workshops, but no private build can place lethal charge across public paths or harvest other players' communications.",
       "narrative_scope": "recoverable player interior entry",
@@ -2423,11 +2531,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sheltered bird colonies separated from discharge islands",
       "narrative_scope": "regional wildlife_habitat",
@@ -2450,11 +2559,12 @@
       "kind": "resource_site",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sound stone and salvage cable collected under ground-fault isolation",
       "narrative_scope": "regional resource_site",
@@ -2477,11 +2587,12 @@
       "kind": "secret",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "unpowered routing slips contradict the official blackout account",
       "narrative_scope": "regional secret",
@@ -2504,11 +2615,12 @@
       "kind": "pvp",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "isolated low-energy training decks with visible discharge bounds",
       "narrative_scope": "regional pvp",
@@ -2531,11 +2643,12 @@
       "kind": "worldboss",
       "region_id": "region-03",
       "oath_id": "oath-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A roaming charge congregation overloads connected towers across neighboring regions. The event coordinates grounding islands and safe migration of energy; its footprint and rewards cannot incentivize luring lethal weather into civilian hubs. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -2558,11 +2671,12 @@
       "kind": "village",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "brackish reed craft and freshwater garden plots divided by labeled channels",
       "narrative_scope": "functional village",
@@ -2585,11 +2699,12 @@
       "kind": "outpost",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "surge observation at a mainland causeway mouth",
       "narrative_scope": "functional outpost",
@@ -2612,11 +2727,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "farm freight and potable-water inspection; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2639,11 +2755,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "tide council and contract registry; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2666,11 +2783,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "fish handling, net repair and ferry interchange; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2693,11 +2811,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "raised residential courts; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2720,11 +2839,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "salinity testing and rescue instruction; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2747,11 +2867,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "shore-attached workshops and managed nursery overlook; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2774,11 +2895,12 @@
       "kind": "district",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "elevated storehouses and evacuation assembly; part of Confluence Quay, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -2801,11 +2923,12 @@
       "kind": "interior",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2828,11 +2951,12 @@
       "kind": "interior",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2855,11 +2979,12 @@
       "kind": "interior",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -2882,11 +3007,12 @@
       "kind": "housing",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes have floodable ground utility floors and protected living levels. Canal plots include maintenance easements, and event damage changes repair tasks rather than permanently deleting stored furniture or blocking residents from their property.",
       "narrative_scope": "recoverable player interior entry",
@@ -2909,11 +3035,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "seasonal estuary young protected from cargo wake and dredging",
       "narrative_scope": "regional wildlife_habitat",
@@ -2936,11 +3063,12 @@
       "kind": "resource_site",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "licensed shell and reed collection downstream of potable intakes",
       "narrative_scope": "regional resource_site",
@@ -2963,11 +3091,12 @@
       "kind": "secret",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a tidal service hatch holds relief-contract amendments",
       "narrative_scope": "regional secret",
@@ -2990,11 +3119,12 @@
       "kind": "pvp",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "drained training basin closed off from navigable and nursery channels",
       "narrative_scope": "regional pvp",
@@ -3017,11 +3147,12 @@
       "kind": "worldboss",
       "region_id": "region-04",
       "oath_id": "oath-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A displaced estuary guardian shelters in a shipping channel during a surge. The event balances safe passage, nursery preservation and cargo rescue, and can end in relocation rather than compulsory slaughter. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -3044,11 +3175,12 @@
       "kind": "village",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "terraced food plots and spoil reclamation on stable fans",
       "narrative_scope": "functional village",
@@ -3071,11 +3203,12 @@
       "kind": "outpost",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "slope monitoring and freight diversion at a watershed pass",
       "narrative_scope": "functional outpost",
@@ -3098,11 +3231,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "modular freight ramps and survey check; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3125,11 +3259,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "civic allocations and load hearings; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3152,11 +3287,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "stone cutting and replaceable support fabrication; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3179,11 +3315,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "movable residential terraces; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3206,11 +3343,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "geology school and public gauge archive; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3233,11 +3371,12 @@
       "kind": "district",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "ventilation plant and underground rescue station; part of Keystone Hall, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3260,11 +3399,12 @@
       "kind": "interior",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3287,11 +3427,12 @@
       "kind": "interior",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3314,11 +3455,12 @@
       "kind": "interior",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3341,11 +3483,12 @@
       "kind": "housing",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Housing uses adaptable terrace modules with inspectable load budgets. Players decorate within safe envelopes; structural failures route through repairable instance states and never allow another player to undermine a neighbor's stored home.",
       "narrative_scope": "recoverable player interior entry",
@@ -3368,11 +3511,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "burrow and crystal-organism margins outside occupied retaining walls",
       "narrative_scope": "regional wildlife_habitat",
@@ -3395,11 +3539,12 @@
       "kind": "resource_site",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "surveyed ore and building stone cells with spoil-water settling",
       "narrative_scope": "regional resource_site",
@@ -3422,11 +3567,12 @@
       "kind": "secret",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "an old benchmark exposes manipulated load surveys",
       "narrative_scope": "regional secret",
@@ -3449,11 +3595,12 @@
       "kind": "pvp",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "retired level quarry with reversible training supports",
       "narrative_scope": "regional pvp",
@@ -3476,11 +3623,12 @@
       "kind": "worldboss",
       "region_id": "region-05",
       "oath_id": "oath-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A subterranean crystal organism surfaces beneath a trade pass after overmining. Players negotiate alternate freight routes and vent pressure before combat; the organism's habitat is part of the resolution rather than disposable scenery. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -3503,11 +3651,12 @@
       "kind": "village",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rope-fiber plots, weaving and pack fodder in a protected hollow",
       "narrative_scope": "functional village",
@@ -3530,11 +3679,12 @@
       "kind": "outpost",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "ground-route guidance and ledge rescue above a pass",
       "narrative_scope": "functional outpost",
@@ -3557,11 +3707,12 @@
       "kind": "district",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "pack freight, textiles and rest stop; part of Cantilever, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3584,11 +3735,12 @@
       "kind": "district",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "council, mediation and ordinary public services; part of Cantilever, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3611,11 +3763,12 @@
       "kind": "district",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "instrument, membrane and counterweight making; part of Cantilever, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3638,11 +3791,12 @@
       "kind": "district",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sheltered housing and nonperformance gardens; part of Cantilever, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3665,11 +3819,12 @@
       "kind": "district",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "performance terraces, testimony galleries and acoustic school; part of Cantilever, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -3692,11 +3847,12 @@
       "kind": "interior",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3719,11 +3875,12 @@
       "kind": "interior",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3746,11 +3903,12 @@
       "kind": "interior",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -3773,11 +3931,12 @@
       "kind": "housing",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Cliff homes cluster behind windbreaks, with optional performance balconies and quiet interior rooms. Housing customization includes sound control; no player can impose disruptive audio on neighboring households or block sheltered public circulation.",
       "narrative_scope": "recoverable player interior entry",
@@ -3800,11 +3959,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cliff guardian approach corridor and ordinary nesting birds",
       "narrative_scope": "regional wildlife_habitat",
@@ -3827,11 +3987,12 @@
       "kind": "resource_site",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "managed instrument reeds and membrane plants beside sheltered water",
       "narrative_scope": "regional resource_site",
@@ -3854,11 +4015,12 @@
       "kind": "secret",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a physical testimony conduit bypasses an imposed mute zone",
       "narrative_scope": "regional secret",
@@ -3881,11 +4043,12 @@
       "kind": "pvp",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "grounded opt-in performance-combat floor behind wind screens",
       "narrative_scope": "regional pvp",
@@ -3908,11 +4071,12 @@
       "kind": "worldboss",
       "region_id": "region-06",
       "oath_id": "oath-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A great cliff guardian produces dangerous downdrafts while seeking a lost nesting ledge. The public encounter opens a safe migration route and shields settlements, with ground-based roles equal to gliding combat. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -3935,11 +4099,12 @@
       "kind": "village",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "nursery cuttings and independent food plots outside the capital root network",
       "narrative_scope": "functional village",
@@ -3962,11 +4127,12 @@
       "kind": "outpost",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "river gauge, footbridge repair and wildlife crossing watch",
       "narrative_scope": "functional outpost",
@@ -3989,11 +4155,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "crop exchange, quarantine garden and tool depot; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4016,11 +4183,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "land consent hearings and ground services; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4043,11 +4211,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "wood craft, graft repair and seed exchange; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4070,11 +4239,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mixed ground housing and supported tree rooms; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4097,11 +4267,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "seed vault, care rooms and independent agronomy school; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4124,11 +4295,12 @@
       "kind": "district",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "replaceable bridge supports and seasonal access yard; part of Rootmeet, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4151,11 +4323,12 @@
       "kind": "interior",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4178,11 +4351,12 @@
       "kind": "interior",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4205,11 +4379,12 @@
       "kind": "interior",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4232,11 +4407,12 @@
       "kind": "housing",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes grow through authored modular stages with inspectable supports and optional garden plots. Players choose living or conventional interiors, and inactivity never lets unchecked growth destroy furniture or revoke ownership.",
       "narrative_scope": "recoverable player interior entry",
@@ -4259,11 +4435,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "guardian migration and pollinator continuity between mature stands",
       "narrative_scope": "regional wildlife_habitat",
@@ -4286,11 +4463,12 @@
       "kind": "resource_site",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotational poles, fruits and seed collection with independently marked plots",
       "narrative_scope": "regional resource_site",
@@ -4313,11 +4491,12 @@
       "kind": "secret",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a forgotten manual disconnect documents an unconsented expansion",
       "narrative_scope": "regional secret",
@@ -4340,11 +4519,12 @@
       "kind": "pvp",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "durable cleared practice ground outside seed and wildlife corridors",
       "narrative_scope": "regional pvp",
@@ -4367,11 +4547,12 @@
       "kind": "worldboss",
       "region_id": "region-07",
       "oath_id": "oath-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "An old canopy guardian moves through farmland after its habitat corridor closes. The event restores passage and protects harvests, allowing animal handling, engineering and defense to contribute without requiring a kill. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -4394,11 +4575,12 @@
       "kind": "village",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "basketry, clean-water gardens and monitored reed filtration work",
       "narrative_scope": "functional village",
@@ -4421,11 +4603,12 @@
       "kind": "outpost",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "upstream sample watch and emergency clean-water transfer",
       "narrative_scope": "functional outpost",
@@ -4448,11 +4631,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "incoming provisions and sample checks; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4475,11 +4659,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "public assay kiosk and guild hearings; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4502,11 +4687,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sealed process houses and repair yards; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4529,11 +4715,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "raised homes, kitchens and wash gardens; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4556,11 +4743,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "independent sampling and fictional assay school; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4583,11 +4771,12 @@
       "kind": "district",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "staged treatment cells and maintenance boardwalks; part of Vitrial, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4610,11 +4799,12 @@
       "kind": "interior",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4637,11 +4827,12 @@
       "kind": "interior",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4664,11 +4855,12 @@
       "kind": "interior",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -4691,11 +4883,12 @@
       "kind": "housing",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes use clean courtyards, separate workshop drains and optional certified laboratory modules. Player crafting cannot leak persistent hazards into neighboring plots or turn public sanitation into a griefing mechanic.",
       "narrative_scope": "recoverable player interior entry",
@@ -4718,11 +4911,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "wetland nesting cells buffered from contaminated service channels",
       "narrative_scope": "regional wildlife_habitat",
@@ -4745,11 +4939,12 @@
       "kind": "resource_site",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "fictional reagent plants cultivated on labeled safe growing beds",
       "narrative_scope": "regional resource_site",
@@ -4772,11 +4967,12 @@
       "kind": "secret",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a dry sampling cabinet records concealed treatment shortcuts",
       "narrative_scope": "regional secret",
@@ -4799,11 +4995,12 @@
       "kind": "pvp",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sealed inert training court with no real chemical recipes or discharge",
       "narrative_scope": "regional pvp",
@@ -4826,11 +5023,12 @@
       "kind": "worldboss",
       "region_id": "region-08",
       "oath_id": "oath-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A wetland guardian overloaded by accumulated waste becomes a moving contamination source. Players stabilize habitats and redirect flow before confrontation, and the aftermath creates cleanup work rather than rewarding dumping elsewhere. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -4853,11 +5051,12 @@
       "kind": "village",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "basin grain and riverbank repair shared by independent farms",
       "narrative_scope": "functional village",
@@ -4880,11 +5079,12 @@
       "kind": "outpost",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "road sanctuary and bridge inspection without mandatory identity disclosure",
       "narrative_scope": "functional outpost",
@@ -4907,11 +5107,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "grain carts and neutral arrival services; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4934,11 +5135,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "locked narrative plaza anchor and public assembly; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4961,11 +5163,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "ordinary commerce and repair workshops; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -4988,11 +5191,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mixed households and sanctuary services; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5015,11 +5219,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "public testimony and review chambers; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5042,11 +5247,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bounded protective apparatus and quiet civic park; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5069,11 +5275,12 @@
       "kind": "district",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "food depots, clinic and uncredentialed evacuation corridor; part of Aureate Steps, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5096,11 +5303,12 @@
       "kind": "interior",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5123,11 +5331,12 @@
       "kind": "interior",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5150,11 +5359,12 @@
       "kind": "interior",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5177,11 +5387,12 @@
       "kind": "housing",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Housing includes mixed-income courtyard blocks and refuge rooms, with ward sockets and shared kitchens. Sanctuary status protects access during conflict; players cannot place judgment effects that police other players' identities or movement.",
       "narrative_scope": "recoverable player interior entry",
@@ -5204,11 +5415,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "pollinator strips and ordinary grazing outside ward perimeter",
       "narrative_scope": "regional wildlife_habitat",
@@ -5231,11 +5443,12 @@
       "kind": "resource_site",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "managed building-stone repair salvage and grain-surplus store",
       "narrative_scope": "regional resource_site",
@@ -5258,11 +5471,12 @@
       "kind": "secret",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a sheltered archive recess preserves rejected witness corrections",
       "narrative_scope": "regional secret",
@@ -5285,11 +5499,12 @@
       "kind": "pvp",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "explicitly opt-in training beyond ordinary sanctuary routes",
       "narrative_scope": "regional pvp",
@@ -5312,11 +5527,12 @@
       "kind": "worldboss",
       "region_id": "region-09",
       "oath_id": "oath-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A radiant guardian expands a protective perimeter until it traps the people it guards. Public roles dismantle unsafe segments, escort residents and maintain genuine threats outside, demonstrating that more protection is not always better. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -5339,11 +5555,12 @@
       "kind": "village",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "headland vegetable plots, lens cloth and weather record keeping",
       "narrative_scope": "functional village",
@@ -5366,11 +5583,12 @@
       "kind": "outpost",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mainland visibility watch and platform evacuation receiving point",
       "narrative_scope": "functional outpost",
@@ -5393,11 +5611,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mainland cargo, visitor rest and conventional lift depot; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5420,11 +5639,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "public research accounts and orientation hall; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5447,11 +5667,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "calibration workshops and matte sighting bays; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5474,11 +5695,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "ordinary-gravity housing and gardens; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5501,11 +5723,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "comparison instruments and public model archive; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5528,11 +5751,12 @@
       "kind": "district",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bounded experimental platforms and field controls; part of Parallax Crown, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5555,11 +5779,12 @@
       "kind": "interior",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5582,11 +5807,12 @@
       "kind": "interior",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5609,11 +5835,12 @@
       "kind": "interior",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -5636,11 +5863,12 @@
       "kind": "housing",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes sit mostly on stable terraces, with optional anchored observation decks. Gravity customization is bounded inside housing instances and cannot alter public paths, guests' controls or neighboring plots without clear consent.",
       "narrative_scope": "recoverable player interior entry",
@@ -5663,11 +5891,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cliff nesting and gravity-adapted organism passage outside research fields",
       "narrative_scope": "regional wildlife_habitat",
@@ -5690,11 +5919,12 @@
       "kind": "resource_site",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sighting stone, conventional metal salvage and calibration supplies",
       "narrative_scope": "regional resource_site",
@@ -5717,11 +5947,12 @@
       "kind": "secret",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "an abandoned sightline proves a model excluded inhabited space",
       "narrative_scope": "regional secret",
@@ -5744,11 +5975,12 @@
       "kind": "pvp",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "optional bounded gravity training with camera-stable conventional lanes",
       "narrative_scope": "regional pvp",
@@ -5771,11 +6003,12 @@
       "kind": "worldboss",
       "region_id": "region-10",
       "oath_id": "oath-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A gravitational aggregation drifts toward occupied terraces during a field failure. The public encounter stabilizes anchor points and evacuation lanes; its scale is an authored hazard volume, not an unbounded celestial body simulation. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -5798,11 +6031,12 @@
       "kind": "village",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "orchards and ordinary lodging away from phasing rooms",
       "narrative_scope": "functional village",
@@ -5825,11 +6059,12 @@
       "kind": "outpost",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "karst crossing guidance and an always-visible refuge",
       "narrative_scope": "functional outpost",
@@ -5852,11 +6087,12 @@
       "kind": "district",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "anonymous lodging, deliveries and safe-route board; part of Absent Seat, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5879,11 +6115,12 @@
       "kind": "district",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "stable services, council access and meeting court; part of Absent Seat, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5906,11 +6143,12 @@
       "kind": "district",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cloth, shutter and shelter maintenance; part of Absent Seat, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5933,11 +6171,12 @@
       "kind": "district",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "warm housing and protected ordinary-address mail; part of Absent Seat, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5960,11 +6199,12 @@
       "kind": "district",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "testimony rooms and bounded concealed ceremonial wings; part of Absent Seat, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -5987,11 +6227,12 @@
       "kind": "interior",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6014,11 +6255,12 @@
       "kind": "interior",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6041,11 +6283,12 @@
       "kind": "interior",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6068,11 +6311,12 @@
       "kind": "housing",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes use layered thresholds, private courtyards and consent-based guest visibility settings. Concealment is cosmetic or instance-scoped for housing and cannot hide hazardous structures, evade moderation or expose other players' private information.",
       "narrative_scope": "recoverable player interior entry",
@@ -6095,11 +6339,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "cave mouths, bats and runoff margins with stable external paths",
       "narrative_scope": "regional wildlife_habitat",
@@ -6122,11 +6367,12 @@
       "kind": "resource_site",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "marked stone and cloth-dye resources outside sensitive testimony spaces",
       "narrative_scope": "regional resource_site",
@@ -6149,11 +6395,12 @@
       "kind": "secret",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a stable service stair reveals only the procedural fact needed to challenge erased judgments",
       "narrative_scope": "regional secret",
@@ -6176,11 +6423,12 @@
       "kind": "pvp",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "visible opt-in practice ground with no phasing entry traps",
       "narrative_scope": "regional pvp",
@@ -6203,11 +6451,12 @@
       "kind": "worldboss",
       "region_id": "region-11",
       "oath_id": "oath-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A void-touched guardian repeats a pursuit order with no surviving target description. The public encounter anchors safe routes and reconstructs a bounded stand-down condition, preserving mystery without making mechanics arbitrary. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -6230,11 +6479,12 @@
       "kind": "village",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "grazing, pulses and soil management on mineral-red slopes",
       "narrative_scope": "functional village",
@@ -6257,11 +6507,12 @@
       "kind": "outpost",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bridge relief and rotating guard rest above flood level",
       "narrative_scope": "functional outpost",
@@ -6284,11 +6535,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "crop freight, animal rest and guest reception; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6311,11 +6563,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "consent hearings and renewed communal agreements; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6338,11 +6591,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "food preparation, linen work and repair; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6365,11 +6619,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "mixed household courtyards and respite gardens; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6392,11 +6647,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "care wards, training and quiet records; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6419,11 +6675,12 @@
       "kind": "district",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bridge defense and relief store; part of Kinhold, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6446,11 +6703,12 @@
       "kind": "interior",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6473,11 +6731,12 @@
       "kind": "interior",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6500,11 +6759,12 @@
       "kind": "interior",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6527,11 +6787,12 @@
       "kind": "housing",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Housing includes multi-household courts, private withdrawal rooms and guest rights for chosen kin. Players can join communal homes without granting others control of their character, inventory or ability to leave.",
       "narrative_scope": "recoverable player interior entry",
@@ -6554,11 +6815,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "grazers and ancestral guardian passage outside household terraces",
       "narrative_scope": "regional wildlife_habitat",
@@ -6581,11 +6843,12 @@
       "kind": "resource_site",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "fiber, food and repair wood reserved around communal care demand",
       "narrative_scope": "regional resource_site",
@@ -6608,11 +6871,12 @@
       "kind": "secret",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a retired agreement room distinguishes expired coercion from living consent",
       "narrative_scope": "regional secret",
@@ -6635,11 +6899,12 @@
       "kind": "pvp",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "nonlethal opt-in contests with staffed recovery and separate spectator exit",
       "narrative_scope": "regional pvp",
@@ -6662,11 +6927,12 @@
       "kind": "worldboss",
       "region_id": "region-12",
       "oath_id": "oath-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "An ancestral guardian mistakes changing kinship for betrayal and threatens a mixed settlement. The public encounter gathers living consent, protects residents and revises its mandate rather than proving one bloodline superior in combat. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -6689,11 +6955,12 @@
       "kind": "village",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "flax, stage timber recovery and ordinary market gardens",
       "narrative_scope": "functional village",
@@ -6716,11 +6983,12 @@
       "kind": "outpost",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "fixed valley route marks and traveling-company rest",
       "narrative_scope": "functional outpost",
@@ -6743,11 +7011,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "disclosed trade, freight and orientation; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6770,11 +7039,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "persistent public services and civic debate; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6797,11 +7067,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "timber, textile and facade repair; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6824,11 +7095,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "quiet permanent housing and kitchens; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6851,11 +7123,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "illusion literacy and evidence comparison; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6878,11 +7151,12 @@
       "kind": "district",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "reconfigurable performance courts; part of Manydoor, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -6905,11 +7179,12 @@
       "kind": "interior",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6932,11 +7207,12 @@
       "kind": "interior",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6959,11 +7235,12 @@
       "kind": "interior",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -6986,11 +7263,12 @@
       "kind": "housing",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes offer reversible visual themes over a stable collision layout. Guests can choose a plain-surface mode, and decorative illusions cannot conceal exits, hazardous furniture or the actual permissions governing a shared room.",
       "narrative_scope": "recoverable player interior entry",
@@ -7013,11 +7291,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "dry-valley nesting and low-stimulation guardian diversion ground",
       "narrative_scope": "regional wildlife_habitat",
@@ -7040,11 +7319,12 @@
       "kind": "resource_site",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "repairable stage wood and textiles logged before visual transformation",
       "narrative_scope": "regional resource_site",
@@ -7067,11 +7347,12 @@
       "kind": "secret",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a backstage wall carries cancelled housing plans beneath a donor facade",
       "narrative_scope": "regional secret",
@@ -7094,11 +7375,12 @@
       "kind": "pvp",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "disclosed illusion combat with an always-visible exit and plain-surface mode",
       "narrative_scope": "regional pvp",
@@ -7121,11 +7403,12 @@
       "kind": "worldboss",
       "region_id": "region-13",
       "oath_id": "oath-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A runaway stage guardian copies crowd expectations and overwhelms a district with incompatible scenes. Public roles establish shared anchors and evacuate spectators; reducing stimulation is a valid tactic alongside combat. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -7148,11 +7431,12 @@
       "kind": "village",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "fodder, wheel wood and rest pasture between long road stages",
       "narrative_scope": "functional village",
@@ -7175,11 +7459,12 @@
       "kind": "outpost",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bridge watch and conventional-route refuge beside a temporal corridor",
       "narrative_scope": "functional outpost",
@@ -7202,11 +7487,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "caravan reception, fodder and slow boarding; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7229,11 +7515,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "schedule disputes and conventional orientation; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7256,11 +7543,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "wheel, clock and transport work; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7283,11 +7571,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "housing, rest and quiet services; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7310,11 +7599,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "accident records and route planning; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7337,11 +7627,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "physically separated high-speed transfer lane; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7364,11 +7655,12 @@
       "kind": "district",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "manual detour, emergency stores and recovery crews; part of Wayclock, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7391,11 +7683,12 @@
       "kind": "interior",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7418,11 +7711,12 @@
       "kind": "interior",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7445,11 +7739,12 @@
       "kind": "interior",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7472,11 +7767,12 @@
       "kind": "housing",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Homes sit behind traffic buffers and offer workshops, stables and quiet courtyards. Time-themed decoration cannot accelerate another player's upkeep, alter real schedules or punish offline residents through fictional aging.",
       "narrative_scope": "recoverable player interior entry",
@@ -7499,11 +7795,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "grazing and migratory crossing under protected slow bridges",
       "narrative_scope": "regional wildlife_habitat",
@@ -7526,11 +7823,12 @@
       "kind": "resource_site",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "managed timber and repair metal from retired route segments",
       "narrative_scope": "regional resource_site",
@@ -7553,11 +7851,12 @@
       "kind": "secret",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "maintenance marks distinguish a recorded echo from a current rescue obligation",
       "narrative_scope": "regional secret",
@@ -7580,11 +7879,12 @@
       "kind": "pvp",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "explicitly entered timed course with adjustable pace and separate exits",
       "narrative_scope": "regional pvp",
@@ -7607,11 +7907,12 @@
       "kind": "worldboss",
       "region_id": "region-14",
       "oath_id": "oath-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A kinetic guardian endlessly patrols a route that now crosses a settlement. The public encounter creates a safe braking corridor and updates its mandate, with engineering and evacuation roles as important as damage. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",
@@ -7634,11 +7935,12 @@
       "kind": "village",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "food plots and sediment stewardship upstream of port works",
       "narrative_scope": "functional village",
@@ -7661,11 +7963,12 @@
       "kind": "outpost",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "surge observation and independent mechanical evacuation controls",
       "narrative_scope": "functional outpost",
@@ -7688,11 +7991,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "weighing, flood checks and interregional arrivals; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7715,11 +8019,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "worker council and safety appeals; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7742,11 +8047,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "segmented manufacturing and lockout control; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7769,11 +8075,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "housing, schools and low-noise courtyards; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7796,11 +8103,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "public technical education and override training; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7823,11 +8131,12 @@
       "kind": "district",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "independent coastal evacuation and emergency depot; part of Counterpoise, not an independent realm or settlement.",
       "narrative_scope": "capital spatial subdivision",
@@ -7850,11 +8159,12 @@
       "kind": "interior",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "hearing desk, appeal archive, quiet waiting niche; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7877,11 +8187,12 @@
       "kind": "interior",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "bench, supervised public tool rack, material store, separate waste exit; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7904,11 +8215,12 @@
       "kind": "interior",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "rotating guard station, civilian refuge, emergency stores, two exit doors; entrances face a public district link and a service lane.",
       "narrative_scope": "enterable civic interior",
@@ -7931,11 +8243,12 @@
       "kind": "housing",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "Housing combines durable modular units with personal workshops and communal repair bays. Players customize cosmetic machinery without exporting noise, collision hazards or resource drains to neighbors, and event reconstruction preserves ownership and belongings.",
       "narrative_scope": "recoverable player interior entry",
@@ -7958,11 +8271,12 @@
       "kind": "wildlife_habitat",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "shore birds, river life and heavy guardian diversion margin",
       "narrative_scope": "regional wildlife_habitat",
@@ -7985,11 +8299,12 @@
       "kind": "resource_site",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "sorted recoverable scrap with lockout-safe lifting and runoff containment",
       "narrative_scope": "regional resource_site",
@@ -8012,11 +8327,12 @@
       "kind": "secret",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "a sealed inspection room proves removal of worker stop authority",
       "narrative_scope": "regional secret",
@@ -8039,11 +8355,12 @@
       "kind": "pvp",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "depowered industrial training apron outside freight and home routes",
       "narrative_scope": "regional pvp",
@@ -8066,11 +8383,12 @@
       "kind": "worldboss",
       "region_id": "region-15",
       "oath_id": "oath-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "description": "A heavy civic construct follows a demolition plan made before a neighborhood existed. Public roles disable drives, shield residents and update maps, turning reconstruction and governance into part of the boss resolution. Spatial refinement: encounter boundary sits outside occupied neighborhoods and parallel to, never across, the protected public road.",
       "narrative_scope": "bounded public encounter",

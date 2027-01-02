@@ -1,19 +1,21 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "records": [
     {
       "id": "p2-biome-01-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-01",
       "oath_id": "oath-01",
@@ -38,11 +40,12 @@
     },
     {
       "id": "p2-biome-02-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-02",
       "oath_id": "oath-02",
@@ -67,11 +70,12 @@
     },
     {
       "id": "p2-biome-03-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-03",
       "oath_id": "oath-03",
@@ -96,11 +100,12 @@
     },
     {
       "id": "p2-biome-04-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-04",
       "oath_id": "oath-04",
@@ -126,11 +131,12 @@
     },
     {
       "id": "p2-biome-05-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-05",
       "oath_id": "oath-05",
@@ -155,11 +161,12 @@
     },
     {
       "id": "p2-biome-06-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-06",
       "oath_id": "oath-06",
@@ -184,11 +191,12 @@
     },
     {
       "id": "p2-biome-07-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-07",
       "oath_id": "oath-07",
@@ -213,11 +221,12 @@
     },
     {
       "id": "p2-biome-08-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-08",
       "oath_id": "oath-08",
@@ -242,11 +251,12 @@
     },
     {
       "id": "p2-biome-09-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-09",
       "oath_id": "oath-09",
@@ -271,11 +281,12 @@
     },
     {
       "id": "p2-biome-10-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-10",
       "oath_id": "oath-10",
@@ -300,11 +311,12 @@
     },
     {
       "id": "p2-biome-11-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-11",
       "oath_id": "oath-11",
@@ -329,11 +341,12 @@
     },
     {
       "id": "p2-biome-12-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-12",
       "oath_id": "oath-12",
@@ -358,11 +371,12 @@
     },
     {
       "id": "p2-biome-13-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-13",
       "oath_id": "oath-13",
@@ -387,11 +401,12 @@
     },
     {
       "id": "p2-biome-14-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-14",
       "oath_id": "oath-14",
@@ -416,11 +431,12 @@
     },
     {
       "id": "p2-biome-15-living-profile",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-15",
       "oath_id": "oath-15",

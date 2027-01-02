@@ -246,7 +246,7 @@ test('pvp: unflagged players are immune; flag with cooldown; 0.6 damage multipli
   assert.equal(sim.serialize('a').honor, a.honor, 'honor persisted');
 });
 
-test('pvp: never inside a sanctuary, never against party members; war zones auto-flag everyone', () => {
+test('pvp: never inside a sanctuary, never against party members; a contested border flags nobody who did not raise a banner', () => {
   const sim = mkSim(); const S = sim._S; fixRng(S);
   const a = join(sim, 'a', 'Alpha'), b = join(sim, 'b', 'Beta');
   putBoth(sim, a, b, 3);
@@ -273,16 +273,34 @@ test('pvp: never inside a sanctuary, never against party members; war zones auto
   assert.ok(hostile(pet, b));
   party(sim, a, b);
   assert.equal(hostile(pet, b), false);
-  // war zone: two unflagged players become hostile
+  // contested border: travel never flags anyone (canon: no forced PvP)
   const c = join(sim, 'c', 'Gamma'), d = join(sim, 'd', 'Delta');
   const wz = WAR_ZONES[0];
   put(S, c, wz.x, wz.z); put(S, d, wz.x + 3, wz.z);
   let out = run(sim, 0.25);
   assert.equal(c.pvp, false);
+  assert.equal(c.pvpEff, 0, 'walking in flags nobody');
+  assert.equal(hostile(c, d), false);
+  assert.ok(evs(out, 'warzone', 'c').some((e) => e.zone && e.zone.id === wz.id), 'the traveller is told where they are');
+  assert.match(sys(out, 'c'), /You may pass in peace/);
+  assert.equal(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }), 0, 'two travellers cannot strike each other');
+  // one raised banner is not enough, from either side
+  sim.handle('c', { t: 'pvp', on: true }); run(sim, 0.25);
   assert.equal(c.pvpEff, 2);
-  assert.ok(hostile(c, d));
-  assert.ok(evs(out, 'warzone', 'c').some((e) => e.zone && e.zone.id === wz.id), 'war zone banner event');
+  assert.equal(hostile(c, d), false); assert.equal(hostile(d, c), false);
+  const hp = d.hp;
+  assert.equal(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }), 0, 'an unflagged traveller cannot be struck');
+  assert.equal(dealDamage(S, d, c, 100, null, 'test', { noStatus: true }), 0, 'nor strike a raised banner');
+  assert.equal(d.hp, hp);
+  // both raised: they fight, and the border pays as before
+  sim.handle('d', { t: 'pvp', on: true }); run(sim, 0.25);
+  assert.ok(hostile(c, d)); assert.ok(hostile(d, c));
   assert.ok(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }) > 0);
+  // lowered again after a short wait out of combat
+  run(sim, 10.5); sim.handle('d', { t: 'pvp', on: false }); assert.equal(d.pvp, true, 'not in the middle of a fight');
+  run(sim, 15.2); sim.handle('d', { t: 'pvp', on: false }); run(sim, 0.25);
+  assert.equal(d.pvp, false); assert.equal(d.pvpEff, 0); assert.equal(hostile(c, d), false);
+  sim.handle('d', { t: 'pvp', on: true }); run(sim, 0.25); assert.equal(d.pvp, false, 'the same short wait to raise it again');
   put(S, d, wz.x + wz.r + 40, wz.z);
   out = run(sim, 0.25);
   assert.equal(d.pvpEff, 0);
@@ -301,15 +319,15 @@ test('pvp: crowd-control diminishing returns (x1, x0.5, x0.25, immune) only from
   const durs = [];
   for (let i = 0; i < 4; i++) {
     b.st.length = 0;
-    applyStatus(S, b, 'root', 4, 1, a);
+    applyStatus(S, b, 'root', 1, 1, a); // short enough to stay under the shared ceiling of 2 s (control.js)
     const s = hasStatus(b, 'root');
-    durs.push(s ? Math.round((s.until - S.t) / 100) / 10 : 0);
+    durs.push(s ? Math.round((s.until - S.t) / 10) / 100 : 0);
   }
-  assert.deepEqual(durs, [4, 2, 1, 0]);
+  assert.deepEqual(durs, [1, 0.5, 0.25, 0]);
   // window resets after 15 s
   S.t += 15100; b.st.length = 0;
-  applyStatus(S, b, 'root', 4, 1, a);
-  assert.equal(Math.round((hasStatus(b, 'root').until - S.t) / 1000), 4);
+  applyStatus(S, b, 'root', 1, 1, a); // short enough to stay under the shared ceiling of 2 s (control.js)
+  assert.equal(Math.round((hasStatus(b, 'root').until - S.t) / 1000), 1);
   // creatures are not diminished
   const m = createMob(S, 'ember-hound', b.x + 1, b.z, 1, { fields: { respawnMs: 0, temp: true } });
   for (let i = 0; i < 4; i++) { b.st.length = 0; applyStatus(S, b, 'slow', 3, 0.3, m); assert.ok(hasStatus(b, 'slow'), 'mob slows always land'); }

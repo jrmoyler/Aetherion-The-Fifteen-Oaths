@@ -1,19 +1,21 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "records": [
     {
       "id": "world-event-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-01",
       "region_id": "region-01",
@@ -225,11 +227,12 @@
     },
     {
       "id": "world-event-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-02",
       "region_id": "region-02",
@@ -441,11 +444,12 @@
     },
     {
       "id": "world-event-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-03",
       "region_id": "region-03",
@@ -657,11 +661,12 @@
     },
     {
       "id": "world-event-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-04",
       "region_id": "region-04",
@@ -873,11 +878,12 @@
     },
     {
       "id": "world-event-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-05",
       "region_id": "region-05",
@@ -1089,11 +1095,12 @@
     },
     {
       "id": "world-event-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-06",
       "region_id": "region-06",
@@ -1305,11 +1312,12 @@
     },
     {
       "id": "world-event-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-07",
       "region_id": "region-07",
@@ -1521,11 +1529,12 @@
     },
     {
       "id": "world-event-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-08",
       "region_id": "region-08",
@@ -1737,11 +1746,12 @@
     },
     {
       "id": "world-event-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-09",
       "region_id": "region-09",
@@ -1953,11 +1963,12 @@
     },
     {
       "id": "world-event-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-10",
       "region_id": "region-10",
@@ -2169,11 +2180,12 @@
     },
     {
       "id": "world-event-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-11",
       "region_id": "region-11",
@@ -2385,11 +2397,12 @@
     },
     {
       "id": "world-event-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-12",
       "region_id": "region-12",
@@ -2601,11 +2614,12 @@
     },
     {
       "id": "world-event-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-13",
       "region_id": "region-13",
@@ -2817,11 +2831,12 @@
     },
     {
       "id": "world-event-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-14",
       "region_id": "region-14",
@@ -3033,11 +3048,12 @@
     },
     {
       "id": "world-event-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "refinement_of": "world-event-15",
       "region_id": "region-15",

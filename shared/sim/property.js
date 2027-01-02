@@ -15,6 +15,8 @@ import { SAFE_RADIUS } from './world.js';
 import { segDist2, q2, clamp } from './util.js';
 import { creditOf, hostile } from './combat.js';
 import { allow, lacking, makeObject, spend } from './wilds.js';
+import { touched } from './meetings.js'; // answering matter out in the country
+import { struck } from './rites.js'; // what a keeper leans on
 
 export const id = 'property';
 /** The town sets a piece right itself when nobody has touched it for this long. */
@@ -27,12 +29,19 @@ export function init(S) {
   const towns = [];
   for (const oath of Object.keys(TOWN_STOCK)) {
     const [x, z] = OATH_BY_ID[oath].center;
-    towns.push({ x, z, list: propertyOf(oath).map((p) => {
-      const e = makeObject(S, { id: p.id, name: p.name, oath, x: p.x, y: p.y, z: p.z, ry: p.ry, radius: PROPERTY[p.sub].r, pub: { obj: 'prop', sub: p.sub, oath, stage: 'whole' } });
-      return Object.assign(e, { wear: 0, touched: 0, beast: false, breaker: null, hands: null });
-    }) });
+    towns.push({ oath, x, z, list: propertyOf(oath).map((p) => stand(S, p)) });
   }
   S.property = { towns, worn: new Set(), acts: new Map(), guard: new Map() };
+}
+function stand(S, p) {
+  const e = makeObject(S, { id: p.id, name: p.name, oath: p.oath, x: p.x, y: p.y, z: p.z, ry: p.ry, radius: PROPERTY[p.sub].r, pub: { obj: 'prop', sub: p.sub, oath: p.oath, stage: 'whole' } });
+  return Object.assign(e, { wear: 0, touched: 0, beast: false, breaker: null, hands: null });
+}
+/** A town gains a piece (gifts.js). It breaks and is mended like any other. */
+export function raise(S, piece) {
+  const town = S.property.towns.find((t) => t.oath === piece.oath);
+  if (!town || S.ents.has(piece.id)) return null;
+  const e = stand(S, piece); town.list.push(e); return e;
 }
 export function leave(S, p) { S.property.acts.delete(p.id); S.property.guard.delete(p.id); }
 
@@ -46,7 +55,10 @@ const say = (S, op, e, src, el) => S.ev({ type: 'prop', op, id: e.id, sub: e.pub
  */
 export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
   const P = S.property;
-  if (!P || !(force > 0)) return;
+  if (!(force > 0)) return;
+  touched(S, src, x, z, reach, element, covers, tag); struck(S, src, x, z, reach, force, covers);
+  if (!P) return;
+  S.warBlow?.(src, x, z, reach, force, covers, once); // a gate under siege (wars.js) takes the same blows
   for (const town of P.towns) {
     const span = SAFE_RADIUS + reach;
     if ((town.x - x) ** 2 + (town.z - z) ** 2 > span * span) continue;
@@ -54,7 +66,7 @@ export function smash(S, src, x, z, reach, force, element, covers, tag, once) {
     if (by?.bot) return;
     for (const e of town.list) {
       const half = e.radius * .8, r = reach + half;
-      if (e.pub.stage === 'broken' || (e.x - x) ** 2 + (e.z - z) ** 2 > r * r || once?.has(e.id) || !covers(e, half)) continue;
+      if (e.pub.stage === 'broken' || (e.spare > S.t && by?.id === e.spareOf) || (e.x - x) ** 2 + (e.z - z) ** 2 > r * r || once?.has(e.id) || !covers(e, half)) continue;
       once?.add(e.id);
       hurt(S, e, by, force, element, tag);
     }
@@ -115,10 +127,16 @@ export function interact(S, p, eid) {
   if (p.wilds && !lacking(p, def.mend)) spend(p, def.mend);
   else if (p.gold >= MEND_COINS) { p.gold -= MEND_COINS; p.youDirty = true; p.saveDirty = true; }
   else { S.sysTo(p, `To mend the ${e.name}, bring ${costText(def.mend)} or ${MEND_COINS} coins. Left alone, the town will see to it.`); return true; }
+  return mendRound(S, p, e);
+}
+/** One round of mending, already paid for: in stock, in coins, or by a technique (arts.js). */
+export function mendRound(S, p, e) {
+  const def = PROPERTY[e.pub.sub];
   e.hands ??= new Map();
-  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + 1);
+  const twice = p.company?.handy && e.pub.stage === 'broken'; // taught at Una Brin's school: raised and made sound in one go
+  e.hands.set(p.id, (e.hands.get(p.id) ?? 0) + (twice ? 2 : 1));
   e.touched = S.t;
-  e.pub.stage = e.pub.stage === 'broken' ? 'cracked' : 'whole';
+  e.pub.stage = e.pub.stage === 'broken' && !twice ? 'cracked' : 'whole';
   e.wear = e.pub.stage === 'cracked' ? def.blows * .5 : 0;
   S.republish(e);
   say(S, 'mend', e, p);
@@ -131,7 +149,7 @@ export function interact(S, p, eid) {
   return true;
 }
 const costText = (cost) => Object.entries(cost).map(([m, n]) => `${n} ${MATERIALS[m].name.toLowerCase()}`).join(' and ');
-function whole(S, e) { e.wear = 0; e.beast = false; e.breaker = null; e.hands = null; S.property.worn.delete(e); }
+function whole(S, e) { e.wear = 0; e.beast = false; e.breaker = null; e.hands = null; e.art = false; S.property.worn.delete(e); }
 
 export function tick(S) {
   const P = S.property;

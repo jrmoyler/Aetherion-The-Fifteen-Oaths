@@ -24,7 +24,7 @@ export function createGroundAtlas() {
         height[o * 2] = lerp(heights, 1, 0); height[o * 2 + 1] = Math.min(.99, lerp(growth, 1, 0)) + Math.floor(lerp(blades, 1, 0) * 20);
         for (let k = 0; k < 3; k++) colour[o * 4 + k] = 255 * Math.sqrt(Math.max(0, Math.min(1, lerp(colours, 3, k)))); colour[o * 4 + 3] = 255 * Math.min(1, lerp(growth, 1, 0));
       }
-      if (!whole) for (let j = 0; j < PER; j++) { const at = ((row0 + j) * N + col0); tHeight.addUpdateRange(at * 2, PER * 2); tColour.addUpdateRange(at * 4, PER * 4); }
+      if (!whole) for (let j = 0; j < PER; j++) { const at = ((row0 + j) * N + col0); tHeight.addUpdateRange(at * 4, PER * 4); /* three counts four to a texel here, whatever the format */ tColour.addUpdateRange(at * 4, PER * 4); }
       tHeight.needsUpdate = tColour.needsUpdate = true; version.value++;
       tHeight.onUpdate = () => { whole = false; };
     },
@@ -41,12 +41,13 @@ export function createGroundAtlas() {
 export const ATLAS_GLSL = /* glsl */`
 uniform highp sampler2D uGroundHeight, uGroundColour;
 vec2 atlasTexel(ivec2 p) { return texelFetch(uGroundHeight, p & ${N - 1}, 0).rg; }
+vec2 atlasSlope; // of the ground last asked for, eased across the seams of its triangles
 vec3 atlasGround(vec2 xz) { // height, growth, blade height
   vec2 p = xz / ${ATLAS.texel}, f = fract(p); ivec2 i = ivec2(floor(p));
   vec2 b = atlasTexel(i + ivec2(0, 1)), d = atlasTexel(i + ivec2(1, 0)); float h;
-  vec2 a = atlasTexel(i);
+  vec2 a = atlasTexel(i); float c = atlasTexel(i + 1).r; atlasSlope = vec2(mix(d.r - a.r, c - b.r, f.y), mix(b.r - a.r, c - d.r, f.x)) / ${ATLAS.texel};
   if (f.x + f.y < 1.) h = a.r + f.x * (d.r - a.r) + f.y * (b.r - a.r);
-  else { float c = atlasTexel(i + 1).r; h = c + (1. - f.x) * (b.r - c) + (1. - f.y) * (d.r - c); }
+  else h = c + (1. - f.x) * (b.r - c) + (1. - f.y) * (d.r - c);
   return vec3(h, fract(a.g), floor(a.g) * .05);
 }
 vec3 atlasColour(vec2 xz) { vec3 c = texture2D(uGroundColour, xz / ${(ATLAS.texel * N).toFixed(1)} + ${(.5 / N).toFixed(7)}).rgb; return c * c; }`;

@@ -4,50 +4,55 @@
 import * as THREE from 'three';
 import { rng } from './leaf-atlas.js';
 
+const LEAVES = .68;
 const V = THREE.Vector3, UP = new V(0, 1, 0), { lerp, clamp, smoothstep } = THREE.MathUtils;
 // form, leaf atlas, spray length (m), bark, trunk radius (m at the reference height), and the crown.
-// crown: [base, widest] height fractions, radius as a fraction of the height; lobes: how many separate masses.
+// crown: [base, widest] height fractions, radius as a fraction of the height; lobes: how many separate masses, lobe: how wide each, as a share of the crown.
+// cards: how finely the twigs are grown; LEAVES of that many carry a spray, five to seven leaves each.
 export const TREE_FORMS = {
-  forestOak: { H: 17, leaf: 'oak', spray: 1.2, bark: 'furrowed', wood: 0x776653, r: .46, base: .27, crown: .37, lobes: 15, lobe: .42, cards: 2565, lean: .05 },
-  forestBeech: { H: 19, leaf: 'beech', spray: 1.2, bark: 'smooth', wood: 0x8c8a80, r: .38, base: .3, crown: .27, lobes: 14, lobe: .46, tall: 1.25, cards: 2470, leader: .5 },
-  forestElder: { H: 21, leaf: 'elder', spray: 1.2, bark: 'furrowed', wood: 0x5f5346, r: .44, base: .34, crown: .26, lobes: 15, lobe: .44, tall: 1.25, cards: 2470, leader: .4 },
-  shrub: { H: 3.4, leaf: 'shrub', spray: 0.69, bark: 'smooth', wood: 0x5d5042, r: .06, base: .06, crown: .5, lobes: 8, lobe: .5, cards: 874, stems: 5, step: .055 },
-  vilOak: { H: 14, leaf: 'oak', spray: 1.2, bark: 'furrowed', wood: 0x7d6b55, r: .44, base: .22, crown: .46, lobes: 16, lobe: .4, cards: 2660, lean: .06 },
-  vilApple: { H: 6.5, leaf: 'apple', spray: 0.73, bark: 'plated', wood: 0x75695b, r: .17, base: .25, crown: .44, lobes: 11, lobe: .44, cards: 1558, lean: .14, step: .045 },
-  vilPoplar: { H: 18, leaf: 'poplar', spray: 1, bark: 'furrowed', wood: 0x8a8272, r: .27, base: .1, crown: .1, lobes: 17, lobe: .85, tall: 1.6, cards: 1995, leader: .92, rise: .75 },
-  vilWillow: { H: 10, leaf: 'willow', form: 'willow', spray: 1.2, bark: 'furrowed', wood: 0x6f6350, r: .42, base: .36, crown: .42, lobes: 13, lobe: .42, cards: 760, lean: .12 },
-  marshCypress: { H: 17, leaf: 'cypress', spray: 1.2, bark: 'fibrous', wood: 0x8b7a68, r: .42, flare: 2.3, base: .38, crown: .23, lobes: 14, lobe: .42, flat: .55, cards: 1995, leader: .85 },
-  marshWillow: { H: 10.5, leaf: 'willow', form: 'willow', spray: 1.4, bark: 'furrowed', wood: 0x5d5545, r: .4, base: .32, crown: .47, lobes: 12, lobe: .36, cards: 720, lean: .2 },
-  marshAlder: { H: 8.5, leaf: 'birch', spray: 0.86, bark: 'smooth', wood: 0x5b5248, r: .15, base: .18, crown: .28, lobes: 11, lobe: .46, tall: 1.2, cards: 1558, stems: 3 },
+  forestOak: { H: 17, leaf: 'oak', spray: 1.03, bark: 'furrowed', wood: 0x776653, r: .46, base: .27, crown: .37, lobes: 6, lobe: .52, cards: 2565, lean: .05 },
+  forestBeech: { H: 19, leaf: 'beech', spray: 1.03, bark: 'smooth', wood: 0x8c8a80, r: .38, base: .3, crown: .27, lobes: 6, lobe: .54, tall: 1.25, cards: 2470, leader: .5 },
+  forestElder: { H: 21, leaf: 'elder', spray: 1.03, bark: 'furrowed', wood: 0x5f5346, r: .44, base: .34, crown: .26, lobes: 6, lobe: .54, tall: 1.25, cards: 2470, leader: .4 },
+  shrub: { H: 3.4, leaf: 'shrub', spray: .59, bark: 'smooth', wood: 0x5d5042, r: .06, base: .06, crown: .5, lobes: 4, lobe: .58, cards: 874, stems: 5, step: .055 },
+  vilOak: { H: 14, leaf: 'oak', spray: 1.03, bark: 'furrowed', wood: 0x7d6b55, r: .44, base: .22, crown: .46, lobes: 6, lobe: .5, cards: 2660, lean: .06 },
+  vilApple: { H: 6.5, leaf: 'apple', spray: .63, bark: 'plated', wood: 0x75695b, r: .17, base: .25, crown: .44, lobes: 5, lobe: .54, cards: 1558, lean: .14, step: .045 },
+  vilPoplar: { H: 18, leaf: 'poplar', spray: .86, bark: 'furrowed', wood: 0x8a8272, r: .27, base: .1, crown: .1, lobes: 7, lobe: .95, tall: 1.6, cards: 1995, leader: .92, rise: .75 },
+  vilWillow: { H: 10, leaf: 'willow', form: 'willow', spray: .96, bark: 'furrowed', wood: 0x6f6350, r: .42, base: .36, crown: .42, lobes: 13, lobe: .42, cards: 760, lean: .12 },
+  marshCypress: { H: 17, leaf: 'cypress', spray: 1.03, bark: 'fibrous', wood: 0x8b7a68, r: .42, flare: 2.3, base: .38, crown: .23, lobes: 6, lobe: .54, flat: .55, cards: 1995, leader: .85 },
+  marshWillow: { H: 10.5, leaf: 'willow', form: 'willow', spray: 1.12, bark: 'furrowed', wood: 0x5d5545, r: .4, base: .32, crown: .47, lobes: 12, lobe: .36, cards: 720, lean: .2 },
+  marshAlder: { H: 8.5, leaf: 'birch', spray: .74, bark: 'smooth', wood: 0x5b5248, r: .15, base: .18, crown: .28, lobes: 5, lobe: .56, tall: 1.2, cards: 1558, stems: 3 },
   taigaSpruce: { H: 15, leaf: 'spruce', form: 'conifer', spray: 1.1, bark: 'plated', wood: 0x6a5a4c, r: .24, base: .05, crown: .215, droop: .34, whorls: 33, per: 5 },
   taigaSpruceTall: { H: 19, leaf: 'spruce', form: 'conifer', spray: 1.1, bark: 'plated', wood: 0x65564a, r: .28, base: .14, crown: .15, droop: .5, whorls: 38, per: 5 },
   taigaKrumm: { H: 5.5, leaf: 'spruce', form: 'conifer', spray: 0.73, bark: 'plated', wood: 0x6a5a4c, r: .13, base: .02, crown: .33, droop: .18, whorls: 17, per: 5, lean: .13 },
-  taigaBirch: { H: 12, leaf: 'birch', spray: 0.86, bark: 'birch', wood: 0xffffff, r: .15, base: .26, crown: .21, lobes: 13, lobe: .42, tall: 1.3, cards: 1615, leader: .7, rise: .3, lean: .06 },
+  taigaBirch: { H: 12, leaf: 'birch', spray: .74, bark: 'birch', wood: 0xffffff, r: .15, base: .26, crown: .21, lobes: 6, lobe: .54, tall: 1.3, cards: 1615, leader: .7, rise: .3, lean: .06 },
   alpineFir: { H: 18, leaf: 'fir', form: 'conifer', spray: 1.1, bark: 'plated', wood: 0x6f6256, r: .28, base: .06, crown: .175, droop: .12, whorls: 38, per: 5 },
   alpineLarch: { H: 17, leaf: 'larch', form: 'conifer', spray: 1.05, bark: 'plated', wood: 0x7d6350, r: .22, base: .12, crown: .2, droop: .36, whorls: 36, per: 5 },
-  alpinePine: { H: 12, leaf: 'pine', spray: 0.9, bark: 'plated', wood: 0x9a6a4a, r: .24, base: .42, crown: .3, lobes: 12, lobe: .4, flat: .55, cards: 1444, leader: .5, lean: .12 },
-  alpineDwarf: { H: 4, leaf: 'pine', spray: 0.65, bark: 'plated', wood: 0x7d6350, r: .11, base: .12, crown: .55, lobes: 10, lobe: .42, flat: .7, cards: 988, lean: .3, stems: 3, step: .05 },
+  alpinePine: { H: 12, leaf: 'pine', spray: 0.9, bark: 'plated', wood: 0x9a6a4a, r: .24, base: .42, crown: .3, lobes: 5, lobe: .5, flat: .55, cards: 1444, leader: .5, lean: .12 },
+  alpineDwarf: { H: 4, leaf: 'pine', spray: 0.65, bark: 'plated', wood: 0x7d6350, r: .11, base: .12, crown: .55, lobes: 5, lobe: .5, flat: .7, cards: 988, lean: .3, stems: 3, step: .05 },
   coconut: { H: 12, leaf: 'palm', form: 'palm', bark: 'palm', wood: 0x9c8c74, r: .17, frond: 4.4, fronds: 25, lean: .28, nuts: 7 },
   datePalm: { H: 11, leaf: 'palm', form: 'palm', bark: 'palm', wood: 0x86705a, r: .26, frond: 3.5, fronds: 38, lean: .04 },
-  island: { H: 11, leaf: 'beech', spray: 1, bark: 'smooth', wood: 0x857b6c, r: .36, base: .24, crown: .48, lobes: 13, lobe: .4, flat: .62, cards: 1995, lean: .12 },
-  canyonCotton: { H: 13, leaf: 'poplar', spray: 1, bark: 'furrowed', wood: 0x8b7c69, r: .4, base: .2, crown: .4, lobes: 15, lobe: .38, cards: 2185, lean: .1 },
-  canyonJuniper: { H: 5.5, leaf: 'juniper', spray: 0.69, bark: 'fibrous', wood: 0x8f7a67, r: .22, flare: 1.4, base: .1, crown: .36, lobes: 11, lobe: .42, cards: 1444, lean: .22, step: .05 },
-  canyonPinyon: { H: 7.5, leaf: 'pine', spray: 0.73, bark: 'plated', wood: 0x7a614c, r: .2, base: .2, crown: .38, lobes: 12, lobe: .42, flat: .75, cards: 1368, lean: .14, step: .045 },
-  savAcacia: { H: 9, leaf: 'acacia', spray: 0.9, bark: 'furrowed', wood: 0x6d5c4a, r: .22, base: .72, crown: .66, lobes: 17, lobe: .34, flat: .3, cards: 1862, stems: 2, umbrella: true },
-  savBush: { H: 3.4, leaf: 'acacia', spray: 0.65, bark: 'smooth', wood: 0x6d5c4a, r: .055, base: .08, crown: .52, lobes: 8, lobe: .46, cards: 798, stems: 5, step: .055 },
-  savBaobab: { H: 14, leaf: 'baobab', spray: 0.99, bark: 'smooth', wood: 0x9a8574, r: 1.05, taper: .72, base: .56, crown: .44, lobes: 15, lobe: .28, flat: .6, cards: 620, leader: .1 },
-  savFever: { H: 13, leaf: 'fever', spray: 0.95, bark: 'smooth', wood: 0xa7a45e, r: .24, base: .5, crown: .4, lobes: 14, lobe: .4, flat: .55, cards: 1710, lean: .1 },
-  blossom: { H: 10, leaf: 'blossom', spray: 0.86, bark: 'birch', wood: 0x6b4c45, r: .26, base: .33, crown: .5, lobes: 15, lobe: .38, flat: .75, cards: 2185, lean: .16 },
+  island: { H: 11, leaf: 'beech', spray: .86, bark: 'smooth', wood: 0x857b6c, r: .36, base: .24, crown: .48, lobes: 5, lobe: .5, flat: .62, cards: 1995, lean: .12 },
+  canyonCotton: { H: 13, leaf: 'poplar', spray: .86, bark: 'furrowed', wood: 0x8b7c69, r: .4, base: .2, crown: .4, lobes: 6, lobe: .5, cards: 2185, lean: .1 },
+  canyonJuniper: { H: 5.5, leaf: 'juniper', spray: .59, bark: 'fibrous', wood: 0x8f7a67, r: .22, flare: 1.4, base: .1, crown: .36, lobes: 5, lobe: .52, cards: 1444, lean: .22, step: .05 },
+  canyonPinyon: { H: 7.5, leaf: 'pine', spray: 0.73, bark: 'plated', wood: 0x7a614c, r: .2, base: .2, crown: .38, lobes: 5, lobe: .52, flat: .75, cards: 1368, lean: .14, step: .045 },
+  savAcacia: { H: 9, leaf: 'acacia', spray: .77, bark: 'furrowed', wood: 0x6d5c4a, r: .22, base: .72, crown: .66, lobes: 7, lobe: .42, flat: .3, cards: 1862, stems: 2, umbrella: true },
+  savBush: { H: 3.4, leaf: 'acacia', spray: .56, bark: 'smooth', wood: 0x6d5c4a, r: .055, base: .08, crown: .52, lobes: 4, lobe: .56, cards: 798, stems: 5, step: .055 },
+  savBaobab: { H: 14, leaf: 'baobab', spray: .85, bark: 'smooth', wood: 0x9a8574, r: 1.05, taper: .72, base: .56, crown: .44, lobes: 6, lobe: .4, flat: .6, cards: 620, leader: .1 },
+  savFever: { H: 13, leaf: 'fever', spray: .82, bark: 'smooth', wood: 0xa7a45e, r: .24, base: .5, crown: .4, lobes: 5, lobe: .5, flat: .55, cards: 1710, lean: .1 },
+  blossom: { H: 10, leaf: 'blossom', spray: .74, bark: 'birch', wood: 0x6b4c45, r: .26, base: .33, crown: .5, lobes: 6, lobe: .48, flat: .75, cards: 2185, lean: .16 },
   cypress: { H: 15, leaf: 'column', form: 'column', spray: 0.99, bark: 'fibrous', wood: 0x7b6654, r: .2, base: .05, crown: .085, whorls: 46, per: 6 },
 };
 
 class Mesher {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.h = []; this.f = []; }
   vertex(p, n, u, v, c) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v); this.c.push(c, c, c); return this.p.length / 3 - 1; }
+  /** What a leaf's vertex knows of its card: the middle it turns about (cm), how far from the twig it is (0..100), and which way it faces. */
+  card(mid, tip, face) { this.h.push(Math.round(mid.x * 100), Math.round(mid.y * 100), Math.round(mid.z * 100), Math.round(tip * 100)); this.f.push(Math.round(face.x * 127), Math.round(face.y * 127), Math.round(face.z * 127), 0); }
   geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.h.length) { g.setAttribute('hub', new THREE.BufferAttribute(new Int16Array(this.h), 4)); g.setAttribute('face', new THREE.BufferAttribute(new Int8Array(this.f), 4, true)); }
     g.setIndex(this.i); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
@@ -74,7 +79,7 @@ function limb(m, points, segments, { flare = 0, shade = 1, phase = 0 } = {}) {
  * One spray card rooted at `p`, growing along `dir`, folded down its midrib. `lit` is the crown's own outward normal:
  * blending it in makes a mass of flat cards take the light like a rounded crown.
  */
-const axis = new V(), across = new V(), face = new V(), nn = new V(), q = new V();
+const axis = new V(), across = new V(), face = new V(), nn = new V(), q = new V(), hub = new V(), NONE = new V();
 function spray(m, p, dir, facing, size, cell, lit, blend, shade, { fold = .22, rows = 1, droop = 0, width = 1, whole = false } = {}) {
   axis.copy(dir).normalize(); across.crossVectors(axis, facing); if (across.lengthSq() < 1e-5) across.set(axis.z, 0, -axis.x + .01); across.normalize(); face.crossVectors(across, axis).normalize();
   const u0 = cell % 2 * .5 + .004, v0 = (cell >> 1 ? 0 : .5) + .004, w = .492, flip = face.dot(lit) < 0 ? -1 : 1, rowsOf = [];
@@ -84,15 +89,17 @@ function spray(m, p, dir, facing, size, cell, lit, blend, shade, { fold = .22, r
       q.copy(p).addScaledVector(axis, size * t).addScaledVector(across, size * width * .5 * s).addScaledVector(face, -flip * Math.abs(s) * fold * size * .5);
       q.y -= droop * size * t * t;
       nn.copy(face).multiplyScalar(flip).addScaledVector(across, s * fold * 1.2).multiplyScalar(1 - blend).addScaledVector(lit, blend).normalize();
-      row.push(m.vertex(q, nn, u0 + w * (s * .5 + .5), v0 + w * t, shade * lerp(.86, 1.06, t)));
+      row.push(m.vertex(q, nn, u0 + w * (s * .5 + .5), v0 + w * t, shade * lerp(.86, 1.06, t))); m.card(hub.copy(p).addScaledVector(axis, size * .5), t, face);
     }
     rowsOf.push(row);
   }
   for (let k = 0; k < rows; k++) for (let s = 0; s + 1 < rowsOf[0].length; s++) { const a = rowsOf[k][s], b = rowsOf[k][s + 1], c = rowsOf[k + 1][s], d = rowsOf[k + 1][s + 1]; m.i.push(a, b, c, c, b, d); }
 }
 
-/** The separate masses a crown is made of, as ellipsoids { c, r, ry }. */
+/** The four to six separate masses a crown is made of, as ellipsoids { c, r, ry }: a ring of them round the limbs, one on
+ * top. Tall narrow crowns stack theirs, an umbrella spreads them. */
 function crownLobes(f, r) {
+  if (!f.umbrella && !(f.tall > 1.4)) return puffs(f, r);
   const lobes = [], R = f.H * f.crown, y0 = f.H * f.base, h = f.H - y0, flat = f.flat ?? .8;
   for (let i = 0; i < f.lobes; i++) {
     const t = f.umbrella ? .5 + r() * .3 : (i + .5) / f.lobes, a = i * 2.39996 + r() * .7;
@@ -102,6 +109,17 @@ function crownLobes(f, r) {
     lobes.push({ c: new V(Math.cos(a) * (R - size * .8) * ring, clamp(y0 + h * t, y0 + ry * .75, f.H - ry), Math.sin(a) * (R - size * .8) * ring), r: size, ry });
   }
   lobes[lobes.length - 1].c.set((r() - .5) * R * .15, f.H - lobes.at(-1).ry, (r() - .5) * R * .15);
+  return lobes;
+}
+function puffs(f, r) {
+  const lobes = [], R = f.H * f.crown, y0 = f.H * f.base, h = f.H - y0, tall = h / (2 * R), ring = f.lobes - 1, turn = r() * 6.28;
+  for (let i = 0; i < ring; i++) {
+    // Neighbours stand at different heights, so the outline goes in and out between them from every side.
+    const a = turn + i / ring * 6.283 + (r() - .5) * .35, t = (i % 2 ? .5 : .2) + (r() - .5) * .1, size = R * f.lobe * (i % 2 ? .92 : 1.08) * (.92 + r() * .16), ry = Math.min(size * (f.flat ?? .8) * Math.max(1, tall * .85), h * .42);
+    lobes.push({ c: new V(Math.cos(a) * (R - size), clamp(y0 + h * t, y0 + ry * .8, f.H - ry), Math.sin(a) * (R - size)), r: size, ry });
+  }
+  const size = R * f.lobe * 1.1, ry = Math.min(size * (f.flat ?? .8) * Math.max(1, tall), h * .45);
+  lobes.push({ c: new V((r() - .5) * R * .25, f.H - ry, (r() - .5) * R * .25), r: size, ry });
   return lobes;
 }
 const inLobe = (l, p) => Math.hypot((p.x - l.c.x) / l.r, (p.y - l.c.y) / l.ry, (p.z - l.c.z) / l.r);
@@ -178,7 +196,7 @@ function broadleaf(f, r, seed) {
   let sum = 0; for (const s of sites) sum += s.weight;
   let made = 0;
   for (const s of sites) {
-    const want = (f.cards ?? 900) * s.weight / sum, count = Math.floor(want + r());
+    const want = (f.cards ?? 900) * LEAVES * s.weight / sum, count = Math.floor(want + r());
     for (let k = 0; k < count; k++) {
       const n = s.n, lobe = nearest(n.p); dirOut.copy(n.p).sub(lobe.c); dirOut.y *= lobe.r / lobe.ry; dirOut.normalize(); aim.copy(n.p).sub(n.parent.p).normalize();
       aim.multiplyScalar(.7).addScaledVector(dirOut, .75); aim.x += (r() - .5) * 1.5; aim.y += (r() - .5) * 1.1 - (f.weep ?? .05); aim.z += (r() - .5) * 1.5; aim.normalize();
@@ -203,7 +221,7 @@ function willow(f, r) {
   }
   centre.set(0, f.H * .62, 0); let made = 0;
   const shoots = nodes.filter((n) => n.parent && n.r < f.r * .22 && n.p.y > f.H * .4);
-  for (let i = 0; i < f.cards; i++) {
+  for (let i = 0, count = Math.round(f.cards * .74); i < count; i++) {
     const n = shoots[i % shoots.length], p = n.p.clone().lerp(n.parent.p, r()); light.copy(p).sub(centre).normalize(); aim.set(light.x + (r() - .5) * .9, 0, light.z + (r() - .5) * .9).normalize();
     const radial = Math.hypot(p.x, p.z) / (f.H * f.crown), long = r(), reach = clamp((p.y - f.H * .03) * (long < .3 ? .72 + r() * .24 : .2 + r() * .5), .8, f.H * .7), size = f.spray * .8, segs = Math.max(1, Math.round(reach / (size * .72))), shade = lerp(.5, 1, smoothstep(radial, .2, .95));
     // A strand springs up from the limb, arches over and hangs: a chain of sprays, each heavier than the last.
@@ -266,7 +284,7 @@ function palm(f, r) {
       const cell = i % 4, u0 = cell % 2 * .5 + .004, v0 = (cell >> 1 ? 0 : .5) + .004, across2 = new V(-Math.sin(ang), 0, Math.cos(ang)), strip = []; const p = crown.clone(); let pitch = lift;
       for (let k = 0; k <= rows; k++) {
         const s = k / rows, dir = new V(Math.cos(ang) * Math.cos(pitch), Math.sin(pitch), Math.sin(ang) * Math.cos(pitch)), norm = new V().crossVectors(across2, dir).normalize(); if (norm.y < 0) norm.negate(); const row = [];
-        for (const e of [-1, 0, 1]) { q.copy(p).addScaledVector(across2, e * L * .27).addScaledVector(norm, -Math.abs(e) * L * .27 * lerp(.25, .62, s)); nn.copy(norm).addScaledVector(across2, e * .45).normalize(); nn.y += .25; nn.normalize(); row.push(m.vertex(q, nn, u0 + .492 * (e * .5 + .5), v0 + .492 * s, lerp(.55, 1, s) * lerp(1.02, .72, t))); }
+        for (const e of [-1, 0, 1]) { q.copy(p).addScaledVector(across2, e * L * .27).addScaledVector(norm, -Math.abs(e) * L * .27 * lerp(.25, .62, s)); nn.copy(norm).addScaledVector(across2, e * .45).normalize(); nn.y += .25; nn.normalize(); row.push(m.vertex(q, nn, u0 + .492 * (e * .5 + .5), v0 + .492 * s, lerp(.55, 1, s) * lerp(1.02, .72, t))); m.card(q, s * s * .6 + Math.abs(e) * .4 * s, NONE); }
         strip.push(row); p.addScaledVector(dir, L / rows); pitch -= (1.35 + t * .3) / rows;
       }
       for (let k = 0; k < rows; k++) for (let s = 0; s < 2; s++) { const [A, B, C, D] = [strip[k][s], strip[k][s + 1], strip[k + 1][s], strip[k + 1][s + 1]]; m.i.push(A, B, C, C, B, D); }

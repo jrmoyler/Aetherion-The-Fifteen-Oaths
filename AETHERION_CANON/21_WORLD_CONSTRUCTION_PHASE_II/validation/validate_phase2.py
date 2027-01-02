@@ -7,6 +7,17 @@ import argparse,collections,copy,datetime,hashlib,json,math,pathlib,re,subproces
 import jsonschema
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=['CONTINENT_MASTER_PLAN.md','CONTINENT_GEOGRAPHY.md','CONTINENT_MAP_SPECIFICATION.md','WORLD_REGION_GRAPH.json','FIFTEEN_REGION_BLUEPRINTS','CAPITAL_CITY_BLUEPRINTS','SETTLEMENT_REGISTRY.json','WORLD_POI_REGISTRY.json','TRANSPORTATION_NETWORK.md','REGIONAL_BIOME_SPECIFICATIONS.md','WORLD_ECOLOGY_SYSTEM.md','DYNAMIC_WEATHER_SYSTEM.md','NPC_CIVILIZATION_SYSTEM.md','WORLD_EVENT_REGISTRY.json','DUNGEON_AND_EXPLORATION_PLAN.md','ARCHITECTURAL_KIT_REGISTRY.json','ENVIRONMENT_ASSET_REGISTRY.json','WORLD_STREAMING_ARCHITECTURE.md','WORLD_CONSTRUCTION_ROADMAP.md','CANON_ALIGNMENT_AND_GAP_REPORT.md']
+def envelope_status(d):
+ # a header without its own source list takes the approval its records name
+ return approved_or_proposed(d) or (d.get('canon_status')=='LOCKED' and 'source_ids' not in d and bool(d.get('records')) and all(approved_or_proposed(r) for r in d['records']))
+def kept_since_baseline(now,then):
+ # approval may change the status and add its own source; nothing else may differ
+ if not all(now.get(k)==v for k,v in then.items() if k not in ('canon_status','source_ids')):return False
+ same=now.get('canon_status')==then.get('canon_status') and now.get('source_ids')==then.get('source_ids')
+ return same or (now.get('canon_status')=='LOCKED' and now.get('source_ids')==then.get('source_ids',[])+['P2-SRC-APPROVAL'])
+def approved_or_proposed(x):
+ # LOCKED counts only where the record names the owner's approval (LOG-012)
+ return x.get('canon_status')=='PROPOSED' or (x.get('canon_status')=='LOCKED' and 'P2-SRC-APPROVAL' in (x.get('source_ids') or []))
 def walk(x,path=''):
  yield path,x
  if isinstance(x,dict):
@@ -64,9 +75,9 @@ def run(root=ROOT,baseline_repo=None,source_repo=None,write=True):
    errors=list(jsonschema.Draft202012Validator(candidates[0][1]).iter_errors(d))
    check('schema_instance:'+name,not errors,'; '.join('/'.join(map(str,e.path))+': '+e.message for e in errors[:20]))
   if isinstance(d,dict) and 'records' in d and name != 'SOURCE_INVENTORY.json':
-   check('envelope:'+name,d.get('schema_version')=='1.0.0' and d.get('canon_status')=='PROPOSED')
+   check('envelope:'+name,d.get('schema_version')=='1.0.0' and envelope_status(d))
    rs=d['records'];check('records_nonempty:'+name,bool(rs))
-   check('record_metadata:'+name,all(isinstance(r,dict) and r.get('id') and r.get('canon_status')=='PROPOSED' and r.get('source_ids') for r in rs))
+   check('record_metadata:'+name,all(isinstance(r,dict) and r.get('id') and approved_or_proposed(r) and r.get('source_ids') for r in rs))
    check('unique_ids:'+name,len({r.get('id') for r in rs})==len(rs))
  known=set(base['known_baseline_ids'])|{'P2-SRC-FOUNDATION','P2-SRC-DIRECTIVE','P2-SRC-PROPOSAL'}
  for d in data.values():
@@ -88,7 +99,7 @@ def run(root=ROOT,baseline_repo=None,source_repo=None,write=True):
  check('land_connected',connected(set(new),edges))
  check('single_edge_loss_connected',bool(edges) and all(connected(set(new),edges,e['id']) for e in edges))
  pois=data.get('WORLD_POI_REGISTRY.json',{}).get('records',[]);np={r['id']:r for r in pois}
- check('baseline_63_pois_preserved',len(base['pois'])==63 and all(i['id'] in np and all(np[i['id']].get(k)==v for k,v in i.items()) for i in base['pois']))
+ check('baseline_63_pois_preserved',len(base['pois'])==63 and all(i['id'] in np and kept_since_baseline(np[i['id']],i) for i in base['pois']))
  basins=graph.get('drainage_networks',[]);nb={b['id']:b for b in basins}
  check('baseline_four_basins_preserved',len(basins)==4 and all(nb.get(b['id'],{}).get('river_region_sequence')==b['river_region_sequence'] for b in base['basins']))
  edge_pairs={frozenset([e['from_region_id'],e['to_region_id']]) for e in edges}

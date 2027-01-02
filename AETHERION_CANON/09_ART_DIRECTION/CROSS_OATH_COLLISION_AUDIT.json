@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-ASSET-PROPOSAL"
+    "SRC-ASSET-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -13,11 +14,12 @@
         "oath-01",
         "oath-02"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-112"
+        "REF-112",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -37,11 +39,12 @@
         "oath-01",
         "oath-03"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-111"
+        "REF-111",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -61,11 +64,12 @@
         "oath-01",
         "oath-04"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-110"
+        "REF-110",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -85,11 +89,12 @@
         "oath-01",
         "oath-05"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-109"
+        "REF-109",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -109,11 +114,12 @@
         "oath-01",
         "oath-06"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -133,11 +139,12 @@
         "oath-01",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -157,11 +164,12 @@
         "oath-01",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -181,11 +189,12 @@
         "oath-01",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -205,11 +214,12 @@
         "oath-01",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -229,11 +239,12 @@
         "oath-01",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -253,11 +264,12 @@
         "oath-01",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Dark red armor",
@@ -277,11 +289,12 @@
         "oath-01",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -301,11 +314,12 @@
         "oath-01",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -325,11 +339,12 @@
         "oath-01",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-113",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Industrial armor and orange accents",
@@ -349,11 +364,12 @@
         "oath-02",
         "oath-03"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-111"
+        "REF-111",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -373,11 +389,12 @@
         "oath-02",
         "oath-04"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-110"
+        "REF-110",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Pale translucent material and blue effects",
@@ -397,11 +414,12 @@
         "oath-02",
         "oath-05"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-109"
+        "REF-109",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -421,11 +439,12 @@
         "oath-02",
         "oath-06"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -445,11 +464,12 @@
         "oath-02",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -469,11 +489,12 @@
         "oath-02",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -493,11 +514,12 @@
         "oath-02",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "White/ivory vertical clothing",
@@ -517,11 +539,12 @@
         "oath-02",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -541,11 +564,12 @@
         "oath-02",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -565,11 +589,12 @@
         "oath-02",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -589,11 +614,12 @@
         "oath-02",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -613,11 +639,12 @@
         "oath-02",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -637,11 +664,12 @@
         "oath-02",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-112",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -661,11 +689,12 @@
         "oath-03",
         "oath-04"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-110"
+        "REF-110",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -685,11 +714,12 @@
         "oath-03",
         "oath-05"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-109"
+        "REF-109",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -709,11 +739,12 @@
         "oath-03",
         "oath-06"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -733,11 +764,12 @@
         "oath-03",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -757,11 +789,12 @@
         "oath-03",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Technical reservoirs and chemical/electrical glow",
@@ -781,11 +814,12 @@
         "oath-03",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -805,11 +839,12 @@
         "oath-03",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Circular foci and suspended mechanisms",
@@ -829,11 +864,12 @@
         "oath-03",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -853,11 +889,12 @@
         "oath-03",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -877,11 +914,12 @@
         "oath-03",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -901,11 +939,12 @@
         "oath-03",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -925,11 +964,12 @@
         "oath-03",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-111",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -949,11 +989,12 @@
         "oath-04",
         "oath-05"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-109"
+        "REF-109",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -973,11 +1014,12 @@
         "oath-04",
         "oath-06"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -997,11 +1039,12 @@
         "oath-04",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1021,11 +1064,12 @@
         "oath-04",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1045,11 +1089,12 @@
         "oath-04",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1069,11 +1114,12 @@
         "oath-04",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Shared Tidal word, blue palettes and rings",
@@ -1093,11 +1139,12 @@
         "oath-04",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1117,11 +1164,12 @@
         "oath-04",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1141,11 +1189,12 @@
         "oath-04",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1165,11 +1214,12 @@
         "oath-04",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1189,11 +1239,12 @@
         "oath-04",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-110",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1213,11 +1264,12 @@
         "oath-05",
         "oath-06"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-108"
+        "REF-108",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1237,11 +1289,12 @@
         "oath-05",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Earthy mass and natural materials",
@@ -1261,11 +1314,12 @@
         "oath-05",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1285,11 +1339,12 @@
         "oath-05",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1309,11 +1364,12 @@
         "oath-05",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1333,11 +1389,12 @@
         "oath-05",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1357,11 +1414,12 @@
         "oath-05",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1381,11 +1439,12 @@
         "oath-05",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Violet accents and faceted surfaces",
@@ -1405,11 +1464,12 @@
         "oath-05",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1429,11 +1489,12 @@
         "oath-05",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-109",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1453,11 +1514,12 @@
         "oath-06",
         "oath-07"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-107"
+        "REF-107",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1477,11 +1539,12 @@
         "oath-06",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1501,11 +1564,12 @@
         "oath-06",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Ivory slender silhouettes",
@@ -1525,11 +1589,12 @@
         "oath-06",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1549,11 +1614,12 @@
         "oath-06",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1573,11 +1639,12 @@
         "oath-06",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1597,11 +1664,12 @@
         "oath-06",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1621,11 +1689,12 @@
         "oath-06",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1645,11 +1714,12 @@
         "oath-06",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-108",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1669,11 +1739,12 @@
         "oath-07",
         "oath-08"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-106"
+        "REF-106",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Green ecological or chemical effects",
@@ -1693,11 +1764,12 @@
         "oath-07",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1717,11 +1789,12 @@
         "oath-07",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1741,11 +1814,12 @@
         "oath-07",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1765,11 +1839,12 @@
         "oath-07",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1789,11 +1864,12 @@
         "oath-07",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1813,11 +1889,12 @@
         "oath-07",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1837,11 +1914,12 @@
         "oath-07",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-107",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1861,11 +1939,12 @@
         "oath-08",
         "oath-09"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-105"
+        "REF-105",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1885,11 +1964,12 @@
         "oath-08",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1909,11 +1989,12 @@
         "oath-08",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1933,11 +2014,12 @@
         "oath-08",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1957,11 +2039,12 @@
         "oath-08",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -1981,11 +2064,12 @@
         "oath-08",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2005,11 +2089,12 @@
         "oath-08",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-106",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2029,11 +2114,12 @@
         "oath-09",
         "oath-10"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-104"
+        "REF-104",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2053,11 +2139,12 @@
         "oath-09",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2077,11 +2164,12 @@
         "oath-09",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2101,11 +2189,12 @@
         "oath-09",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Ivory/gold folded planes in overview/construction",
@@ -2125,11 +2214,12 @@
         "oath-09",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2149,11 +2239,12 @@
         "oath-09",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-105",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2173,11 +2264,12 @@
         "oath-10",
         "oath-11"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-104",
-        "REF-103"
+        "REF-103",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2197,11 +2289,12 @@
         "oath-10",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-104",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2221,11 +2314,12 @@
         "oath-10",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-104",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2245,11 +2339,12 @@
         "oath-10",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-104",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Circular metallic devices and blue clothing",
@@ -2269,11 +2364,12 @@
         "oath-10",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-104",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2293,11 +2389,12 @@
         "oath-11",
         "oath-12"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-103",
-        "REF-102"
+        "REF-102",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2317,11 +2414,12 @@
         "oath-11",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-103",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Slim dark asymmetrical costumes",
@@ -2341,11 +2439,12 @@
         "oath-11",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-103",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2365,11 +2464,12 @@
         "oath-11",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-103",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2389,11 +2489,12 @@
         "oath-12",
         "oath-13"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-102",
-        "REF-100"
+        "REF-100",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2413,11 +2514,12 @@
         "oath-12",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-102",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2437,11 +2539,12 @@
         "oath-12",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-102",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2461,11 +2564,12 @@
         "oath-13",
         "oath-14"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-100",
-        "REF-099"
+        "REF-099",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2485,11 +2589,12 @@
         "oath-13",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-100",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "LOWER_REVIEW_PRIORITY",
       "collision": "No primary design collision identified in montage inspection",
@@ -2509,11 +2614,12 @@
         "oath-14",
         "oath-15"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-ASSET-PROPOSAL",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "risk_level": "HIGH_REVIEW_PRIORITY",
       "collision": "Mechanical limb apparatus",

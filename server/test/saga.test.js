@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { OATHS, OATH_BY_ID, xpForLevel, wildXp, WILD_XP } from '../../shared/oaths.js';
-import { CREATURES } from '../../shared/creatures.js';
+import { CREATURE_BY_ID, CREATURES } from '../../shared/creatures.js';
 import { heightAt, waterLevelAt, lavaAt } from '../../shared/terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../../shared/environment.js';
 import { createSim } from '../../shared/sim/index.js';
@@ -12,7 +12,7 @@ import { makeGear, makeConsumable } from '../../shared/sim/items.js';
 import { makeRng } from '../../shared/sim/util.js';
 import { openRift, findRiftSpot } from '../../shared/sim/rifts.js';
 import * as sagaSystem from '../../shared/sim/saga.js';
-import { QUESTS, QUEST_BY_ID, ARCS, MAIN, LOYALTY, ROADS, REVIEW_QUESTS, CHOICES, ENDINGS, siteOf, tally } from '../../shared/saga/index.js';
+import { QUESTS, QUEST_BY_ID, ARCS, MAIN, LOYALTY, ROADS, COMPANY, BETWEEN, VOWS, REVIEW_QUESTS, CHOICES, ENDINGS, siteOf, tally } from '../../shared/saga/index.js';
 import { CONDITION_KEYS, test as holds, pick, variants, reward } from '../../shared/saga/rules.js';
 import { GOODS } from '../../shared/saga/goods.js';
 import { CLAN } from '../../shared/saga/loyalty.js';
@@ -21,7 +21,7 @@ import { validate } from '../lib/validate.js';
 import { campaign } from './playCampaign.js';
 import { player } from './playSaga.js';
 
-const NPC_ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'];
+const NPC_ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan', 'wayfarer', 'handler'];
 const REALMS = new Set([...OATHS.map((o) => o.id), 'own']);
 const NEEDS_SITE = new Set(['scout', 'camp', 'hold', 'cast', 'rift', 'hunt']);
 
@@ -63,7 +63,11 @@ test('every quest refers only to things that exist', () => {
       if (s.npc) assert.ok(NPC_ROLES.includes(s.npc), `${q.id}: ${s.npc}`);
       if (NEEDS_SITE.has(s.do)) for (const o of OATHS) assert.ok(siteOf(q, s.site, o.id)?.name, `${q.id}: ${s.site}`);
       if (s.what && s.what !== 'any') assert.ok(CREATURES.some((c) => c.role === s.what), q.id);
-      if (s.mob) assert.ok(CREATURES.some((c) => c.id === s.mob), q.id);
+      if (s.mob) assert.ok(CREATURE_BY_ID[s.mob], q.id);
+      if (s.do === 'check') {
+        assert.equal(Object.values(s.opts).filter((o) => o.right).length, 1, `${q.id}: one reading holds`);
+        for (const [o, v] of Object.entries(s.opts)) { assert.ok(v.label.length <= 60 && v.hint && v.say, v.label); assert.ok(validate({ t: 'interact', id: 'n-oath-01-oathkeeper', option: `sg:${q.id}:${o}` })?.option); }
+      }
       for (const m of Object.keys(s.need ?? {})) assert.ok(GOODS[m], `${q.id}: ${m}`);
       if (s.do === 'choose') {
         const open = Object.values(s.opts).filter((o) => !o.when);
@@ -128,7 +132,7 @@ function explore(quests, base, atEnd) {
     // one quest: branch over each of its decisions
     let states = [st.choices];
     for (const s of q.steps) {
-      if (s.do !== 'choose') { for (const c of states) { const cx = { ...ctx, choices: c }; if (holds(s.if, cx)) assert.ok(pick(s.say, cx), `${q.id} falls silent`); } continue; }
+      if (s.do !== 'choose') { for (const c of states) { const cx = { ...ctx, choices: c }; if (holds(s.if, cx)) assert.ok(pick(s.do === 'check' ? s.ask : s.say, cx), `${q.id} falls silent`); } continue; }
       states = states.flatMap((c) => {
         const cx = { ...ctx, choices: c }, open = Object.entries(s.opts).filter(([, o]) => holds(o.when, cx));
         assert.ok(open.length >= 2 && pick(s.ask, cx), `${q.id}: ${s.key}`);
@@ -163,6 +167,16 @@ test('no choice breaks a road, and every road carries its choice to its last pag
   }
 });
 
+test('the company of the road: every choice is answered for later, and none closes what it opens', () => {
+  assert.deepEqual(COMPANY.map((c) => c.quests.length), [2, 2, 3, 2]);
+  for (const c of COMPANY) {
+    const had = [].concat(...c.quests.map((q) => q.after ?? [])).filter((id) => !c.quests.some((q) => q.id === id));
+    const keys = c.quests.flatMap((q) => q.steps).filter((s) => s.do === 'choose').map((s) => s.key), all = QUESTS.flatMap(conditions);
+    for (const k of keys) assert.ok(all.some((x) => x.did?.[k]), `${k} is forgotten`);
+    for (const base of STANDINGS) assert.equal(explore(c.quests, { ...base, had }, (done) => assert.equal(done.size, c.quests.length + new Set(had).size)), 2 ** keys.length);
+  }
+});
+
 test('every road through Acts II to IV reaches every ending, whatever the player\'s standing', () => {
   for (const base of STANDINGS) {
     const endings = new Set(), seized = new Set();
@@ -188,8 +202,8 @@ test('main story quests ask for no level, rank or standing', () => {
   assert.equal(REVIEW_QUESTS.length, 15);
 });
 
-test('all 253 quests have a reachable offer and their dependencies are acyclic', () => {
-  assert.equal(QUESTS.length, 253);
+test('all 287 quests have a reachable offer and their dependencies are acyclic', () => {
+  assert.equal(QUESTS.length, 287); // 253, nine of the company, two last fights, fifteen vows and eight errands between realms
   const visited = new Set(), visiting = new Set();
   function visit(id) {
     if (visited.has(id)) return;
@@ -217,6 +231,12 @@ test('all 253 quests have a reachable offer and their dependencies are acyclic',
     for (const prerequisite of [].concat(r.after)) assert.ok(reached.has(prerequisite), prerequisite);
     explore(r.quests, { had: [].concat(r.after) }, record);
   }
+  for (const c of COMPANY) explore(c.quests, { had: ['graft-1', 'storm-1', 'm3-5'] }, record);
+  for (const b of BETWEEN) {
+    for (const prerequisite of [].concat(b.after)) assert.ok(reached.has(prerequisite), prerequisite);
+    explore(b.quests, { had: [].concat(b.after) }, record);
+  }
+  for (const q of VOWS) explore([q], { oath: q.realm }, record);
   for (const base of STANDINGS) {
     explore(LOYALTY, base, record);
     explore(MAIN, base, record);
@@ -570,7 +590,7 @@ function alone(cls, oath, questId, step) {
 }
 test('bosses, stands and rifts can be beaten alone at their own level, and are not walked through', { timeout: 240000 }, (t) => {
   const boss = (id) => [id, QUEST_BY_ID[id].steps.findIndex((s) => s.what === 'boss')], find = (id, kind) => [id, QUEST_BY_ID[id].steps.findIndex((s) => s.do === kind)];
-  for (const [cls, oath] of [['ninja', 'oath-05'], ['sorcerer', 'oath-09']]) for (const [id, step] of [boss('dawn-6'), boss('reed-6'), boss('tidal-6'), boss('gear-6'), find('stop-4', 'hold'), find('m2-2', 'rift'), find('star-3', 'rift'), find('gear-5b', 'rift')]) {
+  for (const [cls, oath] of [['ninja', 'oath-05'], ['sorcerer', 'oath-09']]) for (const [id, step] of [boss('dawn-6'), boss('reed-6'), boss('tidal-6'), boss('gear-6'), boss('mask-6b'), boss('clock-6b'), find('stop-4', 'hold'), find('m2-2', 'rift'), find('star-3', 'rift'), find('gear-5b', 'rift')]) {
     const r = alone(cls, oath, id, step), what = `${cls} ${id} ${JSON.stringify(r)}`;
     t.diagnostic(what);
     assert.ok(r.deaths <= 1, what);

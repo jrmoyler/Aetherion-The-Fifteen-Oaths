@@ -11,7 +11,7 @@
 .ae-party__head button::after { content: ''; position: absolute; inset: -10px -4px; }
 .ae-party__head button:hover, .ae-party__head button:focus-visible { color: var(--text); border-color: var(--gold); outline: none; }
 .ae-pf { position: relative; display: grid; grid-template-columns: 38px 1fr 22px; gap: 0 8px; align-items: center; padding: 4px 4px 4px 4px; cursor: pointer; text-align: left;
-  background: linear-gradient(90deg, rgba(var(--slate-2), .9), rgba(var(--slate), .78)); border: 1px solid var(--rule); border-left: 3px solid var(--accent, var(--gold)); color: var(--text); transition: opacity .3s, border-color .18s; }
+  background: linear-gradient(90deg, rgba(var(--slate-2-rgb), .9), rgba(var(--slate-rgb), .78)); border: 1px solid var(--rule); border-left: 3px solid var(--accent, var(--gold)); color: var(--text); transition: opacity .3s, border-color .18s; }
 .ae-pf:hover, .ae-pf:focus-visible { border-color: var(--rule-2); outline: none; box-shadow: 0 0 0 1px rgba(var(--accent-rgb, 201,168,102), .55); }
 .ae-pf.is-target { box-shadow: 0 0 0 1px var(--gold-2), 0 0 12px rgba(230, 205, 142, .25); }
 .ae-pf.is-far { opacity: .48; }
@@ -94,16 +94,19 @@
 .ae-duel-count .n { font-size: clamp(64px, 16vmin, 150px); line-height: 1; color: #ffe2b0; text-shadow: 0 0 30px rgba(255, 160, 64, .65), 0 4px 18px #000; font-variant-numeric: lining-nums; }
 .ae-duel-count .k { margin-top: 4px; font-size: 14px; letter-spacing: .5em; text-transform: uppercase; color: #f0d2a0; text-shadow: 0 1px 4px #000; padding-left: .5em; }
 .ae-duel-strip, .ae-war-strip { position: absolute; left: 50%; bottom: calc(180px + var(--sab)); transform: translateX(-50%); z-index: 26; display: flex; align-items: center; gap: 12px; padding: 4px 8px 4px 16px; pointer-events: auto; white-space: nowrap;
-  background: linear-gradient(90deg, transparent, rgba(var(--slate), .92) 10%, rgba(var(--slate), .92) 90%, transparent); border-top: 1px solid rgba(255, 160, 64, .55); border-bottom: 1px solid rgba(255, 160, 64, .55);
+  background: linear-gradient(90deg, transparent, rgba(var(--slate-rgb), .92) 10%, rgba(var(--slate-rgb), .92) 90%, transparent); border-top: 1px solid rgba(255, 160, 64, .55); border-bottom: 1px solid rgba(255, 160, 64, .55);
   font-variant: small-caps; letter-spacing: .14em; font-size: 15px; color: #f6e2c0; text-shadow: 0 1px 3px #000; }
 .ae-duel-strip .vs { color: var(--rel-duel); }
 .ae-duel-strip .edge { font: 600 12px var(--sans); color: var(--text-2); letter-spacing: .04em; }
 .ae-duel-strip .edge.is-warn { color: var(--bad); }
 .ae-duel-strip .ae-btn { min-height: 30px; padding: 2px 12px; font-size: 13px; }
-#ui .ae-war-strip { display: block; position: static; transform: none; flex: none; border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 6px 12px; pointer-events: none; font: 600 12px/1.3 var(--sans); letter-spacing: 0; white-space: normal; background: rgba(10, 16, 24, .9); }
+#ui .ae-war-strip { display: block; position: static; transform: none; flex: none; border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 8px 12px 10px; pointer-events: none; font: 400 13px/1.35 var(--sans); font-variant: normal; letter-spacing: 0; white-space: normal; background: rgba(10, 16, 24, .9); }
 #ui .ae-war-strip[hidden] { display: none; }
-.ae-war-strip i:last-child { display: none; }
-.ae-war-strip i { display: inline-block; margin-right: 9px; width: 8px; height: 8px; background: var(--rel-hostile); transform: rotate(45deg); box-shadow: 0 0 8px var(--rel-hostile); }
+#ui.is-touch .ae-war-strip { order: -1; } /* a phone's column is short: what the place is comes first */
+#ui:has(.ae-war-strip:not([hidden])) .ae-onboarding { display: none; }
+.ae-war-strip strong { font: 500 15px/1.2 var(--serif); color: #fff3d8; } .ae-war-strip p { margin: 4px 0 8px; text-wrap: pretty; }
+#ui .ae-war-strip .ae-btn { pointer-events: auto; width: 100%; min-height: 36px; font: 500 13px/1.2 var(--sans); letter-spacing: 0; font-variant: normal; text-transform: none; white-space: normal; } #ui.is-touch .ae-war-strip .ae-btn { min-height: 44px; }
+.ae-war-strip i { display: inline-block; margin-right: 9px; width: 8px; height: 8px; background: #b9b2a2; transform: rotate(45deg); } .ae-war-strip.is-up i { background: var(--rel-hostile); }
 .ae-banner.ae-banner--war .ae-banner__name { color: #ffd2c4; }
 .ae-banner.ae-banner--war .ae-banner__rule { color: var(--rel-hostile); }
 .ae-banner.ae-banner--duel .ae-banner__rule { color: var(--rel-duel); }

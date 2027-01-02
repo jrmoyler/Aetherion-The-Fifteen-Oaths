@@ -61,7 +61,7 @@ export function makeGear(rng, { oath, cls, lvl, slot, rarity, rarityBonus = 0, f
   // A weapon is called what it is: the discipline's own name for its canon piece, the forged piece's name otherwise.
   // An elemental piece already carries its Oath's name for the element.
   if (hand) name = title(slot === 'offhand' && !piece.build ? `${material} ${piece.name}` : arsenal === canonWeapon(o.id, cls) ? cap(o[cls].weapon) : piece.name, !!piece.build);
-  const item = { id, kind: 'gear', slot, name, rarity: r.id, lvl: L, oath: o.id, stats, qty: 1, value: Math.round((5 + L * 3) * r.mul * r.mul), arsenal };
+  const item = { id, kind: 'gear', slot, name, rarity: r.id, lvl: L, oath: o.id, stats, qty: 1, value: gearValue(L, r.mul), arsenal };
   // An elemental piece strikes with its own element, whoever holds it (shared/weapon-classes.js basicAttackFor).
   if (piece?.build) item.element = piece.build.element;
   return item;
@@ -69,6 +69,12 @@ export function makeGear(rng, { oath, cls, lvl, slot, rarity, rarityBonus = 0, f
 
 // Story steps cannot be handed in twice. If gear would overflow the pack,
 // settle it at the Saga rate, and show the same total the journal saves.
+/**
+ * What a piece is worth to a vendor. Past level 15 each level adds half as much as before: by then a hero sells far more than
+ * they wear, and sold gear was the largest faucet in the game (server/economy.mjs). Pieces already made keep the value they have.
+ */
+export const gearValue = (lvl, mul) => Math.round((5 + Math.min(lvl, 15) * 3 + Math.max(0, lvl - 15) * 1.5) * mul * mul);
+
 export function giveQuestLoot(S, p, { gold = 0, rarity, slot }) {
   const items = [];
   if (rarity) {

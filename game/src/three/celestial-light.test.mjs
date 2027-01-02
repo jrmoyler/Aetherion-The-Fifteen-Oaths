@@ -81,3 +81,11 @@ test('sky and ground go through dusk together: no night sky over a lit ground, n
   }
   const low = domeSun(new Vector3(.9, -.3, .2), new Vector3()); assert.ok(low.y > .06 && Math.abs(low.length() - 1) < 1e-9); assert.ok(domeSun(new Vector3(.6, .8, 0), low).y > .79);
 });
+
+test('the day is long and low: most of it is side light, and noon is still noon', async () => {
+  const { goldenOf, solarRise } = await import('./celestial-light.js');
+  let low = 0, before = 0, last = -1; const n = 480, alt = .54;
+  for (let i = 1; i < n; i++) { const s = Math.sin(i / n * Math.PI); low += goldenOf(solarRise(s) * alt) > .5; before += goldenOf(s * alt) > .5; if (i <= n / 2) { assert.ok(solarRise(s) > last, 'it only climbs until noon'); last = solarRise(s); } }
+  assert.ok(Math.abs(solarRise(1) - 1) < 1e-9); assert.equal(solarRise(-.4), -.4);
+  assert.ok(low / n > .55, `${low / n} of the day`); assert.ok(low > before * 1.2, `${before / n} with a plain sine`);
+});

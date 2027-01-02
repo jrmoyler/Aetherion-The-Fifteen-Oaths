@@ -4,10 +4,12 @@ const CHAR_KEY = 'aetherion.character';
 
 export const DEFAULTS = {
   master: 0.8, music: 0.55, sfx: 0.8, ambience: 0.7,
-  cameraFov: 0, cameraShake: 0.65, motionBlur: 0.5, cameraLead: true,
+  cameraFov: 0, cameraShake: 0.65, motionBlur: 0.5, focusBlur: 0.6, cameraLead: true,
   sensitivity: 1, invertY: false, showFps: false, reduceMotion: false, minimapRotate: false,
   // Settings added with the Play and Accessibility sections (ui/connect/settingsExtra.js)
   palette: 'standard', textSize: 1, toastTime: 1, sprintToggle: false, flash: 1, coach: true, devOverlay: false, menuBar: false, oathLook: true,
+  board: true, // the day's board (ui/daily.js)
+  remarks: 'on', remarkVoice: true, // the road companion (ui/companion-voice.js): on, rare or off; with or without his murmur
 };
 
 let cur = { ...DEFAULTS };

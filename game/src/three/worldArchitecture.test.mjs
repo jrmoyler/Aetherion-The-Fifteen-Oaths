@@ -110,7 +110,7 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
   group.update(.016);
   assert.ok(winds.every(wind=>wind.value.x===0 && wind.value.y===0));
   const fixtures=group.getObjectByName('Authored sanctuary illumination');
-  assert.equal(fixtures.children.length,6,'high tier has exactly six reusable lights');
+  assert.equal(fixtures.children.filter(o=>o.isPointLight).length,6,'high tier has exactly six reusable lights');
   for(const city of group.sanctuaries){
    camera.position.set(city.shrine.x,city.shrine.y,city.shrine.z);
    for(let i=0;i<120;i++)group.update(1/60);

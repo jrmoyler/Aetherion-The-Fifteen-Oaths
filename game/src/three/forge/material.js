@@ -6,6 +6,7 @@
 // Every patch reads one shared clock uniform and compile-time constants only, and each material carries its own
 // clone(), so `material.clone()` (the actor fade clones) keeps the shader. No per-frame allocation anywhere.
 import { MeshStandardMaterial, MeshBasicMaterial, AdditiveBlending, DoubleSide } from 'three';
+import { weathered } from '../weathering.js';
 import { fxPalette, hdr, linear, FX_HDR_CEILING } from '../fx-palette.js';
 import { FORGE_CLOCK, tickForge } from './clock.js';
 
@@ -253,7 +254,7 @@ export function forgeSurface({ element = 'arcane', tier = 0, quality = 'high' } 
   };
   material.customProgramCacheKey = () => `forge-surface:${key}:${rarity}:${cheap ? 'l' : 'h'}`;
   material.userData.forge = { element: key, tier: rarity };
-  return keepPatch(material);
+  return keepPatch(weathered(material, { held: true, metal: true, amount: .45 })); // used, not ruined
 }
 
 // How each element's shell moves. mote: 1 rise, 2 fall, 3 orbit, 4 jitter, 5 drift. sheath: GLSL for the strip's

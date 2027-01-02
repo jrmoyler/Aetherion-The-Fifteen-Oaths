@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "route_count_note": "Count is derived from proposed symmetric adjacency, not a production asset budget.",
   "records": [
@@ -15,11 +16,12 @@
       "to_region_id": "region-02",
       "from_poi_id": "poi-01-capital",
       "to_poi_id": "poi-02-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -53,11 +55,12 @@
       "to_region_id": "region-05",
       "from_poi_id": "poi-01-capital",
       "to_poi_id": "poi-05-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -91,11 +94,12 @@
       "to_region_id": "region-07",
       "from_poi_id": "poi-01-capital",
       "to_poi_id": "poi-07-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -129,11 +133,12 @@
       "to_region_id": "region-03",
       "from_poi_id": "poi-02-capital",
       "to_poi_id": "poi-03-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -167,11 +172,12 @@
       "to_region_id": "region-05",
       "from_poi_id": "poi-02-capital",
       "to_poi_id": "poi-05-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -205,11 +211,12 @@
       "to_region_id": "region-05",
       "from_poi_id": "poi-03-capital",
       "to_poi_id": "poi-05-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -243,11 +250,12 @@
       "to_region_id": "region-06",
       "from_poi_id": "poi-03-capital",
       "to_poi_id": "poi-06-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -281,11 +289,12 @@
       "to_region_id": "region-09",
       "from_poi_id": "poi-03-capital",
       "to_poi_id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -319,11 +328,12 @@
       "to_region_id": "region-07",
       "from_poi_id": "poi-04-capital",
       "to_poi_id": "poi-07-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -357,11 +367,12 @@
       "to_region_id": "region-08",
       "from_poi_id": "poi-04-capital",
       "to_poi_id": "poi-08-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -396,11 +407,12 @@
       "to_region_id": "region-07",
       "from_poi_id": "poi-05-capital",
       "to_poi_id": "poi-07-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -434,11 +446,12 @@
       "to_region_id": "region-08",
       "from_poi_id": "poi-05-capital",
       "to_poi_id": "poi-08-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -473,11 +486,12 @@
       "to_region_id": "region-09",
       "from_poi_id": "poi-05-capital",
       "to_poi_id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -511,11 +525,12 @@
       "to_region_id": "region-09",
       "from_poi_id": "poi-06-capital",
       "to_poi_id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -549,11 +564,12 @@
       "to_region_id": "region-10",
       "from_poi_id": "poi-06-capital",
       "to_poi_id": "poi-10-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -587,11 +603,12 @@
       "to_region_id": "region-13",
       "from_poi_id": "poi-06-capital",
       "to_poi_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -625,11 +642,12 @@
       "to_region_id": "region-08",
       "from_poi_id": "poi-07-capital",
       "to_poi_id": "poi-08-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -664,11 +682,12 @@
       "to_region_id": "region-09",
       "from_poi_id": "poi-08-capital",
       "to_poi_id": "poi-09-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -703,11 +722,12 @@
       "to_region_id": "region-12",
       "from_poi_id": "poi-08-capital",
       "to_poi_id": "poi-12-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -742,11 +762,12 @@
       "to_region_id": "region-12",
       "from_poi_id": "poi-09-capital",
       "to_poi_id": "poi-12-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -780,11 +801,12 @@
       "to_region_id": "region-13",
       "from_poi_id": "poi-09-capital",
       "to_poi_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -818,11 +840,12 @@
       "to_region_id": "region-13",
       "from_poi_id": "poi-10-capital",
       "to_poi_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -856,11 +879,12 @@
       "to_region_id": "region-11",
       "from_poi_id": "poi-10-capital",
       "to_poi_id": "poi-11-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -894,11 +918,12 @@
       "to_region_id": "region-13",
       "from_poi_id": "poi-11-capital",
       "to_poi_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -932,11 +957,12 @@
       "to_region_id": "region-14",
       "from_poi_id": "poi-11-capital",
       "to_poi_id": "poi-14-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -970,11 +996,12 @@
       "to_region_id": "region-15",
       "from_poi_id": "poi-11-capital",
       "to_poi_id": "poi-15-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -1008,11 +1035,12 @@
       "to_region_id": "region-13",
       "from_poi_id": "poi-12-capital",
       "to_poi_id": "poi-13-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -1046,11 +1074,12 @@
       "to_region_id": "region-14",
       "from_poi_id": "poi-12-capital",
       "to_poi_id": "poi-14-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -1084,11 +1113,12 @@
       "to_region_id": "region-14",
       "from_poi_id": "poi-13-capital",
       "to_poi_id": "poi-14-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",
@@ -1122,11 +1152,12 @@
       "to_region_id": "region-15",
       "from_poi_id": "poi-14-capital",
       "to_poi_id": "poi-15-capital",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "modes": [
         "walking",

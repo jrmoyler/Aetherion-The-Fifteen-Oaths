@@ -1,5 +1,5 @@
 // PvP banner toggle, added as section 04 of the character panel (Attributes column), plus a small HUD badge
-// beside the player portrait while PvP is active (flag or war zone). The server enforces the 10 s toggle
+// beside the player portrait while the banner is raised. The server enforces the 10 s toggle
 // cooldown, the PvP-combat lock and the sanctuary rule; this only mirrors them.
 import { h } from '../dom.js';
 
@@ -38,12 +38,12 @@ export function createPvp(env) {
     label.textContent = s.pvp ? 'PvP banner raised' : 'PvP banner lowered';
     const wait = Math.ceil(((s.pvpCd ?? 0) - (env.ctx.net?.serverTime?.() ?? Date.now())) / 1000);
     toggle.disabled = wait > 0;
-    const war = s.war ? `You stand in ${s.war.name}: everyone here is flagged. ` : '';
+    const war = s.war ? `You stand in ${s.war.name}, an old battleground. ` : '';
     info.textContent = `${war}${s.pvp ? 'Other flagged players may attack you outside the sanctuaries, and you them.' : 'Raise the banner to fight other flagged players in the wilds.'} Never inside a sanctuary; never your party.${wait > 0 ? ` (ready in ${wait} s)` : ''}`;
     stats.innerHTML = `<dt>Honor</dt><dd>${s.honor ?? 0}</dd><dt>Victories over players</dt><dd>${s.pvpKills ?? 0}</dd><dt>PvP damage</dt><dd>×${s.rules?.pvpDamageMul ?? 0.6}</dd>`;
     badge.hidden = !(s.pvpEff > 0);
     badge.classList.toggle('is-war', s.pvpEff === 2);
-    badge.title = s.pvpEff === 2 ? 'Contested border: PvP active' : 'PvP banner raised';
+    badge.title = s.pvpEff === 2 ? 'Banner raised in an old battleground' : 'PvP banner raised';
   }
 
   for (const ev of ['social:pvp', 'social:warzone', 'social:honor', 'social:change']) env.bus.on(ev, () => { attach(); render(); });

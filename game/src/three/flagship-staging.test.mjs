@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { AdditiveBlending, BufferGeometry, CustomBlending, Group, Mesh, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three';
-import { FLAGSHIP, PACE, aegisLattice, glowCovers, keepCasterClear, survivePaleGround, pyreSpire, sinkMaelstrom, sinkWell, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
+import { FLAGSHIP, PACE, aegisLattice, glowCovers, keepCasterClear, krakenCups, survivePaleGround, pyreSpire, sinkMaelstrom, sinkWell, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
 
 const pack = new URL('../../../runtime/ability-matrix/packs/', import.meta.url);
 const read = (path) => readFile(new URL(path, pack), 'utf8');
@@ -30,6 +30,7 @@ test('tuning touches known sliders only', () => {
 test('the shader patches still find their anchors, and apply once', async () => {
   const source = await read('linear-ext/src/materials/PyreMaterial.js');
   assert.match(pyreSpire(source), /float seam/);
+  assert.match(krakenCups(await read('linear-ext/src/materials/KrakenMaterial.js')), /clamp\(cup - rim/);
   assert.match(tempestDust(await read('collective/src/materials/collective/TempestSpiralMaterial.js')), /mix\(0\.3, 1\.1, bands\)/);
   assert.match(aegisLattice(await read('collective/src/materials/collective/AegisBulwarkMaterial.js')), /seam \*=[^;]+vViewDir/);
   const pool = await read('sandbox/src/materials/codex/MaelstromVortexMaterials.js'), [vertex, fragment] = sinkMaelstrom(pool, pool);

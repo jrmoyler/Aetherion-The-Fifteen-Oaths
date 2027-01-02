@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -12,11 +13,12 @@
       "name": "KILN OATH",
       "oath_id": "oath-01",
       "region_id": "region-01",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -42,11 +44,12 @@
       "name": "RIME ARCHIVE",
       "oath_id": "oath-02",
       "region_id": "region-02",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -72,11 +75,12 @@
       "name": "STORM RELAY",
       "oath_id": "oath-03",
       "region_id": "region-03",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -102,11 +106,12 @@
       "name": "TIDAL COVENANT",
       "oath_id": "oath-04",
       "region_id": "region-04",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -132,11 +137,12 @@
       "name": "FAULT CHOIR",
       "oath_id": "oath-05",
       "region_id": "region-05",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -162,11 +168,12 @@
       "name": "REED RESONANCE",
       "oath_id": "oath-06",
       "region_id": "region-06",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -192,11 +199,12 @@
       "name": "GRAFT SANCTUARY",
       "oath_id": "oath-07",
       "region_id": "region-07",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -222,11 +230,12 @@
       "name": "BITTERGLASS GUILD",
       "oath_id": "oath-08",
       "region_id": "region-08",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -252,11 +261,12 @@
       "name": "OATH OF DAYBREAK",
       "oath_id": "oath-09",
       "region_id": "region-09",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -282,11 +292,12 @@
       "name": "TIDAL OBSERVATORY",
       "oath_id": "oath-10",
       "region_id": "region-10",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -312,11 +323,12 @@
       "name": "THE MISSING COURT",
       "oath_id": "oath-11",
       "region_id": "region-11",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -342,11 +354,12 @@
       "name": "SANGUINE COVENANT",
       "oath_id": "oath-12",
       "region_id": "region-12",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -372,11 +385,12 @@
       "name": "FOLDED THEATRE",
       "oath_id": "oath-13",
       "region_id": "region-13",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -402,11 +416,12 @@
       "name": "ESCAPEMENT ROAD",
       "oath_id": "oath-14",
       "region_id": "region-14",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"
@@ -432,11 +447,12 @@
       "name": "IMPULSE FOUNDRY",
       "oath_id": "oath-15",
       "region_id": "region-15",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "locked_identity_fields": [
         "name"

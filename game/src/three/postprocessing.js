@@ -3,6 +3,7 @@
 import { valleyMist } from './valleyMist.js';
 import { LightShafts } from './lightShafts.js';
 import { MotionBlur } from './motionBlur.js';
+import { DepthOfField } from './depthOfField.js';
 import { Color, DepthTexture, HalfFloatType, UnsignedIntType, MeshDepthMaterial, RGBADepthPacking, Vector2, WebGLRenderTarget } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -21,13 +22,33 @@ import { DistortionShader } from '../../../runtime/ability-matrix/packs/sandbox/
 // the whole frame white. Capping only what feeds the bloom keeps the displayed HDR image (and
 // hot white cores) untouched while bounding the halo each pixel can spread.
 export const BLOOM_INPUT_CEILING = 2.4;
+// Luminance hides heat: molten rock at (2.5, 1.0, .15) measures 1.3 and never reached the threshold, nor did any orange
+// fire or violet neon. In the dark a strongly coloured light counts by its strongest channel, and a little more. Stone, snow and sky are
+// pale (the channels lie close together) and keep measuring as they did, and by day so does everything else.
+const HEAT_GLSL = `float v = luminance( texel.xyz );
+			float peak = max( texel.r, max( texel.g, texel.b ) ), pure = 1. - min( texel.r, min( texel.g, texel.b ) ) / max( peak, 1e-4 );
+			v = mix( v, max( v, peak * 1.25 ), heat * smoothstep( .45, .85, pure ) );`;
+/** 0 in daylight .. 1 in the dark, from the colour of the air (linear). Night, a cavernous realm and a storm all darken it. */
+export const gloom = (fog) => { if (!fog) return 0; const l = fog.r * .2126 + fog.g * .7152 + fog.b * .0722, t = Math.min(1, Math.max(0, (l - .035) / .3)); return 1 - t * t * (3 - 2 * t); };
+/** The bleed of a hot thing into the dark around it: wider and stronger the darker it is, and by day what it always was. */
+export const glowFor = (dark, profile) => ({ strength: profile.bloomStrength * (1 + dark), radius: profile.bloomRadius + .34 * dark, heat: dark,
+  // Flames and lamps burn at 1.1 to 1.9 and nothing merely lit comes near that at night: the threshold meets them, softly.
+  threshold: profile.bloomThreshold - .6 * dark, width: .01 + .35 * dark,
+  // A whole field of lava adds up in the wide levels of the blur where a torch does not: in the dark the bleed is held to this.
+  limit: dark > .01 ? .2 / (dark * dark) : 1e4 });
+
 function capBloomInput(bloom, ceiling) {
   const m = bloom.materialHighPassFilter;
-  m.uniforms.bloomCeiling = { value: ceiling };
+  m.uniforms.bloomCeiling = { value: ceiling }; m.uniforms.heat = { value: 0 };
   m.fragmentShader = m.fragmentShader
-    .replace('uniform float smoothWidth;', 'uniform float smoothWidth;\nuniform float bloomCeiling;')
-    .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb = max( texel.rgb, vec3( 0.0 ) ) * min( 1.0, bloomCeiling / max( v, 1e-4 ) );\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
+    .replace('uniform float smoothWidth;', 'uniform float smoothWidth;\nuniform float bloomCeiling, heat;')
+    .replace('float v = luminance( texel.xyz );', HEAT_GLSL)
+    .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb = max( texel.rgb, vec3( 0.0 ) ) * min( 1.0, bloomCeiling / max( v, 1e-4 ) );\n\t\t\ttexel.rgb *= mix( vec3( 1. ), pow( texel.rgb / max( peak, 1e-4 ), vec3( .8 ) ), heat * smoothstep( .45, .85, pure ) );   // the glow of a hot thing is redder than its heart\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
   m.needsUpdate = true;
+  const c = bloom.compositeMaterial; c.uniforms.bloomLimit = { value: 1e4 };
+  c.fragmentShader = c.fragmentShader.replace('uniform float bloomRadius;', 'uniform float bloomRadius, bloomLimit;')
+    .replace('float bloomAlpha', 'bloom /= 1. + max( bloom.r, max( bloom.g, bloom.b ) ) / bloomLimit;\n\t\t\t\t\tfloat bloomAlpha');
+  c.needsUpdate = true;
 }
 
 // The filmic curve bleaches any colour far over white: a stack of additive fire or lightning became one white blob.
@@ -54,9 +75,9 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   const profile = cinematicProfile(quality);
   let enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
-  let mist, shafts, blur, composer, sceneTarget, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
+  let mist, shafts, focus, blur, composer, sceneTarget, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
   const field = new Vector2(1, 1), surface = new Vector2();
-  let checkTarget = true, previousRatio, eased = false;
+  let checkTarget = true, previousRatio, eased = false, dark = -1;
   if (enabled) {
     // High and Ultra resolve MSAA exactly once, for the scene. The two
     // composer buffers contain only colour and never sample their own depth.
@@ -87,6 +108,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       });
       mist = valleyMist(camera, sceneTarget.depthTexture);
       if (profile.shafts) shafts = new LightShafts(camera, sceneTarget.depthTexture, scene, { steps: profile.shafts });
+      if (profile.focus) { focus = new DepthOfField(camera, sceneTarget.depthTexture, { taps: profile.focus }); focus.enabled = false; }
       if (profile.motionBlur) blur = new MotionBlur(camera, sceneTarget.depthTexture);
       ao = new GTAOPass(scene, camera, 2, 2);
       ao.blendIntensity = profile.aoIntensity;
@@ -117,7 +139,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     if (output) keepHighlightHue(output);
     upscale = new ShaderPass(Upscale); upscale.enabled = false;
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
-    for (const pass of [scenePass, mist, shafts, blur, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
+    for (const pass of [scenePass, mist, shafts, focus, blur, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
   }
   function auxiliary(target, layer, override, color, alpha) {
     const background = scene.background, material = scene.overrideMaterial;
@@ -136,10 +158,10 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     }
   }
   const targets = [sceneTarget, composer?.renderTarget1, composer?.renderTarget2].filter(Boolean);
-  const features = { hdr: enabled, ambientOcclusion: Boolean(ao), lightShafts: Boolean(shafts), motionBlur: Boolean(blur), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) };
+  const features = { hdr: enabled, ambientOcclusion: Boolean(ao), lightShafts: Boolean(shafts), motionBlur: Boolean(blur), depthOfField: Boolean(focus), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) };
   function releaseAttachments() {
     const all = new Set([...targets, distortionTarget]);
-    for (const pass of [bloom, ao, shafts]) if (pass) {
+    for (const pass of [bloom, ao, shafts, focus]) if (pass) {
       for (const item of Object.values(pass).flat()) if (item?.isRenderTarget) all.add(item);
     }
     for (const target of all) target?.dispose();
@@ -159,12 +181,12 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     mist,
     grade: grade?.uniforms ?? null,
     features, disable,
-    /** Set while the graphics card cannot keep up even at the lowest resolution: no light shafts, no motion blur. */
+    /** Set while the graphics card cannot keep up even at the lowest resolution: no light shafts, no soft distance, no motion blur. */
     lean: false,
     /** Set when that was not enough: no contact shadows and no bloom either, and the mirror of the water is drawn less often. */
     strained: false,
     /** The live passes, for QA and settings (null without the HDR chain). */
-    passes: composer ? { sceneTarget, ao, shafts, blur, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
+    passes: composer ? { sceneTarget, ao, shafts, focus, blur, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
     /** Pixels the scene is drawn at, whatever the canvas measures. */
     field,
     render(dt, passes = {}) {
@@ -197,8 +219,10 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       distortionPass.enabled = Boolean(passes.distortion);
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
       // The orbit camera says how open the shutter is: the player's setting, and nothing with reduced motion.
-      if (blur) blur.enabled = blur.advance(dt, this.lean ? 0 : camera.userData?.shutter ?? 0);
+      if (blur) blur.enabled = blur.advance(dt, this.lean ? 0 : camera.userData?.shutter ?? 0, camera.userData?.pace ?? 0);
       if (eased !== this.strained) { eased = this.strained; if (ao) ao.enabled = !eased; if (bloom) bloom.enabled = !eased; }
+      if (focus) focus.enabled = !this.lean && focus.ready();
+      if (bloom) { dark += (gloom(scene.fog?.color) - dark) * (dark < 0 ? 1 : 1 - Math.exp(-2 * dt)); const g = glowFor(dark = Math.max(0, dark), profile); bloom.strength = g.strength; bloom.radius = g.radius; bloom.threshold = g.threshold; const h = bloom.materialHighPassFilter.uniforms; h.heat.value = g.heat; h.smoothWidth.value = g.width; bloom.compositeMaterial.uniforms.bloomLimit.value = g.limit; }
       if (shafts) shafts.enabled = !this.lean && shafts.ready();
       // RenderPass turns off automatic clears until it finishes. Restore
       // the flag on failures too, or a direct redraw inherits stale depth.
@@ -247,7 +271,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       depthTarget.dispose(); depthMaterial.dispose(); sceneTarget?.dispose(); distortionTarget?.dispose();
       // GTAOPass r180 omits its sampling and composite programs.
       ao?.gtaoMaterial.dispose(); ao?.blendMaterial.dispose();
-      mist?.dispose(); shafts?.dispose(); blur?.dispose(); ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
+      mist?.dispose(); shafts?.dispose(); focus?.dispose(); blur?.dispose(); ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
     },
   };
 }

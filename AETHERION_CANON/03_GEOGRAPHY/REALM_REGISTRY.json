@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -12,11 +13,12 @@
       "oath_id": "oath-01",
       "faction_id": "faction-01",
       "name": "KILN OATH major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "western volcanic upland",
       "elevation_band": "upland caldera rims above the western river valleys",
@@ -73,11 +75,12 @@
       "oath_id": "oath-02",
       "faction_id": "faction-02",
       "name": "RIME ARCHIVE major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ],
       "relative_position": "northwestern high headwaters",
       "elevation_band": "highest glacial catchments and sheltered rock-founded valleys",
@@ -137,11 +140,12 @@
       "oath_id": "oath-03",
       "faction_id": "faction-03",
       "name": "STORM RELAY major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "north-central mountain saddles",
       "elevation_band": "high ridge passes below the permanent snow line",
@@ -199,11 +203,12 @@
       "oath_id": "oath-04",
       "faction_id": "faction-04",
       "name": "TIDAL COVENANT major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "southwestern mainland estuary",
       "elevation_band": "low coastal floodplain, causeway-linked reef districts and raised refuge terraces",
@@ -260,11 +265,12 @@
       "oath_id": "oath-05",
       "faction_id": "faction-05",
       "name": "FAULT CHOIR major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "central-west watershed divide",
       "elevation_band": "crystal-veined ridges, canyon shoulders and stepped valley floors",
@@ -324,11 +330,12 @@
       "oath_id": "oath-06",
       "faction_id": "faction-06",
       "name": "REED RESONANCE major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "northeastern inland escarpment",
       "elevation_band": "windward ridge shoulders and leeward cliff terraces",
@@ -386,11 +393,12 @@
       "oath_id": "oath-07",
       "faction_id": "faction-07",
       "name": "GRAFT SANCTUARY major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "western lowland forest belt",
       "elevation_band": "river-fed foothills and broad cultivated forest floors",
@@ -451,11 +459,12 @@
       "oath_id": "oath-08",
       "faction_id": "faction-08",
       "name": "BITTERGLASS GUILD major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "southwestern treatment wetlands",
       "elevation_band": "low-gradient inland channels above tidal influence",
@@ -515,11 +524,12 @@
       "oath_id": "oath-09",
       "faction_id": "faction-09",
       "name": "OATH OF DAYBREAK major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "central temperate basin",
       "elevation_band": "broad river terraces between highland approaches",
@@ -579,11 +589,12 @@
       "oath_id": "oath-10",
       "faction_id": "faction-10",
       "name": "TIDAL OBSERVATORY major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "northeastern sea headland",
       "elevation_band": "high coastal cliffs, stable terraces and anchored research platforms",
@@ -640,11 +651,12 @@
       "oath_id": "oath-11",
       "faction_id": "faction-11",
       "name": "THE MISSING COURT major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "eastern karst valleys",
       "elevation_band": "broken limestone valleys and cave systems above the coastal plain",
@@ -702,11 +714,12 @@
       "oath_id": "oath-12",
       "faction_id": "faction-12",
       "name": "SANGUINE COVENANT major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "southern interior redlands",
       "elevation_band": "low iron-rich hills and river-crossing terraces",
@@ -764,11 +777,12 @@
       "oath_id": "oath-13",
       "faction_id": "faction-13",
       "name": "FOLDED THEATRE major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "east-central sheltered valleys",
       "elevation_band": "dry basins and low passes between escarpment and karst",
@@ -828,11 +842,12 @@
       "oath_id": "oath-14",
       "faction_id": "faction-14",
       "name": "ESCAPEMENT ROAD major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "southeastern inland transport terraces",
       "elevation_band": "low rolling steppe and graded river corridors",
@@ -890,11 +905,12 @@
       "oath_id": "oath-15",
       "faction_id": "faction-15",
       "name": "IMPULSE FOUNDRY major realm",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "relative_position": "southeastern coastal plain",
       "elevation_band": "low river outlets, raised freight yards and inland service terraces",

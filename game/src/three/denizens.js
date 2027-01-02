@@ -4,6 +4,7 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
+import { isOwn } from './beasts/own.js';
 import { probeRim, withRim } from './char-material-rim.js';
 import { dressKin, isKin } from './creature/kinSkin.js';
 import { shapeCreature } from './creatureForm.js';
@@ -23,6 +24,7 @@ export function residentClass(role) {
 // with a default skin baked into the material factor, not the texture.
 export function dressDenizen(body, desc, library, wet, compact) {
   const creature = desc.kind === 'mob' && (desc.creature ?? CREATURE_BY_ID[desc.model]); // creature-client: pets and staged tiers pass their own
+  if (creature?.person) return; // dressed as the people are (actors.js)
   const palette = OATH_BY_ID[creature?.oath ?? desc.oath]?.palette;
   if (!palette) return;
   const key = creature ? (creature.role === 'boss' ? creature.id : creature.archetype) : desc.role;
@@ -48,6 +50,7 @@ export function dressDenizen(body, desc, library, wet, compact) {
     for (const { material } of body.meshes) withRim(material);
     return;
   }
+  if (creature?.own && isOwn(body)) { probeRim(body.meshes[0]); for (const { material } of body.meshes) withRim(material); return; }
   // Every other creature is a sculpt too, shared by the Oaths that have the animal and dyed for each.
   if (creature && isKin(body)) return dressKin(body, creature, palette, wet);
   if (creature) {

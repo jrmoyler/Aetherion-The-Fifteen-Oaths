@@ -206,9 +206,10 @@ async function startClient() {
     // Keep menu navigation alive while the local simulation and presentation are frozen.
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
     if (simDt > 0) ctx.net.advanceStory();
-    if (!frozen || redraw) {
+    ctx.lens?.update();
+    if (!frozen || redraw || ctx.lens?.moving) {
       const p = ctx.actors?.player?.position ?? camera.position;
-      trackKeyLight(p, atmosphere.sunOffset, camera);
+      trackKeyLight(p, ctx.render.keyOffset ?? atmosphere.sunOffset, camera);
       try { postprocessing.render(simDt, ctx.vfx?.renderPasses); }
       catch (error) {
         if (!postprocessing.enabled || renderer.getContext().isContextLost()) throw error;
@@ -240,11 +241,11 @@ async function startClient() {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, Combat] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, { initLens }, Combat] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
     import('./three/openworld.js'), import('./three/atmosphere.js'),
-    import('./three/surfaceState.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
+    import('./three/surfaceState.js'), import('./three/lens.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
     import('@shared/eteru/index.js'), // matrix-sync: last in the list; Eteru casts answer by id for remote casts and the combat log
   ]);
   ctx.world = await initWorld(ctx);
@@ -254,7 +255,7 @@ async function startClient() {
   ctx.render.setTimeOfDay = (hour) => {
     atmosphere.setTimeOfDay(hour); atmosphere.update(0);
     const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset, camera);
+    trackKeyLight(p, ctx.render.keyOffset ?? atmosphere.sunOffset, camera);
   };
   ctx.render.setTimeScale = atmosphere.setTimeScale;
   ctx.render.setWeather = atmosphere.setWeather;
@@ -271,6 +272,7 @@ async function startClient() {
   ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
   if (postprocessing.passes?.blur) postprocessing.passes.blur.bodies = (each) => ctx.actors.forEach(each);
+  ctx.lens = initLens(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);
@@ -279,10 +281,17 @@ async function startClient() {
   ctx.aquatic = initAquatic(ctx);
   // wildlife
   import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
+  import('./three/caravans.js').then((m) => { if (!stopped) ctx.caravans = m.initCaravans(ctx); }).catch((error) => console.warn('[caravans] unavailable', error));
+  import('./three/beasts/index.js').then((m) => { if (!stopped) m.initBeasts(ctx); }).catch((error) => console.warn('[beasts] unavailable', error));
+  // the war grounds
+  import('./three/warGround.js').then((m) => { if (!stopped) ctx.warGround = m.initWarGround(ctx); }).catch((error) => console.warn('[war ground] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
+  // the named dungeons, their doors outside and the hall one is in; then the towns and villages between the capitals
+  const openDungeons = () => import('./three/dungeons/index.js').then((m) => { if (!stopped) ctx.dungeons = m.initDungeons(ctx); return import('./three/places/index.js'); }).then((m) => { if (!stopped) ctx.places = m.initPlaces(ctx); return import('./three/town/index.js'); }).then((m) => { if (!stopped) ctx.town = m.initTown(ctx); }).catch((error) => console.warn('[dungeons] unavailable', error));
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
+  openDungeons();
   // Keep the offline world still while the chosen hero finishes loading.
   ctx.net.setPaused(true);
   ctx.setLoading(.94, 'Preparing your arrival');
@@ -300,6 +309,8 @@ async function startClient() {
   // Everything that stands ready, shown or not, is linked behind the loading screen.
   await ctx.render.warm(scene, 6000, 200);
   openGate();
+  // What a first ride, a first cast and a first blow need is made ready in spare frames from here on.
+  import('./three/first-use.js').then((m) => { if (!stopped) ctx.rehearsal = m.createRehearsal(ctx); }).catch((error) => console.warn('[first use] not prepared', error));
   worldVisible = true;
   last = performance.now();
   frameMs = 16.7;
@@ -321,11 +332,12 @@ async function startClient() {
     trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    ctx.wildlife?.dispose(); // wildlife
-    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
+    ctx.wildlife?.dispose(); ctx.beasts?.dispose(); ctx.caravans?.dispose(); // wildlife
+    ctx.dungeons?.dispose(); ctx.places?.dispose(); ctx.town?.dispose();
+    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.warGround?.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
-    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
+    ctx.sourceEnvironmentTexture?.dispose(); ctx.lens?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
   trial?.start();
 }

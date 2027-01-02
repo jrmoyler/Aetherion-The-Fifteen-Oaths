@@ -28,8 +28,11 @@ export function createEvents(ui) {
     cta.style.setProperty('--ev', m.color);
     title.textContent = m.title;
     const near = m.distance < 12;
-    line.textContent = `${m.sub} · ${near ? 'you are here' : `${Math.round(m.distance)} m ${compass(m.bearing)}`}${m.left != null ? ` · ${clock(m.left)} left` : ''}`;
-    cta.setAttribute('aria-label', `${m.title}. ${line.textContent}. Show on the world map.`);
+    const far = `${Math.round(m.distance)} m ${compass(m.bearing)}`;
+    line.textContent = `${(line.closest('.is-touch') && m.brief) || m.sub} · ${near ? 'you are here' : far}${m.left != null ? ` · ${m.phase === 'forecast' || m.phase === 'ready' ? `starts in ${clock(m.left)}` : `${clock(m.left)} left`}` : ''}`;
+    const said = line.textContent;
+    if (line.closest('.is-touch') && innerHeight > innerWidth) line.textContent = `${near ? 'Here' : far} · ${m.title}`; // an upright phone has room for one line
+    cta.setAttribute('aria-label', `${m.title}. ${said}. Show on the world map.`);
     let heading = 0; try { heading = gs.heading(); } catch { /* ignore */ }
     arrow.style.transform = `rotate(${(-(m.bearing - heading) * 180 / Math.PI - 90).toFixed(0)}deg)`;
     arrow.hidden = near;
@@ -38,7 +41,7 @@ export function createEvents(ui) {
   ctx.bus.on('net:ev', (p) => {
     const e = p?.e ?? p; if (e?.type !== 'world') return;
     list = applyWorldEvent(list, e);
-    if (e.state === 'start' && gs.inGame && EVENT_KINDS[e.kind]) {
+    if (e.state === 'start' && gs.inGame && EVENT_KINDS[e.kind] && !ui.root.classList.contains('has-war')) { // not over a running match; the card is there after it
       const m = markers().find((x) => x.kind === e.kind && (e.id == null || x.id === e.id));
       if (m?.distance != null) ui.toast(`${m.title}: ${Math.round(m.distance)} m ${compass(m.bearing)}. It is marked on your map.`, 'info', undefined, () => markers().some((x) => x.id === m.id));
     }

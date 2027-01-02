@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "baseline_commit": "5dce9edae0bb3587eb7c72433395e7d5a19857ea",
   "baseline_url": "https://github.com/jrmoyler/Aetherion-The-Fifteen-Oaths/blob/5dce9edae0bb3587eb7c72433395e7d5a19857ea/AETHERION_CANON/README.md",
@@ -12,7 +13,7 @@
   "records": [
     {
       "id": "p2-env-09-shared-terrain",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -31,7 +32,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -497,7 +499,7 @@
     },
     {
       "id": "p2-env-09-shared-geology",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -511,7 +513,8 @@
         "REF-103",
         "REF-102",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -887,7 +890,7 @@
     },
     {
       "id": "p2-env-09-shared-vegetation",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -906,7 +909,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -1373,7 +1377,7 @@
     },
     {
       "id": "p2-env-09-shared-bridges",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -1384,7 +1388,8 @@
         "REF-108",
         "REF-107",
         "REF-104",
-        "REF-099"
+        "REF-099",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -1713,7 +1718,7 @@
     },
     {
       "id": "p2-env-09-shared-roads",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -1724,7 +1729,8 @@
         "REF-108",
         "REF-106",
         "REF-103",
-        "REF-099"
+        "REF-099",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -2060,7 +2066,7 @@
     },
     {
       "id": "p2-env-09-shared-walls",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -2072,7 +2078,8 @@
         "REF-106",
         "REF-103",
         "REF-100",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -2432,7 +2439,7 @@
     },
     {
       "id": "p2-env-09-shared-residential",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -2451,7 +2458,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -2943,7 +2951,7 @@
     },
     {
       "id": "p2-env-09-shared-shops",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -2955,7 +2963,8 @@
         "REF-105",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -3303,7 +3312,7 @@
     },
     {
       "id": "p2-env-09-shared-workshops",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -3322,7 +3331,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -3815,7 +3825,7 @@
     },
     {
       "id": "p2-env-09-shared-institutions",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -3827,7 +3837,8 @@
         "REF-105",
         "REF-102",
         "REF-100",
-        "REF-099"
+        "REF-099",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -4189,7 +4200,7 @@
     },
     {
       "id": "p2-env-09-shared-towers",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -4205,7 +4216,8 @@
         "REF-104",
         "REF-103",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -4641,7 +4653,7 @@
     },
     {
       "id": "p2-env-09-shared-interiors",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -4654,7 +4666,8 @@
         "REF-103",
         "REF-102",
         "REF-100",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -5033,7 +5046,7 @@
     },
     {
       "id": "p2-env-09-shared-dungeons",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -5052,7 +5065,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -5574,7 +5588,7 @@
     },
     {
       "id": "p2-env-09-shared-clutter",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -5590,7 +5604,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -6013,7 +6028,7 @@
     },
     {
       "id": "p2-env-09-shared-vehicles",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -6025,7 +6040,8 @@
         "REF-105",
         "REF-102",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -6364,7 +6380,7 @@
     },
     {
       "id": "p2-env-09-shared-transit",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -6374,7 +6390,8 @@
         "REF-108",
         "REF-104",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -6685,7 +6702,7 @@
     },
     {
       "id": "p2-env-09-shared-wildlife",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -6704,7 +6721,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -7201,7 +7219,7 @@
     },
     {
       "id": "p2-env-09-shared-environment-vfx",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -7217,7 +7235,8 @@
         "REF-103",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -7630,7 +7649,7 @@
     },
     {
       "id": "p2-env-09-shared-weather-vfx",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -7644,7 +7663,8 @@
         "REF-106",
         "REF-104",
         "REF-102",
-        "REF-099"
+        "REF-099",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -8021,7 +8041,7 @@
     },
     {
       "id": "p2-env-09-shared-mechanisms",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -8040,7 +8060,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -8517,7 +8538,7 @@
     },
     {
       "id": "p2-env-09-shared-destructible",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -8529,7 +8550,8 @@
         "REF-103",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -8875,7 +8897,7 @@
     },
     {
       "id": "p2-env-09-shared-housing",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -8894,7 +8916,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -9374,7 +9397,7 @@
     },
     {
       "id": "p2-env-09-shared-lighting",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -9390,7 +9413,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",
@@ -9802,7 +9826,7 @@
     },
     {
       "id": "p2-env-09-shared-materials",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
@@ -9821,7 +9845,8 @@
         "REF-102",
         "REF-100",
         "REF-099",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/10_ASSET_REGISTRY/MASTER_ASSET_REGISTRY.json",

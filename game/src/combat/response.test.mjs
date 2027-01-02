@@ -59,12 +59,14 @@ test('attack, technique, dodge and jump answer on the frame of the press', async
   }
 });
 
-test('a press up to a quarter second early is answered the moment the body is free', async () => {
+test('a press up to 0.15 s early is answered the moment the body is free', async () => {
   const s = await stage(); s.foe('m', 2.5); s.step(2); s.press('slot0'); s.step(1);
   const cd = s.combat.remaining(0); assert.ok(cd > .3);
   while (s.combat.remaining(0) > .22) s.step(1);
+  s.log.length = 0; s.press('slot0'); s.step(20); assert.equal(s.first('anim'), undefined, 'a press that early was not meant for this one');
+  s.press('slot0'); s.step(1); while (s.combat.remaining(0) > .14) s.step(1);
   s.log.length = 0; s.press('slot0'); s.step(1); assert.equal(s.first('anim'), undefined);
-  s.step(16); assert.ok(s.first('anim'), 'the early press became the next strike');
+  s.step(12); assert.ok(s.first('anim'), 'the early press became the next strike');
   // dodge: second press 150 ms before the cooldown ends
   s.press('dodge'); s.step(1); while (s.player.controller.dodgeCd > .15) s.step(1);
   s.log.length = 0; s.press('dodge'); s.step(12); assert.ok(s.first('player:dodge'), 'an early dodge is kept');
@@ -143,5 +145,5 @@ test('a chain grows: each tier stops, kicks, sparks and numbers more than the on
   const row = t => [hitStopMs({ dmg: 20, mhp: 200, feel, tier: t }), cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).kick, cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).shake, t.sparks, floaterStyle({ amount: 20, mhp: 200, own: true, weight: t.number }).scale];
   const rows = tiers.map(row);
   for (let i = 0; i < 5; i++) assert.ok(rows[0][i] < rows[1][i] && rows[1][i] < rows[2][i], `channel ${i}: ${rows.map(r => r[i])}`);
-  assert.deepEqual(rows.map(r => r[0]), [50, 68, 88]); assert.ok(rows[2][0] <= 90, 'a finisher never outlasts a kill');
+  assert.deepEqual(rows.map(r => r[0]), [50, 80, 110]); assert.ok(rows[2][0] <= 120, 'a finisher never outlasts a kill');
 });

@@ -1,3 +1,4 @@
+import { OWN_BY_ID, enrol } from '../own-bodies.js';
 import { campaignFinished } from './campaign.js';
 // Mob creation and AI. What a creature does in a fight comes from data: its archetype's entry in FIGHT
 // (shared/creatures.js) or, for bosses, wardens and heralds, a script (bosses.js). This file decides where it
@@ -12,11 +13,14 @@ import { clamp, wrapAngle, q2 } from './util.js';
 import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
 import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, phaseFloor, finaleScript, popImage } from './bosses.js';
 import { clearPoise } from './prowess.js';
+import { slideKnock } from './combat-knock.js';
+enrol(CREATURE_BY_ID);
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 /** Metres from its lair a scripted boss will follow a target. */
 export const ARENA = 40;
+const ECHO_WAIT = 4000, ECHO_EDGE = 15; // ms a story's guardian waits for a hero who was driven this little (m) too far, so the warning can still be acted on
 /** A Herald walks a road and has no arena: the fight goes where its hero goes, this far from where it began and with the hero no farther off than this. */
 export const ROAD = Object.freeze({ from: 180, target: 70 });
 /** Past the opening, creatures use what they know more often: the marks are where the danger is, so there are more of them to read. */
@@ -45,14 +49,14 @@ export function affixFor(role, lvl, x, z) {
  * extra: { role, scale, name, hpMul, fields, script (a boss script to run), afx (affix ids), plain (no affix) }.
  */
 export function createMob(S, defId, x, z, lvl, extra = {}) {
-  const def = CREATURE_BY_ID[defId];
-  const arch = ARCHETYPES[def.archetype];
+  const own = OWN_BY_ID[defId], def = own ? { ...own, id: own.of } : CREATURE_BY_ID[defId]; // a changed animal counts as the kind whose place it took
+  const arch = own ? { ...ARCHETYPES[def.archetype], height: own.tall } : ARCHETYPES[def.archetype];
   const fight = FIGHT[def.archetype];
   const role = extra.role ?? def.role;
   const scale = (def.scale ?? 1) * (extra.scale ?? 1);
   const hover = fight.hover ?? 0;
   const m = {
-    id: S.nextId('m'), k: 'm', team: TEAM_MOB, name: extra.name ?? def.name, oath: def.oath, cls: null, model: def.id,
+    id: S.nextId('m'), k: 'm', team: TEAM_MOB, name: extra.name ?? def.name, oath: def.oath, cls: null, model: defId,
     def, role, lvl, element: OATH_BY_ID[def.oath].element,
     x, y: S.groundY(x, z) + hover, z, ry: S.rng() * Math.PI * 2, anim: 'idle',
     hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
@@ -83,7 +87,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   } else if (story === 'breach') {
     m.moves = [STORY_SLAM, ...fight.moves.filter((mv) => mv.story)]; m.noFly = true;
   } else {
-    m.moves = fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
+    m.moves = own ? own.moves : fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
   }
   if (m.storyMember != null) m.noFly = true; // the story's own fights stay on the ground
   if (fight.fly || fight.rise) m.air = false;
@@ -152,7 +156,7 @@ function calm(S, m) {
   if (m.casting && !m.casting.done) cancelCast(S, m, 'reset'); else { m.castSeq++; m.casting = null; m.dash = null; }
   if (m.script) bossReset(S, m);
   if (m.poise) clearPoise(S, m);
-  m.lastMove = null; m.used = null;
+  m.lastMove = null; m.used = null; m.knock = null; m.farAt = 0;
   m.cds = {}; m.gcd = 0; m.strikeUntil = 0; m.counterOpening = null;
   m.fl = null; m.fallen = false; m.altGoal = m.fight.hover ?? 0;
   m.sub = false; m.frenzy = false; m.speed = m.speed0; m.vent = 0; m.ventUntil = 0; m.wardAt = 0; m.dmgMul = 1;
@@ -164,8 +168,12 @@ export function resetMob(S, m) {
   m.state = 'return'; m.tgt = null;
   for (const add of [...S.mobs]) if (add.encounterOwner === m.id) S.despawnMob(add);
   m.threat.clear(); m.credit.clear();
-  m.invuln = true; clearStatuses(m);
+  m.invuln = !m.camp?.storyEncounter; clearStatuses(m);
 }
+
+/** A foe of the opening story is a new hero's first long fight, often fought walking backwards. It follows them this far
+ * from its post, gives up only on a hero who is really gone, can be struck on its way back, and keeps its wounds for a while. */
+const OPENING = { from: 110, target: 50, mend: 20000 }; // m, m, ms
 
 function wake(S, m, ms) {
   m.state = 'chase';
@@ -190,7 +198,7 @@ function raiseWard(S, m) {
 }
 
 export function engage(S, m, target) {
-  if (m.state === 'return' || !m.alive) return;
+  if ((m.state === 'return' && !m.camp?.storyEncounter) || !m.alive) return;
   if (!m.threat.has(target.id)) m.threat.set(target.id, 1);
   if (m.inert) return;
   if (m.state !== 'chase') wake(S, m, 3000 + S.rng() * 2500);
@@ -209,6 +217,7 @@ function topThreat(S, m) {
 }
 
 function inSanctuary(S, e) {
+  if (e.coach?.on) return true; // a passenger has no hands free: beasts leave the public cars, boats and lifts alone (coach.js)
   for (const s of S.sanctuaries) if ((s.center[0] - e.x) ** 2 + (s.center[1] - e.z) ** 2 < (SAFE_RADIUS - 10) ** 2) return true;
   return false;
 }
@@ -396,6 +405,7 @@ function affixTick(S, m) {
   }
 }
 
+const isSettled = (S, m) => OWN_BY_ID[m.model]?.beastly && S.beasts?.realms[m.def.oath]?.h.rest > 0;
 /** A prop an encounter put down (wardstone, pod, egg sac, anchor, mirror image): it stands, and may run out. */
 function thinkProp(S, m) {
   if (m.popped) { popImage(S, m); return; }
@@ -417,8 +427,10 @@ export function thinkMob(S, m, dt) {
   }
   if (m.own) return thinkPet(S, m, dt);
   if (m.inert) return thinkProp(S, m);
+  if (m.knock) slideKnock(S, m, dt);
   if (m.wild && m.wild(S, m, dt)) return; // game animals (wilds.js) graze and flee; a provoked one fights with the AI below
   if (m.state === 'idle') {
+    if (m.mendAt && S.t >= m.mendAt) { m.mendAt = 0; m.hp = m.mhp; }
     if (S.t >= m.awakeCheck) {
       m.awakeCheck = S.t + 1000;
       m.awake = S.pgrid.any(m.x, m.z, 170);
@@ -454,7 +466,9 @@ export function thinkMob(S, m, dt) {
       if (S.t >= m.nextThink) {
         m.nextThink = S.t + 450 + S.rng() * 150;
         // Give the first fight a readable approach. Damage still engages the pair normally.
-        const ar = tutorialAmbush ? 5 : ROLE_STATS[m.role].aggro;
+        // A changed animal picks no fight while its country has lately been mended; struck, or called by its pack, it still fights.
+        if (isSettled(S, m)) break;
+        const ar = tutorialAmbush ? 5 : m.led ? 9 : ROLE_STATS[m.role].aggro; // led: a guardian being turned aside (divert.js)
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
           if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;
@@ -483,8 +497,10 @@ export function thinkMob(S, m, dt) {
       const past = out - (ARENA + 35), drift = m.echo && past > 0 ? Math.max(off - 45, past - (ARENA + 35)) : past;
       if (arena && t?.k === 'p' && drift > -14 && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} will not follow much farther. Go back, or the fight starts over.`); }
       // A Herald used to be tied to the spot on the road where it was struck, and turned its back on a fight that had drifted.
-      const far = arena ? drift > 0 : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
+      if (!m.echo || !(drift > 0)) m.farAt = 0; else m.farAt ||= S.t;
+      const far = arena ? drift > 0 && (!m.echo || drift > ECHO_EDGE || S.t - m.farAt >= ECHO_WAIT) : m.camp?.storyEncounter ? hd > OPENING.from || off > OPENING.target : m.roam ? hd > ROAD.from || off > ROAD.target : hd > m.leash || off > m.leash + 30;
       if (m.roam && t?.k === 'p' && (hd > ROAD.from - 25 || off > ROAD.target - 18) && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} is turning back to its road. Stay close, or the fight starts over.`); }
+      if (m.camp?.storyEncounter && t?.k === 'p' && !far && (hd > OPENING.from - 20 || off > OPENING.target - 12) && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} is losing interest. Stay close to finish it.`); }
       const safe = t?.k === 'p' && inSanctuary(S, t);
       if (!t || far || safe) {
         // A guardian that gives up says so: its back, its mending and your blows doing nothing all have one reason.
@@ -532,7 +548,8 @@ export function thinkMob(S, m, dt) {
       const left = moveToward(S, m, m.home.x, m.home.z, m.speed * 1.4, dt);
       m.anim = 'run';
       if (left < 1) {
-        m.state = 'idle'; m.invuln = false; m.hp = m.mhp; m.anim = 'idle'; m.phase = 0; m.pow = 1;
+        m.state = 'idle'; m.invuln = false; m.anim = 'idle'; m.phase = 0; m.pow = 1;
+        if (m.camp?.storyEncounter && m.hp < m.mhp) m.mendAt = S.t + OPENING.mend; else m.hp = m.mhp;
         m.y = S.groundY(m.x, m.z) + (m.alt || 0);
         if (m.temp) S.despawnMob(m);
       }

@@ -7,6 +7,9 @@
 | [Mesh2Hair](https://github.com/vibegameengine/mesh-2-hair) | MIT | Approach to splitting a lock into tapering strands, rewritten in `src/three/character/sheets/material.js`. Its optional GPL solver is not used. |
 | [Handcraft](https://github.com/kevintngo/handcraft) | MIT | Finger motion of twelve takes: `src/three/character/sheets/hand-bank.generated.js`. |
 | [Motion Lab](https://patch.gg/blendi/motion-lab) | MIT (source) | Joint motion of eight body moves: `src/three/motion-bank.generated.js`. No mesh, texture or footage. |
+| [Ajian Motion](https://github.com/Ajian-Motion/ajian-motion) | MIT (code and motions) | Joint motion of a hard landing, a run to stop and two stumbles: `src/three/motion-beats.generated.js`. Its character is licensed separately, non-commercial, and is not used. |
+| [Neko Animator](https://github.com/neko-legends/neko-animator) | MIT | The spring step in `src/three/squash.js`. |
+| [GameDev-AI](https://github.com/csdjk/GameDev-AI) | MIT | The order and fan of impact sparks, rewritten in `src/three/juice-death.js`. No code, model or texture. |
 
 The licence texts ship with the game in `game/public/licenses/character-tools.txt`.
 

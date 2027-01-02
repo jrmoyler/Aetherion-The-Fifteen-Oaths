@@ -4,6 +4,7 @@ import { createIsolatedFresnelAura } from '../../../runtime/ability-matrix/packs
 // The source charge was tuned for one dark figure on a black stage. In the open it painted the whole hero flat white or violet
 // for as long as the buff held. It burns along the outline as before, and only glimmers where the body faces the lens.
 const FLAT = 'totalEmissiveRadiance += aura;';
+const KEPT = '|body-kept';
 export const AURA_FRONT = .2, AURA_EDGE = .8;
 function keepBody(material) {
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey;
@@ -11,7 +12,7 @@ function keepBody(material) {
     compile.call(this,shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace(FLAT,`aura *= mix(${AURA_FRONT}, ${AURA_EDGE}, smoothstep(.25, .85, 1. - ndv)) / (1. + max(aura.r, max(aura.g, aura.b)));\n    ${FLAT}`);
   };
-  material.customProgramCacheKey=function(){return key.call(this)+'|body-kept';};
+  material.customProgramCacheKey=function(){return key.call(this)+KEPT;};
 }
 
 export function createSourceBoostAuras(environment) {
@@ -32,6 +33,9 @@ export function createSourceBoostAuras(environment) {
       const original=mesh.material;
       const patch=material=>{
         if(!material?.isMeshStandardMaterial)return material;
+        // Someone who copied the charged material (a flash, a fade) copied the charge with it: a second one on top declares
+        // everything twice, the program does not compile, and the hero is not drawn.
+        if(material.customProgramCacheKey().includes(KEPT))return material;
         if(entry.clones.has(material))return entry.clones.get(material);
         const clone=material.clone();
         // Material.clone deliberately omits custom callbacks; preserve existing

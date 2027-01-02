@@ -10,14 +10,18 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
+import { standIn } from '../own-bodies.js';
 import { basicFor } from '../signatures.js';
-import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
+import { HALL_X, OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
-import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
+import { heightAt, sampleTerrain, waterLevelAt, offMap, WORLD_HALF } from '../terrain.js';
+import { mayStand, within, leftHall, hallWake, safePos } from './dungeons.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
+import { hallsOf } from './household.js';
+import { barred, held as waveHeld, warLedger, warTag } from './wars.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
 import { makeRoom, payFor } from './bag.js';
@@ -42,6 +46,10 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { pack as packYards, unpack as unpackYards } from './regional.js';
+import { landsOf } from './beasts.js';
+import { moved } from './control.js';
+import { fell, tryAgain, tapped } from './rescue.js';
 import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
@@ -101,6 +109,7 @@ class Sim {
     this.tickTimes = new Ring(1200);
     this.stats = { hits: 0, kills: 0, deaths: 0, corrections: 0, msgs: 0 };
     this.startHour = opts.startHour ?? 10;
+    this.lands = opts.lands ?? null; // how the country fared when this world was last put down (sim/beasts.js)
     this.allowSpawn = !!opts.allowSpawnParam;
     this.corpses = [];
 
@@ -119,9 +128,11 @@ class Sim {
     initSocial(this);
     initRifts(this, opts);
     each('init', this, opts);
+    this.onRegional = opts.onRegional ?? null; if (opts.regional) unpackYards(this, opts.regional); // yards, scars and closed roads outlive a restart
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
+    if (!opts.now) this.wall0 = Date.now(); // the world's clock starts when the world is ready, not when the work of making it began
   }
 
   // ---------- entity bookkeeping ----------
@@ -153,12 +164,13 @@ class Sim {
         this.addEnt(n); this.npcs.push(n);
       }
     }
+    const nth = {};
     for (const c of this.camps) {
-      c.mobs = [];
+      c.mobs = []; const n = nth[c.oath] = (nth[c.oath] ?? -1) + 1;
       c.members.forEach((defId, j) => {
         const a = (j / c.members.length) * Math.PI * 2 + this.rng() * 0.6;
         const r = 3 + this.rng() * 5;
-        const m = createMob(this, defId, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, Math.max(1, c.level + (j % 2)), { fields: { camp: c } });
+        const m = createMob(this, standIn(c, defId, j, n), c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, Math.max(1, c.level + (j % 2)), { fields: { camp: c } });
         c.mobs.push(m);
       });
     }
@@ -223,7 +235,7 @@ class Sim {
       stride: STRIDE_RESERVE, budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
       chatTokens: 5, chatT: 0, travelAt: 0, youDirty: true, youAt: 0, saveDirty: false,
       known: new Map(), phase: 0, pets: [], h: 0, hx: NaN, hz: NaN,
-      lava: 0, lavaMs: 0, lavaWarningAt: 0,
+      lava: 0, lavaMs: 0, lavaWarningAt: 0, tz: hello.tz, // daily.js: where the player's day turns
     };
     p.phase = this.players.size % SNAP_EVERY;
     initPlayerSocial(p, saved);
@@ -368,7 +380,7 @@ class Sim {
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
       ...Object.fromEntries(SYSTEMS.filter((s) => s.save && p[s.id] !== undefined).map((s) => [s.id, s.save(p)])),
-      pos: p.alive ? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
+      pos: p.alive ? safePos(this, p) ?? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
     };
   }
 
@@ -427,10 +439,10 @@ class Sim {
       case 'loadout': return this.setLoadout(p, msg);
       case 'target': { const e = msg.id == null ? null : this.ents.get(String(msg.id)); p.tgt = e && e !== p ? e.id : null; return; }
       case 'chat': return this.onChat(p, msg);
-      case 'interact': return this.onInteract(p, msg);
+      case 'interact': return tapped(this, p, msg, () => this.onInteract(p, msg));
       case 'dialog': return this.onDialog(p, msg);
       case 'travel': return this.onTravel(p, msg);
-      case 'respawn': if (!p.alive && this.t - p.deadAt > 1500) this.respawn(p); return;
+      case 'respawn': if (!p.alive && !waveHeld(this, p) && this.t - p.deadAt > 1500) this.respawn(p, false, msg.at === 'shrine'); return;
       case 'equip': return this.equip(p, msg.item, msg.slot);
       case 'swap': return swapWeapons(this, p); // arsenal-sim
       case 'unequip': return this.unequip(p, msg.slot);
@@ -467,7 +479,7 @@ class Sim {
   }
 
   onMove(p, m) {
-    if (!p.alive) return;
+    if (!p.alive || p.coach?.on) return; // a rider is carried (coach.js)
     if (!isNum(m.x) || !isNum(m.y) || !isNum(m.z)) return;
     if (isNum(m.seq)) { if (m.seq <= p.lastSeq && p.lastSeq - m.seq < 1e6) return; p.lastSeq = m.seq; }
     claimMode(this, p, m); // motion: a wing opens only in the air; a mount is granted, not claimed
@@ -494,7 +506,7 @@ class Sim {
     p.stride = strideLeft(p.stride, elapsed, 0, run);
     if (d > 35) { if (this.t > p.corrGrace) this.correct(p, 'teleport'); return; }
     if (d > p.budget + 0.75 || remaining < -.8) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
-    if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
+    if (offMap(x, z) || !mayStand(p, x, z)) { this.correct(p, 'bounds'); return; }
     p.budget -= d;
     // Reuse the terrain sample for contact damage. At a channel edge even
     // sub-metre changes in position can move a character onto safe ground.
@@ -505,7 +517,7 @@ class Sim {
     else if (y < h - 2.5) y = h;
     // motion: the old flat 120 m limit let a client hover anywhere below it and misfired off high
     // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
-    const refused = checkMove(this, p, x, y, z, d, elapsed);
+    const refused = checkMove(this, p, x, y, z, d, elapsed) || (barred(this, p, x, z) && 'wall');
     if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
     p.stride = remaining;
     p.x = x; p.y = y; p.z = z; noteMove(p);
@@ -730,6 +742,7 @@ class Sim {
   onInteract(p, msg) {
     if (!p.alive) return;
     const id = String(msg.id ?? '');
+    if (msg.option != null && msg.option !== '' && first('answer', this, p, id, String(msg.option))) return;
     if (msg.option != null && msg.option !== '') return this.onDialog(p, { npc: id, option: msg.option }); // {t:'interact', id, option} form
     if (id.startsWith('shrine:')) {
       const s = this.sanctuaries.find((x) => x.oathId === id.slice(7));
@@ -846,7 +859,7 @@ class Sim {
         } else r = '"I have no record of anything suitable nearby."';
         break;
       }
-      case 'events': { const ev = activeEvents(this); r = ev.length ? `"${ev.map((e) => `A ${e.kind === 'worldboss' ? 'herald walks' : e.kind} in ${OATH_BY_ID[e.region].name}`).join('. ')}."` : '"The ledgers are quiet - for now."'; break; }
+      case 'events': { const ev = activeEvents(this); r = ev.length ? `"${ev.map((e) => `A ${e.kind === 'worldboss' ? 'herald walks' : e.name ? `crew wanted at ${e.name.replace(/^The /, 'the ')}` : e.kind} in ${OATH_BY_ID[e.region].name}`).join('. ')}."` : '"The ledgers are quiet - for now."'; break; }
       default: return;
     }
     p.youDirty = true; p.saveDirty = true;
@@ -875,6 +888,11 @@ class Sim {
   }
 
   place(p, x, z, reason, extra) {
+    if (reason === 'ability' && barred(this, p, x, z)) { // a blink or a dash stops short of a wall that stands for this hero
+      const x0 = p.x, z0 = p.z; let f = .9; while (f > 0 && barred(this, p, x0 + (x - x0) * f, z0 + (z - z0) * f)) f -= .1;
+      f = Math.max(0, f - .05); x = x0 + (x - x0) * f; z = z0 + (z - z0) * f;
+    }
+    if (p.hall) { if (x < HALL_X) { if (reason === 'ability') ({ x, z } = within(p, x, z)); else leftHall(this, p); } else if (reason === 'ability') ({ x, z } = within(p, x, z)); }
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
     this.grid.move(p); this.pgrid.move(p);
@@ -884,7 +902,8 @@ class Sim {
     p.youDirty = true;
   }
 
-  respawn(p, stuck = false) {
+  /** `shrine`: a stuck hero who could try again at once (rescue.js) would rather go back. */
+  respawn(p, stuck = false, shrine = false) {
     let best = null, bd = Infinity;
     for (const id of p.discovered) {
       const s = this.sanctuaries[OATH_BY_ID[id].index - 1];
@@ -892,16 +911,17 @@ class Sim {
       if (d < bd) { bd = d; best = s; }
     }
     best = best ?? this.sanctuaries[OATH_BY_ID[p.oath].index - 1];
-    const camp = stuck ? null : first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
+    const again = stuck ? null : tryAgain(this, p), retry = shrine ? null : again;
+    const camp = stuck || (shrine && (again || p.hall)) ? null : hallWake(p) ?? retry?.wake ?? first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
     if (!p.alive) {
-      p.alive = true; p.hp = Math.round(p.mhp * 0.6); p.mp = Math.round(p.mmp * 0.6); p.anim = 'idle';
+      p.alive = true; p.hp = Math.round(p.mhp * (again ? 1 : 0.6)); p.mp = Math.round(p.mmp * (again ? 1 : 0.6)); p.anim = 'idle';
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
-    // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
-    if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
+    // Whoever fell to the wilds, or is stuck on one fight, with an empty belt is handed one draught, so that one fall does not make the next.
+    if (!stuck && !p.bot && (p.fellTo === 'road' || again) && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
     p.fellTo = null;
-    const back = stuck ? null : roadsideOf(p.fellAt); p.fellAt = null;
+    const back = stuck || p.hall || (shrine && again) ? null : roadsideOf(p.fellAt); p.fellAt = null;
     if (back) return this.place(p, back.x, back.z, 'respawn');
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
@@ -950,10 +970,11 @@ class Sim {
 
   onMobDamaged(m, src) {
     if (m.k !== 'm' || m.own || !m.alive) return;
-    if (m.state === 'idle') engage(this, m, src);
+    if (m.state === 'idle' || m.state === 'return') engage(this, m, src);
   }
 
   pushEnt(e, dx, dz) {
+    [dx, dz] = moved(dx, dz); // no one event moves a body further than the shared ceiling
     e.x += dx; e.z += dz; e.y = this.groundY(e.x, e.z);
     this.grid.move(e);
   }
@@ -1000,8 +1021,9 @@ class Sim {
       if (last) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
       dst.fellAt = last ? this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null : null;
     }
-    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) : null;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)] }) }, dst.x, dst.z);
+    const again = dst.k === 'p' ? fell(this, dst, credit) : null; // rescue: a hero stuck on this fight wakes beside it, whole
+    const wake = dst.k === 'p' ? hallWake(dst) ?? roadsideOf(dst.fellAt) ?? again?.wake : null;
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)], ...(again && { again: true }), ...(dst.hall && { hall: true }) }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -1010,10 +1032,11 @@ class Sim {
     }
     if (dst.k === 'p') {
       this.stats.deaths++;
-      if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
+      const inMatch = this.warFell(dst, credit);
+      if (!inMatch && isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? 'You will wake on the road nearby.' : 'Respawn at your nearest attuned shrine.'}`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${inMatch ? 'You rise with the next wave.' : dst.hall ? 'You will wake at the last place of rest.' : wake ? (again ? 'You will wake at the edge of the fight.' : 'You will wake on the road nearby.') : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }
@@ -1082,7 +1105,7 @@ class Sim {
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
       st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.air = e.air; st.ver = 1;
-      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
+      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; st.mw = warTag(e); }
       return st;
     }
     let d = null;
@@ -1098,6 +1121,7 @@ class Sim {
     if (st.fx !== e.fxVer) { (d ??= { id: e.id }).fx = e.st.map((s) => s.id); st.fx = e.fxVer; }
     if (st.air !== e.air) { (d ??= { id: e.id }).air = !!e.air; st.air = e.air; } // creature-sim: aloft, out of a blade's reach
     if (pl) {
+      if (st.mw !== warTag(e)) { (d ??= { id: e.id }).mw = st.mw = warTag(e); }
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
       if (st.duel !== e.duel) { (d ??= { id: e.id }).duel = e.duel; st.duel = e.duel; }
@@ -1119,7 +1143,7 @@ class Sim {
     if (e.pub) Object.assign(f, e.pub);
     if (e.air) f.air = true; // creature-sim
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
-    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
+    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mw) f.mw = st.mw; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
     return f;
   }
@@ -1128,7 +1152,7 @@ class Sim {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
     if (e.air != null) st.dyn.air = !!e.air; // creature-sim
-    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
+    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mw = st.mw ?? ''; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;
   }
@@ -1200,7 +1224,7 @@ class Sim {
         }
         if (p.bot) thinkBot(this, p, dt);
       } else if (p.bot) thinkBot(this, p, dt);
-      else if (this.t - p.deadAt > 60000) this.respawn(p);
+      else if (this.t - p.deadAt > 60000 && !waveHeld(this, p)) this.respawn(p);
     }
 
     for (let i = 0; i < this.mobs.length; i++) thinkMob(this, this.mobs[i], dt);
@@ -1250,7 +1274,7 @@ class Sim {
     this.nextBotCheck = this.t + 2000;
     const humans = [];
     let bots = 0;
-    for (const p of this.players.values()) { if (p.bot) bots++; else humans.push(p); }
+    for (const p of this.players.values()) { if (!p.bot) humans.push(p); else if (!p.match) bots++; } // adventurers called to a match are its own
     const want = Math.max(0, this.botTarget - humans.length);
     if (bots < want) {
       const n = Math.min(want - bots, bots < 6 ? 6 : 2);
@@ -1259,7 +1283,7 @@ class Sim {
         spawnBot(this, near ? this.regionOf(near.x, near.z) : null);
       }
     } else if (bots > want) {
-      for (const p of this.players.values()) if (p.bot && p.combatUntil < this.t) { this.removePlayer(p.id); break; }
+      for (const p of this.players.values()) if (p.bot && !p.match && p.combatUntil < this.t) { this.removePlayer(p.id); break; }
     }
   }
 
@@ -1300,7 +1324,11 @@ export function createSim(opts = {}) {
     setBots: (n) => { S.botTarget = Math.max(0, n | 0); S.nextBotCheck = 0; },
     startEvent: (kind, region) => startEvent(S, kind, region),
     bonds: () => partyBonds(S),
+    wars: () => warLedger(S),
+    halls: () => hallsOf(S),
     timeOfDay: () => S.timeOfDay(),
+    regional: () => packYards(S),
+    lands: () => landsOf(S),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
   };

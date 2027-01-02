@@ -1,14 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "records": [
     {
       "id": "p2-streaming-09-coordinate-rebase",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -69,11 +70,12 @@
     },
     {
       "id": "p2-streaming-09-terrain-seams",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -134,11 +136,12 @@
     },
     {
       "id": "p2-streaming-09-cell-readiness",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -200,11 +203,12 @@
     },
     {
       "id": "p2-streaming-09-render-visibility",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -267,11 +271,12 @@
     },
     {
       "id": "p2-streaming-09-interior-handover",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -333,11 +338,12 @@
     },
     {
       "id": "p2-streaming-09-population-nav",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -401,11 +407,12 @@
     },
     {
       "id": "p2-streaming-09-destruction-commit",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -467,11 +474,12 @@
     },
     {
       "id": "p2-streaming-09-replication-interest",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -535,11 +543,12 @@
     },
     {
       "id": "p2-streaming-09-save-recovery",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",
@@ -603,11 +612,12 @@
     },
     {
       "id": "p2-streaming-09-platform-gate",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/17_TECHNICAL_ART/TECHNICAL_ART_STANDARD.md#streaming-and-world-transitions",

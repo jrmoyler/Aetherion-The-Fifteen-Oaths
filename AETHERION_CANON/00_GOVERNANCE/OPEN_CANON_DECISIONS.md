@@ -1,10 +1,12 @@
 # Open canon decisions
 
-All entries below are PROPOSED or UNRESOLVED. The package supplies concrete defaults where useful, but does not claim founder approval. A decision is not blocked merely because prose can be written; production gates below identify what must be approved before irreversible implementation.
+**Update, 2027-01-02 (LOG-012):** the owner approved the proposed handling of every decision below. What needs evidence rather than a yes stays open: rights (DEC-016), devices and measurements (DEC-010, DEC-011, DEC-018, and the tests named elsewhere), and per-image art (DEC-008, DEC-009).
+
+All entries below were PROPOSED or UNRESOLVED when written. The package supplies concrete defaults where useful, but does not claim founder approval. A decision is not blocked merely because prose can be written; production gates below identify what must be approved before irreversible implementation.
 
 | ID | Decision and proposed handling | Required approval / evidence | Dependent work |
 |---|---|---|---|
-| DEC-001 | Meaning of 'last true Unbound' versus an initially Unbound player: distinguish ordinary unpledged status from rare stable multi-binding capacity | Founder accepts distinction or alternative; preserve both locked statements | Opening cinematic, tutorial, history |
+| DEC-001 | Meaning of 'last true Unbound' versus an initially Unbound player: distinguish ordinary unpledged status from rare stable multi-binding capacity | **Resolved 2027-01-02 (LOG-013):** the Archivist was the last Unbound, and now the player is, the only one | Opening cinematic, tutorial, history |
 | DEC-002 | Shared 'Tidal' terminology: oceanic tides and gravitational/celestial tides have a linguistic ancestor without merging institutions | Founder lore approval | Symbols, navigation language, map labels |
 | DEC-003 | Proposed historical calendar, era lengths, named wars and treaties | Founder chronology approval | Dialogue, inscriptions, quest timestamps |
 | DEC-004 | Continental adjacency, watersheds, capitals and route distances | Geography review and approved world scale; relative positions are not final coordinates | Terrain, streaming, traversal pacing |

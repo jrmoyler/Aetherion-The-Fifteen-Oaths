@@ -1,5 +1,6 @@
 // Local, cosmetic residents: where people stand and walk, whom they greet, when they run and when they cheer. Their bodies
 // are townsfolk/people.js. Nothing here enters the network, targeting lists, navmesh or collision registry.
+import { errand, visitYards } from './citizens-yards.js';
 import { OATH_BY_ID, ROUTES, SANCTUARY } from '../../../shared/oaths.js';
 import { makePeople } from './townsfolk/people.js';
 import { makeSpeech } from './townsfolk/speech.js';
@@ -159,11 +160,12 @@ export function initCitizens(ctx) {
     function emit(seed,oathId,job,x,z,yaw,range,city) {
       const existing = previous.get(seed);
       const d = Math.hypot(player.x-(existing?.x ?? x),player.z-(existing?.z ?? z));
-      if (d > radius) return;
+      if (d > radius) return null;
       const person = existing ?? resident(seed,oathId,job,x,z,yaw,range,city);
       // Keep the cast stable around the edge of a crowded square.
       person.priority = existing && person.stage!=='calm' ? Math.min(0,d-20) : d - (existing ? 7 : 0);
       candidates.push(person);
+      return person;
     }
     for (const city of cities) {
       if (Math.hypot(player.x-city.center[0],player.z-city.center[1]) < SANCTUARY.cityRadius+radius)
@@ -171,6 +173,7 @@ export function initCitizens(ctx) {
     }
     visitRoads(player,radius+24,emit);
     visitWards(ctx,player,radius,emit,trades);
+    visitYards(ctx,emit);
     candidates.sort((a,b)=>a.priority-b.priority);
     for (const p of active) if (p.stage!=='calm') away.set(p.seed,time+12);
     if (away.size>200) away.clear();
@@ -509,6 +512,16 @@ export function initCitizens(ctx) {
   function live(person,player,dt,looking) {
     const d = person.distance, gaze = arc(toward(person,player.x,player.z)-person.yaw), {tone,n} = regardOf(person.oathId);
     person.run = false;
+    if (person.follow) { // somebody with an errand keeps to it: a carter beside the cart, a family behind whoever leads them
+      const to = errand(person.follow), far = distance(person,to);
+      person.run = far>5;
+      if (far<.5 || travel(person,to,.5,person.run ? 5.6 : 2.7,player,dt)) {
+        stand(person,to.yaw ?? toward(person,player.x,player.z),player,dt);
+        if (person.business<=0 && to.busy) { person.business = 3.5+person.phase%3; person.cue = 'interact'; }
+        if (to.say && d<5 && person.cooldown<=0 && time-(spoke.any ?? -99)>1.6) { person.cooldown = 22+person.phase; if (speech.say(person,to.say)!==false) spoke.any = time; }
+      }
+      return;
+    }
     if (looking) {
       // Whoever was walking stops for a look, unless they are the sort who never do.
       if (person.range && person.temper.curious<.3 && !person.retreat) wander(person,player,dt); else stand(person,time>person.faceAt ? toward(person,person.gx,person.gz) : person.yaw,player,dt);
@@ -524,7 +537,7 @@ export function initCitizens(ctx) {
         // Greet whoever walks up: turn to them, bow, and mostly say something.
         person.pause = 2.6; person.heading = person.yaw+gaze; person.cue = 'emote_bow'; person.restless = time+4;
         if (tone>.2 && person.phase%1<.8) utter(person,n && person.temper.way<.7 ? 'hailed':'warm',{n});
-        else if (person.phase%1<.7 && time-(spoke.any ?? -99)>1.6 && speech.say(person,lineFor(person.job,'calm',person.phase*7+time/9,person.trade))!==false) spoke.any = time;
+        else if (person.phase%1<.7 && time-(spoke.any ?? -99)>1.6 && speech.say(person,lineFor(person.job,person.phase%.4<.16 && you?.saga?.fragments?.length>=5 ? 'bearer':'calm',person.phase*7+time/9,person.trade))!==false) spoke.any = time;
       }
     } else if (person.business<=0 && !person.range && d<26) {
       person.business = 9 + person.phase;
@@ -614,6 +627,8 @@ export function initCitizens(ctx) {
     hosts.update(span,player,reduced,danger,time);
   },45);
   return {
+    /** Who is about, for what they leave behind (ground/marks.js). Read only. */
+    get folk() { return active; },
     stats: () => ({
       capacity, active:active.length,
       residents:active.map(({seed,job,oathId,x,y,z,yaw,pace,look,city,stage,gaze,startle,covered,hidden})=>

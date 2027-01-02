@@ -3,24 +3,23 @@ import { combatFloor } from './surface.js';
 // Client-side prediction: cooldown/mana pre-checks against the latest `net:you`, local anticipation VFX and
 // animation the instant a slot is pressed, then `{t:'cast'}` to the server. Server events resolve visuals
 // for everyone else (cast/hit/heal/status/death/interrupt/fail). See game/CONTRACTS.md.
-import { Vector3, Vector2, Raycaster, Color } from 'three';
+import { Vector3, Vector2, Raycaster } from 'three';
 import { hotbarFor, ABILITY_BY_ID } from '@shared/abilities.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { HitFlashes, StatusVisuals } from './feedback.js';
+import { StatusVisuals } from './feedback.js';
+import { HitFlashes, flashOfHit } from '../three/hit-flash.js';
+import { gloom } from '../three/postprocessing.js';
 import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
-import { ActionBuffer, ContactGate, reconcileCooldown } from './timing.js';
+import { ActionBuffer, PRESS_BUFFER_MS, ContactGate, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
 import { SHOT, basicFor, strikeClips } from '@shared/signatures.js';
 import { assessLock, compareLocks, lockReach } from './targeting.js';
 import { createContacts } from './matrix-contact.js';
 import { createJuice } from './juice.js';
+import { prefs } from '../ui/prefs.js';
 
-const ELEMENT_FLASH = {
-  fire: '#ff8a3c', frost: '#bfefff', storm: '#cfe0ff', water: '#8fe6ff', earth: '#ffd7a0', wind: '#e6fbff', nature: '#c8ff9a', poison: '#b6ff3d',
-  light: '#fff4c0', cosmic: '#d8b8ff', shadow: '#b48cff', blood: '#ff5a6a', arcane: '#e0a8ff', time: '#ffe0a0', tech: '#a8f0ff',
-};
 const STEP_IN = 1.5; // metres a basic melee strike may close by itself
 const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
@@ -31,7 +30,7 @@ export async function init(ctx) {
     hotbar: [], target: null, cooldowns: {}, castBar: null, gcdUntil: 0,
     you: null, character: ctx.character ?? null, combo: 0,
   };
-  const flashes = new HitFlashes();
+  const flashes = new HitFlashes({ gain: () => ctx.flashScale ?? 1, calm: () => !!(prefs.get('reduceMotion') || ctx.actors?.orbit?.reducedMotion), dark: () => gloom(ctx.scene?.fog?.color) });
   const contacts = createContacts(ctx);
   const statuses = new StatusVisuals(ctx);
   const localCasts = new Map(); // slot -> {t, handle, ability}
@@ -39,7 +38,7 @@ export async function init(ctx) {
   const recentFxBySrc = new Map(); // src -> t (a cast effect already showed an impact)
   const lastImpactAt = new Map(); // dst -> t
   let toastAt = -Infinity;
-  const actionBuffer = new ActionBuffer(250);
+  const actionBuffer = new ActionBuffer(PRESS_BUFFER_MS);
   let release = null, nextHeldScan = 0, stepIn = null;
   let pruneAt = 0;
   const cancelRelease = () => { release = null; };
@@ -303,7 +302,7 @@ export async function init(ctx) {
     if (slot === 0 && ctx.prowess?.tryFinish?.()) return true; // an attack press on a broken foe finishes it
     const now = nowMs(), remaining = readyAt(slot) - now;
     if (remaining > 0 && remaining <= actionBuffer.windowMs && player()?.alive !== false) {
-      actionBuffer.push(slot, now); return false;
+      actionBuffer.push(slot, now, remaining); return false;
     }
     actionBuffer.clear();
     return cast(slot);
@@ -399,7 +398,7 @@ export async function init(ctx) {
     const weaponFeel = selfSrc && !e.dot && String(e.ability ?? '').startsWith('basic/') ? state.hotbar[0]?.feel ?? null : null;
     try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
-    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo, weight: feel.tier?.number ?? 1 });
+    else if (amount > 0) bus.emit('combat:floater', { id: e.dst, x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo, weight: feel.tier?.number ?? 1 });
     if (e.block) bus.emit('combat:floater', { x: hx, y: hy + 0.5, z: hz, text: 'Blocked', kind: 'status', element, taken: selfDst }); // arsenal-client
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
@@ -410,7 +409,7 @@ export async function init(ctx) {
     if (e.rx) bus.emit('combat:floater', {
       x: hx, y: hy + .6, z: hz, text: e.rx, kind: 'status', own: selfSrc, element,
     });
-    if (dst && (amount > 0 || e.absorbed)) flashes.flash(dst, new Color(ELEMENT_FLASH[element] ?? '#ffffff'), e.crit ? 1 : e.dot ? 0.35 : 0.75, e.crit ? 0.26 : e.dot ? 0.12 : 0.18, !e.dot);
+    const pop = dst && flashOfHit(e, dst); if (pop) flashes.flash(dst, pop);
     // Anchor a restrained impact to the confirmed victim. Predicted travel effects
     // cannot suppress all subsequent hits from this caster for three seconds.
     const castShown = e.src != null && now - (recentFxBySrc.get(e.src) ?? -1e9) < 3000 && !e.dot;
@@ -581,6 +580,5 @@ export async function init(ctx) {
     isEnemy: (id) => isEnemy(actorOf(id)),
     /** Hold these actors' animation for a breath (hit-stop). */
     hold: (ids, ms) => juice?.freeze(ids, ms),
-    flash: (actor, color, s, d) => flashes.flash(actor, color ?? new Color(0xffffff), s, d),
   };
 }

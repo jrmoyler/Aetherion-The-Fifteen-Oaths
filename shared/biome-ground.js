@@ -26,6 +26,17 @@ export function groundMaterialAt(x, z) {
   if (s.h < SEA_LEVEL + .6) return 'sand';
   return BIOME_GROUND[regionAt(x, z).biome] ?? 'soil';
 }
+/** From here up the terrain's `plaza` weight means streets and yards. Below it, it only says a city is near: it fades out 270 m from the square. */
+export const PAVED = .7;
+/** What a foot meets at a position. groundMaterialAt calls everything within reach of a city marble; this calls it what it is. */
+export function footingAt(x, z) {
+  const s = sampleTerrain(x, z, scratch);
+  if (s.lava > .12) return 'basalt';
+  if (s.plaza > PAVED) return 'marble';
+  if (s.roadW > .5) return 'stone';
+  if (s.h < SEA_LEVEL + .6) return 'sand';
+  return BIOME_GROUND[regionAt(x, z).biome] ?? 'soil';
+}
 export const climateAt = (x, z) => BIOME_CLIMATE[regionAt(x, z).biome] ?? BIOME_CLIMATE.meadow;
 
 /** Short reading of a surface sample for the HUD, or '' when the ground is unremarkable. */

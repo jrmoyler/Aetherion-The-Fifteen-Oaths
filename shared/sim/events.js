@@ -1,9 +1,10 @@
 // Dynamic world events: regional storms, meteor showers, a roaming world boss, and canon
-// "surge" events (WORLD_EVENT_REGISTRY: contain an eruption, restore a relay link, ...).
+// "surge" events: the fifteen regional events of WORLD_EVENT_REGISTRY, whose yards, jobs and crews are regional.js.
 // Announced with `system` events and described for clients with `world` events.
 import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
-import { CANON_EVENTS, WARDS } from './data.js';
+import { CANON_EVENTS } from './data.js';
+import * as regional from './regional.js';
 import { createMob, engage } from './mobs.js';
 import { heraldScript } from './bosses.js';
 import { schedule } from './combat.js';
@@ -27,6 +28,15 @@ function pickRegion(S) {
   const humans = [...S.players.values()].filter((p) => !p.bot);
   if (humans.length && S.rng() < 0.75) return S.regionOf(...(() => { const p = S.rng.pick(humans); return [p.x, p.z]; })());
   return S.rng.pick(OATHS).id;
+}
+
+/** The first event a world sees, and every other one after it, is a regional event where somebody is there to answer it. */
+function nextUp(S) {
+  const W = S.world, turn = W.turn = (W.turn ?? 0) + 1; let region = pickRegion(S);
+  // Where nobody is waiting for it, trouble starts under the sky its record blames.
+  if (turn % 2 && !regional.linked(S, region) && ![...S.players.values()].some((p) => !p.bot && S.regionOf(p.x, p.z) === region)) region = OATHS.map((o) => o.id).filter((o) => regional.linked(S, o) && !regional.settling(S, o))[S.regional.rng.int(0, 3)] ?? region;
+  if (turn % 2 && !W.active.some((e) => e.kind === 'surge') && !regional.settling(S, region) && regional.siteOf(S, region)) return ['surge', region];
+  return [S.rng.pick(KINDS.slice(0, 3)), region];
 }
 
 export function startEvent(S, kind = S.rng.pick(KINDS), region = pickRegion(S)) {
@@ -57,22 +67,12 @@ export function startEvent(S, kind = S.rng.pick(KINDS), region = pickRegion(S)) 
     ev.mob = boss.id; ev.until = S.t + 900000;
     S.system(`The Herald of ${o.name} walks the road toward ${nb.name}. Oathbound, gather!`);
   } else if (kind === 'surge') {
-    const camps = S.camps.filter((c) => c.oath === region && c.level <= 14);
-    const c = camps.length ? S.rng.pick(camps) : S.camps.find((x) => x.oath === region);
-    const roster = CREATURES.filter((x) => x.oath === region && (x.role === 'veteran' || x.role === 'elite'));
-    ev.mobs = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const def = roster[i % 3 === 0 ? 1 : 0] ?? roster[0];
-      const m = createMob(S, def.id, c.x + Math.cos(a) * 9, c.z + Math.sin(a) * 9, Math.max(3, c.level + 1), { fields: { temp: true, respawnMs: 0, surge: ev.id } });
-      ev.mobs.push(m.id);
-    }
-    ev.x = c.x; ev.z = c.z; ev.until = S.t + 600000; ev.text = CANON_EVENTS[o.index - 1];
-    S.system(`${o.name}: Oathbound are needed to ${ev.text} near ${WARDS[o.index - 1]}!`);
+    ev.text = CANON_EVENTS[o.index - 1];
+    regional.begin(S, ev);
   }
   S.world.active.push(ev);
   // connect: id, the place and (for a Herald) the creature, so maps can mark it and say how far it is
-  S.ev({ type: 'world', kind, region, state: 'start', id: ev.id, until: wall(S, ev.until), ...eventSpot(S, ev), mob: ev.mob ?? null, text: ev.text ?? null }, 0, 0, true);
+  S.ev({ type: 'world', kind, region, state: 'start', id: ev.id, until: wall(S, ev.until), ...eventSpot(S, ev), mob: ev.mob ?? null, text: ev.text ?? null, ...regional.facts(S, ev) }, 0, 0, true);
   return ev;
 }
 
@@ -84,16 +84,12 @@ function endEvent(S, ev, success) {
     if (m && m.alive) S.despawnMob(m);
     S.system(success ? `The Herald of ${o.name} has fallen!` : `The Herald of ${o.name} vanishes into the haze.`);
   } else if (ev.kind === 'surge') {
-    for (const id of ev.mobs) { const m = S.ents.get(id); if (m && m.alive) S.despawnMob(m); }
-    if (success) {
-      S.system(`${o.name} is secure: the Oathbound managed to ${ev.text}.`);
-      S.pgrid.forEachNear(ev.x, ev.z, 120, (p) => { if (p.alive) { p.gold += 40 + p.lvl * 5; S.giveXp(p, 60 + p.lvl * 25); S.evTo(p, { type: 'loot', id: p.id, gold: 40 + p.lvl * 5, items: [] }); } });
-    } else S.system(`The surge near ${WARDS[o.index - 1]} subsides.`);
+    regional.finishEvent(S, ev, !!success);
   } else {
     if (ev.kind === 'storm' && S.world.storm === ev.region) S.world.storm = null;
     S.system(`The ${ev.kind === 'storm' ? 'storm' : 'meteor shower'} over ${o.name} passes.`);
   }
-  S.ev({ type: 'world', kind: ev.kind, region: ev.region, state: 'end', id: ev.id, success: !!success }, 0, 0, true);
+  S.ev({ type: 'world', kind: ev.kind, region: ev.region, state: 'end', id: ev.id, success: !!success, until: wall(S, S.regional?.after.get(ev.region)?.mendUntil ?? S.t) }, 0, 0, true);
 }
 
 /** Metres from the middle of a crater (it burns out to six) that still count as being there, and what one hero can carry off. */
@@ -118,7 +114,7 @@ export function tickEvents(S) {
   const W = S.world;
   if (S.t >= W.nextAt) {
     W.nextAt = S.t + W.interval[0] + S.rng() * (W.interval[1] - W.interval[0]);
-    if (W.active.length < 2) startEvent(S);
+    if (W.active.length < 2) startEvent(S, ...nextUp(S));
   }
   for (const ev of [...W.active]) {
     if (ev.falls) starIron(S, ev);
@@ -141,7 +137,7 @@ export function tickEvents(S) {
       const m = S.ents.get(ev.mob);
       if (!m || !m.alive) { endEvent(S, ev, true); continue; }
     }
-    if (ev.kind === 'surge' && ev.mobs.every((id) => !S.ents.get(id)?.alive)) { endEvent(S, ev, true); continue; }
+    if (ev.kind === 'surge') { const out = regional.step(S, ev); if (out !== undefined) endEvent(S, ev, out); continue; }
     if (S.t >= ev.until) endEvent(S, ev, false);
   }
 }
@@ -152,5 +148,5 @@ export function eventSpot(S, e) {
   const m = e.mob ? S.ents.get(e.mob) : null, c = OATH_BY_ID[e.region].center;
   return { x: Math.round(m?.x ?? e.x ?? c[0]), z: Math.round(m?.z ?? e.z ?? c[1]) };
 }
-export const activeEvents = (S) => S.world.active.map((e) => ({ id: e.id, kind: e.kind, region: e.region, until: wall(S, e.until), ...eventSpot(S, e), mob: e.mob ?? null, text: e.text ?? null }));
+export const activeEvents = (S) => S.world.active.map((e) => ({ id: e.id, kind: e.kind, region: e.region, until: wall(S, e.until), ...eventSpot(S, e), mob: e.mob ?? null, text: e.text ?? null, ...regional.facts(S, e) }));
 export { engage };

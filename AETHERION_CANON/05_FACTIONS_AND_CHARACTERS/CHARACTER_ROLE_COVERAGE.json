@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -19,11 +20,12 @@
       ],
       "authored_scope": "Locked successor/Archivist opening plus proposed named sponsor and civic witness.",
       "production_gap": "Exact performance, player customization and Archivist design remain approval gaps.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -49,11 +51,12 @@
       ],
       "authored_scope": "All fifteen leaders have concrete motivations, contradictions and settlement-linked personal outcomes.",
       "production_gap": "Final casting, faces and fully written dialogue remain production work.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -81,11 +84,12 @@
       ],
       "authored_scope": "All fifteen civic counterpoints have occupation, visuals, equipment, voice, conflicts and individual outcomes.",
       "production_gap": "Additional neighborhood population and ambient schedules remain unbuilt.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     },
     {
@@ -97,11 +101,12 @@
       ],
       "authored_scope": "Oda Kesh recurs in three optional audit/uncertainty/final-plan quests, with actual choices producing colleague or respected-rival outcomes.",
       "production_gap": "Encounter presentation, dialogue performance, scheduling and service UI remain unbuilt; the authored recurring role is complete.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -113,11 +118,12 @@
       ],
       "authored_scope": "Una Brin teaches safe control, compares legitimate design tradeoffs and then hands authority back to the learner across two optional quests with concrete outcomes.",
       "production_gap": "Tutorial runtime, performance, teaching props and approved individual art remain production work. Other occupational teachers are not counted as completed mentor arcs.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -133,11 +139,12 @@
       ],
       "authored_scope": "Named living encounter roles and Helia's explicit custody overreach supply concrete conditional opposition.",
       "production_gap": "AI, nonlethal encounter implementation and final performance are unvalidated.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -180,11 +187,12 @@
       ],
       "authored_scope": "Quest registry links initiation, regional, civic-review and side-story objectives to these actual people.",
       "production_gap": "Delivery UI, scene blocking and quest runtime remain proposed.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     },
     {
@@ -201,11 +209,12 @@
       ],
       "authored_scope": "Ivo repairs cooling works, Pella surveys, Tovin breeds seeds, Bram operates an assay booth, Seli runs a market stall and Una teaches maintenance.",
       "production_gap": "Specific shop inventories, prices and profession interfaces are not implemented.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -217,11 +226,12 @@
       ],
       "authored_scope": "Dessa Rowan has a specific animal-refusal and transport-contract arc, source-linked training references and an optional care desk tied to existing Graft creature concepts.",
       "production_gap": "Individual concept art, mount-care AI, animation, welfare feedback and service implementation are unbuilt.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ]
     },
     {
@@ -235,11 +245,12 @@
       ],
       "authored_scope": "Tarin Esh is a travelling, personally Rime-bound courier-historian whose limited dispatch evidence intersects the Archivist's history. He explicitly is not another true Unbound or successor.",
       "production_gap": "Travel schedule, route scenes, approved individual art and performances remain unbuilt; secret cosmology and the Archivist's motives stay unresolved.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-SHARED-APPROVAL"
       ]
     }
   ]

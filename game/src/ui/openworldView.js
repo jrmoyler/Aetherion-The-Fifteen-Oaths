@@ -1,11 +1,13 @@
 // What the Covenant, Craft and Camp screens and the saga journal say, as plain data: no DOM, no clock of its own, no network.
 // The words of a refusal come from the same tables the simulation refuses with (shared/covenant.js, shared/crafting.js).
+import { warAction } from './warsView.js';
 import { questMarker } from './kiln-markers.js';
-import { OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
+import { MAX_LEVEL, OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
+import { UNLOCK_BY_ID, campsFor } from '../../../shared/unlocks.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 import {
   ATTUNE_TIERS, HIGH_STANDING, MAX_ACCORDS, MAX_LEARNED, RANKS, RANK_BY_ID, STANDING_TIERS, accordShare, accordTerms, foreignSlotsFor,
-  learnRequirements, nextTierXp, relation, standingTier, unmetTerms,
+  learnRequirements, nextTierXp, relation, standingTier, unmetTerms, tooManyOaths, TWO_OATHS,
 } from '../../../shared/covenant.js';
 import {
   CAMP_MAX, MATERIALS, RECIPES, SKILL_MAX, STORAGE_MAX, STRUCTURES, skillXpFor, structureCost,
@@ -144,6 +146,7 @@ export function foreignLoadout(you, own) {
     refuse(ids) {
       const held = ids.map((id) => learned.find((t) => t.id === id) ?? null), used = held.filter(Boolean).length;
       if (used > limit) return `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now, and this draft holds ${used}. ${slotGrowth(cov, own, level).split('. ').slice(1).join('. ')}`.trim();
+      if (tooManyOaths(own, ids, you.loadout ?? [])) return TWO_OATHS;
       if (held[4] && !canUlt(held[4].oath)) return `${held[4].name} can be your signature only when you have mastered ${held[4].element} and hold an accord or ${HIGH_STANDING} standing with ${held[4].realm}.`;
       return '';
     },
@@ -191,7 +194,7 @@ function outcome(r) {
 export function wildsView(wilds, camp, { now = 0, region = null } = {}) {
   if (!wilds) return null;
   const have = wilds.materials ?? {}, hand = new Set(camp?.stations ?? []), skill = wilds.skills?.crafting ?? 1;
-  const atOath = camp?.camps?.find((c) => c.id === camp.nearCamp)?.oath ?? null;
+  const atOath = camp?.roof ?? camp?.camps?.find((c) => c.id === camp.nearCamp)?.oath ?? null;
   const recipes = Object.entries(RECIPES).map(([id, r]) => {
     const inputs = Object.entries(r.in).map(([m, n]) => ({ id: m, name: materialName(m), need: n, have: num(have[m]), ok: num(have[m]) >= n }));
     const max = Math.min(20, ...inputs.map((i) => Math.floor(i.have / i.need)));
@@ -220,40 +223,34 @@ export function wildsView(wilds, camp, { now = 0, region = null } = {}) {
 
 // ---------------------------------------------------------------------------------------------- camp
 /** pos = {x, z} for distances. */
-export function campView(camp, wilds, pos = null) {
+export function campView(camp, wilds, pos = null, level = MAX_LEVEL) {
   if (!camp) return null;
   const have = wilds?.materials ?? {};
   const camps = (camp.camps ?? []).map((c) => {
-    const near = c.id === camp.nearCamp;
-    const parts = Object.entries(STRUCTURES).filter(([k]) => k !== 'camp').map(([id, def]) => {
+    const near = c.id === camp.nearCamp, old = c.id === 'old-camp'; // nobody raised the old camp and nobody adds to it
+    const parts = Object.entries(STRUCTURES).filter(([k]) => k !== 'camp' && (!old || c.parts.includes(k))).map(([id, def]) => {
       const cost = Object.entries(structureCost(id, c.oath)).map(([m, n]) => ({ id: m, name: materialName(m), need: n, have: num(have[m]), ok: num(have[m]) >= n }));
       const built = c.parts.includes(id), wants = def.needs.filter((k) => !c.parts.includes(k)).map((k) => STRUCTURES[k].name), short = cost.filter((i) => !i.ok);
-      const why = built ? '' : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? wanting(short) : !near ? 'Stand at the camp to build.' : '';
-      return { id, name: def.name, text: def.text, cost, built, why, ready: !built && !why };
+      const why = built ? '' : num(def.lvl) > level ? `Opens at level ${def.lvl}.` : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? wanting(short) : !near ? 'Stand at the camp to build.' : '';
+      return { id, name: def.name, text: def.text, cost, built, locked: !built && num(def.lvl) > level, why, ready: !built && !why };
     });
-    return { id: c.id, kind: c.kind, oath: c.oath, realm: realmName(c.oath), level: c.level, mine: c.mine, wake: c.wake, near, x: c.x, z: c.z, parts,
+    return { id: c.id, kind: c.kind, oath: c.oath, realm: realmName(c.oath), level: c.level, mine: c.mine, old, title: old ? 'The old camp' : c.mine ? `Camp in ${realmName(c.oath)}` : `A friend's camp in ${realmName(c.oath)}`, canWatch: c.mine && near && level >= UNLOCK_BY_ID.watch.level && c.parts.includes('fire'), wake: c.wake, near, x: c.x, z: c.z, parts,
       distance: pos ? Math.round(Math.hypot(c.x - pos.x, c.z - pos.z)) : null,
       rest: `Rest restores you and lasts ${10 + (c.parts.includes('fire') ? 5 : 0) + (c.parts.includes('shelter') ? 10 : 0)} minutes.` };
   }).sort((a, b) => b.near - a.near || b.mine - a.mine || num(a.distance) - num(b.distance));
   const mine = camps.filter((c) => c.mine), store = camp.storage ?? {}, stored = Object.values(store).reduce((a, b) => a + b, 0);
-  const kits = num(have['camp-kit']);
+  const kits = num(have['camp-kit']), most = campsFor(level, CAMP_MAX);
   return {
-    camps, count: mine.length, max: CAMP_MAX, kits, canPlace: kits > 0 && mine.length < CAMP_MAX,
-    placeText: mine.length >= CAMP_MAX ? `You keep ${CAMP_MAX} camps already. Strike one before you pitch another.` : kits ? `${kits} Camp Kit${kits > 1 ? 's' : ''} ready.` : 'You carry no Camp Kit. Four Timber and four Fibre make one, by hand.',
+    camps, count: mine.length, max: most, kits, canPlace: kits > 0 && mine.length < most,
+    placeText: mine.length >= most ? `You keep ${most} camps already. Strike one before you pitch another.` : kits ? `${kits} Camp Kit${kits > 1 ? 's' : ''} ready.` : 'You carry no Camp Kit. Four Timber and four Fibre make one, by hand.',
     storage: { open: camps.some((c) => c.near && c.mine), used: stored, max: STORAGE_MAX,
       rows: Object.keys(MATERIALS).filter((m) => num(store[m]) || num(have[m])).map((m) => ({ id: m, name: materialName(m), held: num(have[m]), stored: num(store[m]) })) },
   };
 }
 
-/** The next useful thing at a camp, for its prompt line. */
-export function nextPart(camp, wilds, id) {
-  const c = campView(camp, wilds)?.camps.find((k) => k.id === id);
-  return c?.parts.find((p) => p.ready || (!p.built && p.why === 'Stand at the camp to build.')) ?? null;
-}
-
 // ---------------------------------------------------------------------------------------------- saga
-export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Realm reviews', road: 'Roads between realms' };
-const BOOK_ORDER = ['main', 'clan', 'arc', 'road', 'review'];
+export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Realm reviews', road: 'Roads between realms', company: 'People you travel with' };
+const BOOK_ORDER = ['main', 'clan', 'company', 'arc', 'road', 'review'];
 /**
  * you.saga ready to read. Tales are gathered into books: an act, your clan, a realm's arc, a road, the reviews.
  * lore: the saga's own index (QUEST_BY_ID, CHOICES) once it has been fetched, for the names of finished tales and of choices.
@@ -272,10 +269,10 @@ export function sagaView(saga, { lore = null, level = 0 } = {}) {
   };
   const active = (saga.active ?? []).map((q) => ({ ...shape(q), tracked: q.id === saga.tracked, count: q.need > 1 ? `${q.progress} of ${q.need}` : '', choice: q.choice?.options?.length ? q.choice : null,
     // A decision is spoken to a person: until the player stands before them, say who and where.
-    meet: q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
+    meet: q.kind === 'check' ? `Say what you found to ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
   const available = (saga.available ?? []).map(shape);
   return {
-    act: saga.act ?? 1, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
+    act: saga.act ?? 1, fragments: saga.fragments ?? null, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
     done: [...(saga.done ?? [])].reverse().map((id) => {
       const q = lore?.QUEST_BY_ID?.[id], key = q?.steps.find((s) => s.do === 'choose' && saga.choices?.[s.key])?.key;
       return { id, title: q?.title ?? null, choice: (key && lore.CHOICES[key]?.opts[saga.choices[key]]?.label) || null };
@@ -287,7 +284,13 @@ export function sagaObjective(saga) {
   const q = saga?.active?.find((k) => k.id === saga.tracked) ?? null;
   if (!q || !Number.isFinite(q.waypoint?.x) || !Number.isFinite(q.waypoint?.z)) return null;
   return { id: `saga:${q.id}`, title: q.title, saga: true, marker: questMarker(q), chapter: q.title, objective: q.objective, text: q.objective, progress: q.progress ?? 0, goal: q.need ?? 1, done: false,
-    kind: { talk: 'talk', choose: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
+    kind: { talk: 'talk', choose: 'talk', check: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
+}
+
+/** The rite a hero has taken up, set among the quests. They asked for it a moment ago, so it leads until it is done or put down. */
+export function riteObjective(now) {
+  if (!now || !Number.isFinite(now.at?.x) || !Number.isFinite(now.at?.z)) return null;
+  return { id: 'rite:now', title: now.title, saga: true, follow: true, marker: questMarker({ kind: now.way === 'trial' ? 'kill' : 'visit' }), chapter: now.title, objective: now.line, text: now.line, progress: 0, goal: 1, done: false, kind: now.way === 'trial' ? 'kill' : 'interact', waypoint: { label: 'The proving ground', ...now.at } };
 }
 
 // ---------------------------------------------------------------------------------------------- notices
@@ -311,6 +314,19 @@ export function covenantNotices(prev, next, own) {
 }
 
 // ---------------------------------------------------------------------------------------------- the prompt in the world
+/** The yard of a regional event (shared/sim/regional.js): the heart, the post, the posts out in the country and the jobs. */
+function workAction(e, you) {
+  const r = you?.regional, send = { t: 'interact', id: e.id }, say = (label) => ({ label, send }), load = num(r?.load?.length);
+  if (r?.work) return { label: r.work.id === e.id ? 'Working. Stay close.' : 'You are busy with something', idle: true };
+  if (e.sub.startsWith('heart')) return e.stage === 'scarred' ? say(`Help rebuild the ${e.name} (3 timber, 3 stone, or 25 coins)`) : null;
+  if (e.sub === 'post') return say(load ? 'Set down what you brought' : 'Ask what is needed');
+  if (e.sub === 'detour') return say('Read the way round');
+  if (e.stage !== 'open' || e.sub === 'trestle') return null;
+  if (e.sub === 'survey') return say(`Read ${e.name}`);
+  if (e.act === 'carry') return load >= 2 ? { label: 'Your hands are full', idle: true } : say(`${e.verb} the ${e.noun}`);
+  if (e.act === 'judge') return say(r?.read?.includes(e.id) ? `${e.verb}: ${e.name}` : `Look at ${e.name.replace(/^The /, 'the ')}`);
+  return say(`${e.verb} the ${e.noun}`);
+}
 const NODE_VERB = { timber: 'Cut', fibre: 'Cut', herb: 'Pick', stone: 'Break', ore: 'Mine', vein: 'Gather' };
 /** What the interact key would do with a world object: {label, op} or null when nothing useful. e is an entity with k 'o'. */
 export function objectAction(e, you, now = 0) {
@@ -324,8 +340,19 @@ export function objectAction(e, you, now = 0) {
     const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
     return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
   }
+  if (e.obj === 'work') return workAction(e, you);
+  if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
+  if (e.obj === 'matter') return { label: `Study the ${e.name}`, open: 'elements', about: e.sub };
+  if (e.obj === 'rite') {
+    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return { label: `Strike the ${e.name}`, send: { t: 'interact', id: e.id } };
+    return label ? { label, send: { t: 'interact', id: e.id } } : now?.oath === e.oath || e.sub !== 'store' ? null : { label: 'Look over the proving ground', send: { t: 'interact', id: e.id } };
+  }
+  if (e.obj === 'war') return warAction(e, you);
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
+  if (e.obj === 'home') return { label: Object.values(you?.home?.homes ?? {}).some((h) => h.id === e.id) ? 'Your home' : e.name, open: 'home' };
+  if (e.obj === 'bank') return { label: 'Let down a line', open: 'trades' };
+  if (e.obj === 'yard') return { label: `The ${e.name}`, open: 'trades' };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };
   return null;
 }

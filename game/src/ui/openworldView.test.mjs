@@ -115,3 +115,27 @@ test('damaged town property offers mending at its price; sound pieces offer noth
   assert.match(V.objectAction(e, rich).label, /^Raise the potter's jars \(\d (stone|timber)/);
   assert.match(V.objectAction({ ...e, stage: 'cracked' }, {}).label, /^Mend the potter's jars \(6 coins\)$/);
 });
+
+test('a regional yard says what each thing in it wants, and is quiet when there is nothing to do', () => {
+  const at = (sub, more, regional = {}) => V.objectAction({ id: 'reg-1', k: 'o', obj: 'work', sub, oath: 'oath-01', name: 'The North Vent', ...more }, { regional: { load: [], read: [], work: null, ...regional } }, 0);
+  assert.equal(at('heart-1', { stage: 'failing' }), null);
+  assert.match(at('heart-1', { stage: 'scarred' }).label, /rebuild/);
+  assert.equal(at('post', {}).label, 'Ask what is needed');
+  assert.equal(at('post', {}, { load: ['a'] }).label, 'Set down what you brought');
+  assert.equal(at('vent', { stage: 'open', act: 'fix', verb: 'Brace', noun: 'vent' }).label, 'Brace the vent');
+  assert.equal(at('vent', { stage: 'done', act: 'fix', verb: 'Brace', noun: 'vent' }), null);
+  assert.equal(at('folk', { stage: 'open', act: 'carry', verb: 'Lead', noun: 'family' }, { load: ['a', 'b'] }).idle, true);
+  assert.equal(at('model', { stage: 'open', act: 'judge', verb: 'Open' }).label, 'Look at the North Vent');
+  assert.equal(at('model', { stage: 'open', act: 'judge', verb: 'Open' }, { read: ['reg-1'] }).label, 'Open: The North Vent');
+  assert.equal(at('vent', { stage: 'open', act: 'fix' }, { work: { id: 'x' } }).idle, true);
+});
+test('pacts: matter opens its page, a yard says only what this hero can do there, and the rite stands among the quests', async () => {
+  const { objectAction, riteObjective } = await import('./openworldView.js');
+  assert.deepEqual(objectAction({ k: 'o', obj: 'matter', sub: 'ice', name: 'ice block' }, {}), { label: 'Study the ice block', open: 'elements', about: 'ice' });
+  const part = { k: 'o', obj: 'rite', sub: 'part', oath: 'oath-03', n: 2, id: 'rite-03-2' }, now = { oath: 'oath-03', way: 'order', title: 'T', line: 'L', at: { x: 1, z: 2 }, labels: ['Begin again', 'Ground the line', null] };
+  assert.equal(objectAction(part, {}), null); assert.equal(objectAction(part, { rites: { now } }), null);
+  assert.deepEqual(objectAction({ ...part, n: 1, id: 'rite-03-1' }, { rites: { now } }), { label: 'Ground the line', send: { t: 'interact', id: 'rite-03-1' } });
+  assert.equal(objectAction({ ...part, sub: 'anchor', n: 9, name: 'rime pillar' }, {}).label, 'Strike the rime pillar');
+  assert.equal(objectAction({ ...part, sub: 'store', n: 0 }, {}).label, 'Look over the proving ground');
+  assert.equal(riteObjective(null), null); assert.equal(riteObjective({ title: 'x' }), null); assert.equal(riteObjective(now).waypoint.x, 1);
+});

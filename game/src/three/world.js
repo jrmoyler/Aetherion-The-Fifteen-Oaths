@@ -3,11 +3,12 @@ import { createLean } from './lean.js';
 import { approachWeight } from '../../../shared/road-approaches.js';
 import { streamRoads } from './roadDistricts.js';
 import { streamEstates } from './estates.js';
-import { cultivated } from '@shared/estates.js';
+import { cleared as cultivated } from '@shared/home-ground.js';
+import { openField } from '@shared/estates.js';
 import * as THREE from 'three';
 import {planningOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
-import {regionAt} from '@shared/oaths.js';
+import {regionAt,HALL_X} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
 import {paintGround,updateRealmGround} from './realmGround.js';
 import {buildSanctuaries} from './worldArchitecture.js';
@@ -20,6 +21,7 @@ import {createDeferredCover,detailRanges,rockShadows} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
 import {createRoadside} from './roadside.js';
 import {createGroundAtlas} from './ground/ground-atlas.js';
+import {initWeathering} from './weathering.js';
 import {growthAt} from './ground/growth.js';
 import {createGrass} from './ground/grass.js';
 const TILE=160;
@@ -46,7 +48,7 @@ export async function initWorld(ctx){
   const terrainMat=terrainMaterial(ctx.quality?.name);
   const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);
-  const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), grass=canvas?createGrass(ctx,atlas,wind):null;
+  const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), weathering=initWeathering(ctx.quality,canvas?atlas:null), grass=canvas?createGrass(ctx,atlas,wind):null;
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
   // Bare rock as the terrain paints it on a face, for the buttresses that stand in one.
@@ -164,7 +166,7 @@ export async function initWorld(ctx){
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
-      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150||cultivated(px,pz))continue;
+      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150||cultivated(px,pz)||openField(px,pz))continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
       if(normalAt(px,pz,2)[1]<.76)continue;   // nothing roots in, or rests on, a sheer face
       if(r<.20){const seat=Math.min(s.h,heightAt(px+scale,pz),heightAt(px-scale,pz),heightAt(px,pz+scale),heightAt(px,pz-scale));rocks.push({biome:o.biome,x:px,y:seat+scale*.12,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
@@ -179,7 +181,7 @@ export async function initWorld(ctx){
     }
     function* sampleCover() {
       const cover = [];
-      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z);
+      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z)||openField(x,z);
       for(let i=0;i<(low?220:medium?500:900);i++){
         if (i % 40 === 39) yield;
         const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
@@ -225,7 +227,7 @@ export async function initWorld(ctx){
     group.updateMatrixWorld(true);
     const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children,{slack:1.8})],clear=()=>{for(const done of leave)done();};
     const tile={
-      ix, iz, group, surface, resolution, fell, clear, boulders,
+      ix, iz, group, surface, resolution, fell, clear, boulders, solid:[...rocks.map((b)=>[b.x,b.z,Math.max(b.sx,b.sz)]),...plants.map((b)=>[b.x,b.z,.6]),...crags.map((b)=>[b.x,b.z,b.wide])],
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
@@ -261,7 +263,7 @@ export async function initWorld(ctx){
     tile.group.traverse(mesh=>{if(mesh.isInstancedMesh)mesh.dispose();});
   }
   function focus(x,z) {
-    if(disposed||!Number.isFinite(x)||!Number.isFinite(z))return;
+    if(disposed||!Number.isFinite(x)||!Number.isFinite(z)||x>HALL_X)return; // in a dungeon the ground outside waits as it was
     focusX=x; focusZ=z;
     const ix=Math.floor(x/TILE), iz=Math.floor(z/TILE), next=ix+','+iz;
     if(next===cell)return;
@@ -320,10 +322,11 @@ export async function initWorld(ctx){
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     playing=true;
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
-    grass?.update(ctx.camera,playerPosition,wind.now,ctx.actors?.orbit?.reducedMotion);
+    grass?.update(ctx.camera,wind.now,ctx.actors?.orbit?.reducedMotion);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
     stream();
     playing=false;
+    weathering.update(dt,focusX,focusZ);
     landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     districts.update(dt,target);
@@ -375,6 +378,14 @@ export async function initWorld(ctx){
     }
     return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending,refining:lean.pending};
   }
-  return {dispose,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
+  /** The nearest spot to (x, z), within `reach`, where nothing that grows or lies there stands in a circle of `r`. Undefined until that ground is built. */
+  function room(x,z,r=1.3,reach=3.4) {
+    const found=[]; for(const a of [-1,1])for(const b of [-1,1]){const t=chunks.get(Math.floor((x+a*6)/TILE)+','+Math.floor((z+b*6)/TILE));if(!t)return undefined;if(!found.includes(t))found.push(t);}
+    const near=found.flatMap((t)=>t.solid).filter((s)=>Math.hypot(s[0]-x,s[1]-z)<s[2]+r+reach), gap=(px,pz)=>near.reduce((n,s)=>Math.min(n,Math.hypot(s[0]-px,s[1]-pz)-s[2]-r),9);
+    let best=[x,z],most=gap(x,z); if(most>=0)return best;
+    for(let d=.8;d<=reach;d+=.65)for(let k=0;k<10;k++){const px=x+Math.cos(k*.628)*d,pz=z+Math.sin(k*.628)*d,g=Math.abs(heightAt(px,pz)-heightAt(x,z))<.9?gap(px,pz):-9;if(g>=0)return [px,pz];if(g>most){most=g;best=[px,pz];}}
+    return best;
+  }
+  return {dispose,room,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }
 export const init=initWorld;

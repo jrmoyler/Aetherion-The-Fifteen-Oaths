@@ -12,12 +12,12 @@ import { norm } from './anim-rig.js';
 const SOLES = ['foot.L', 'toe.L', 'foot.R', 'toe.R'];
 const LIMB_CHILD = { shoulder: 'upperarm', upperarm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot', foot: 'toe' };
 const WRIST = 1.1; // how far (radians) a weapon hand may bend from its guard to keep the weapon on line
-const decoded = new Map(), fitted = new WeakMap();
+const decoded = new Map(), fitted = new WeakMap(), beats = new WeakMap();
 
-function decode(name) {
+function decode(name, bank = PERFORMED.motion) {
   if (decoded.has(name)) return decoded.get(name);
-  const clip = PERFORMED.motion.clips[name], raw = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0));
-  const data = new Int16Array(raw.buffer), split = clip.frames * PERFORMED.motion.joints.length * 4;
+  const clip = bank.clips[name], raw = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0));
+  const data = new Int16Array(raw.buffer), split = clip.frames * bank.joints.length * 4;
   const out = { ...clip, q: Float32Array.from(data.subarray(0, split), v => v / 32767), hips: Float32Array.from(data.subarray(split), v => v / 16383) };
   decoded.set(name, out);
   return out;
@@ -114,8 +114,8 @@ function landStill(stood, hips, frames, size, rootTurn) {
   }
 }
 
-function fit(skel, key, name, stand, guard) {
-  const clip = decode(key), names = PERFORMED.motion.joints, n = names.length, align = alignment(skel, PERFORMED.motion.rest[clip.rest]);
+function fit(skel, key, name, stand, guard, bank = PERFORMED.motion, clip = decode(key, bank)) {
+  const names = PERFORMED.motion.joints, n = names.length, align = alignment(skel, bank.rest[clip.rest]);
   const hipsY = skel.at[0].y, base = align.map((a, i) => a.clone().multiply(skel.turn[i]));
   const times = Float32Array.from({ length: clip.frames }, (_, f) => f / (clip.frames - 1) * clip.duration);
   const values = names.map(() => new Float32Array(clip.frames * 4)), hips = new Float32Array(clip.frames * 3);
@@ -127,7 +127,7 @@ function fit(skel, key, name, stand, guard) {
     return bone && bone.parent === skel.joints[fore] ? { bone, hand, axis: skel.offset[hand].clone().normalize(), rest: skel.joints[hand].quaternion.clone().invert(), values: new Float32Array(clip.frames * 4) } : null;
   }).filter(Boolean);
   const stood = SOLES.map(() => new Float32Array(clip.frames * 3));
-  const hold = /^cast_/.test(name) && guard ? weaponHold(skel, guard) : null;
+  const hold = (/^cast_/.test(name) || bank !== PERFORMED.motion) && guard ? weaponHold(skel, guard) : null;
   for (let f = 0; f < clip.frames; f++) {
     for (let i = 0; i < n; i++) world[i].fromArray(clip.q, (f * n + i) * 4).normalize().multiply(base[i]);
     hold?.(world);
@@ -198,5 +198,32 @@ export function withPerformedMoves(scene, clips, cls) {
   const skel = skeletonOf(scene), moves = performedMoves(cls), guard = clips.find(c => c.name.toLowerCase() === 'idle');
   const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip, guard) : cls === 'sorcerer' && DEEP[name] ? taller(clip, DEEP[name]) : clip; }) : clips;
   byClass.set(cls, out);
+  return out;
+}
+
+/** The same take for the other foot: left and right change places and everything is seen in a mirror. */
+function mirrored(clip) {
+  const names = PERFORMED.motion.joints, n = names.length, q = new Float32Array(clip.q.length), hips = clip.hips.slice();
+  const other = names.map((name) => (/\.[LR]$/.test(name) ? names.indexOf(name.replace(/.$/, (s) => (s === 'L' ? 'R' : 'L'))) : names.indexOf(name)));
+  for (let f = 0; f < clip.frames; f++) {
+    hips[f * 3] *= -1;
+    for (let i = 0; i < n; i++) { const to = (f * n + i) * 4, from = (f * n + other[i]) * 4; q[to] = clip.q[from]; q[to + 1] = -clip.q[from + 1]; q[to + 2] = -clip.q[from + 2]; q[to + 3] = clip.q[from + 3]; }
+  }
+  return { ...clip, q, hips };
+}
+
+/**
+ * The beats between the gaits (motion-beats.generated.js): land_hard, run_stop, stumble_f and stumble_b on
+ * this hero, each also as `<name>~` for the other foot. Cached per model. Null until the bank has arrived.
+ */
+export function beatClips(scene, clips) {
+  const bank = PERFORMED.beats; if (!bank || !PERFORMED.motion || !clips?.length) return null;
+  if (beats.has(clips)) return beats.get(clips);
+  const skel = skeletonOf(scene), idle = clips.find(c => c.name.toLowerCase() === 'idle'), out = [];
+  if (skel) for (const name of Object.keys(bank.clips)) {
+    const take = decode(name, bank);
+    out.push(fit(skel, name, name, idle, idle, bank, take), fit(skel, name, `${name}~`, idle, idle, bank, mirrored(take)));
+  }
+  beats.set(clips, out);
   return out;
 }

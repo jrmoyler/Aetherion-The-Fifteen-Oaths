@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { createShadowTracker } from './celestial-light.js';
 import { patchSoftShadows, shadowRadius } from './softShadows.js';
+import { patchAir } from './aerial.js';
 
 // Medium has only 1024 texels. Keep about 21 cm per texel and fade
 // the outer band while it is still detailed enough to resolve a railing.
@@ -14,7 +15,7 @@ let patched = false;
 /** Blend the companion cascade in. `keyShadow` (0 shaded .. 1 lit) stays in scope for materials that need it. */
 export function patchCascades() {
   if (patched) return; patched = true;
-  patchSoftShadows();
+  patchSoftShadows(); patchAir();
   const chunk = THREE.ShaderChunk.lights_fragment_begin, start = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
   const end = chunk.indexOf('#endif', chunk.indexOf('#pragma unroll_loop_end', start)) + 6;
   if (start < 0 || end < start) { console.warn('[light] three.js lighting chunk changed; distant shadows are off'); return; }

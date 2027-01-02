@@ -77,7 +77,7 @@ export function campaignQuest(S, oath, index, decision, cls = 'ninja', prior = n
     case 1: return {
       ...basis, ...talk('chronicler'),
       title: origin.title, objective: `Speak with ${witness}`,
-      text: `${origin.alarm} ${origin[cls]} You carry the Weave fragment the Archivist gave you at Daybreak.`,
+      text: `${origin.alarm} ${origin[cls]} The Archivist was the last Unbound. Now you are, and you carry the Weave fragment they gave you at Daybreak.`,
       dialogue: origin.appeal,
     };
     case 2: return {

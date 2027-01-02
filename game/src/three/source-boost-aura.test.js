@@ -48,3 +48,9 @@ test('overlapping original boosts resolve strongest per actor and cancellation r
   releaseFire();assert.equal(a.root.children[0].material,originals);assert.equal(disposed,1);
   manager.reset();assert.equal(disposed,1);
 });
+
+test('a copy of a charged material is not charged twice', () => {
+  const original = new MeshStandardMaterial(), a = actor(original), manager = createSourceBoostAuras(environment), release = manager.claim(a, {}, { active: true, strength: .8 }, settings.boost), mesh = a.root.children[0], charged = mesh.material;
+  const copy = charged.clone(); copy.onBeforeCompile = charged.onBeforeCompile; copy.customProgramCacheKey = () => `${charged.customProgramCacheKey()}|flash`; mesh.material = copy; manager.update();
+  assert.equal(mesh.material, copy); assert.equal(compile(mesh.material).fragmentShader.match(/uniform float uAuraStrength/g).length, 1); release();
+});

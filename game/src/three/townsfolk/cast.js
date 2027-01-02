@@ -3,26 +3,32 @@
 
 /** givers: oathkeeper, quartermaster, trainer, warden, chronicler, artisan. dye: how far the city's colours reach into cloth. */
 export const CITIES = {
-  'oath-01': { givers: ['sultan', 'wrap', 'poncho', 'guard', 'cane', 'welder'], folk: ['farmer', 'welder', 'poncho', 'goodwife', 'wrap', 'reaper'], dye: .5 },
-  'oath-02': { givers: ['king', 'deel', 'shield', 'jarl', 'shepherd', 'parka'], folk: ['parka', 'deel', 'bunad', 'shepherd', 'goodwife', 'parka'], dye: .4 },
-  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'cane', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
-  'oath-04': { givers: ['philosopher', 'fisher', 'ronin', 'guard', 'stola', 'kimono'], folk: ['fisher', 'stola', 'robe', 'kimono', 'elder', 'silk'], dye: .5 },
-  'oath-05': { givers: ['staffking', 'striped', 'shamma', 'janissary', 'elder', 'reaper'], folk: ['striped', 'shamma', 'reaper', 'sari', 'cane', 'robe'], dye: .3 },
-  'oath-06': { givers: ['hanfu', 'hanbokw', 'ronin', 'guard', 'yukata', 'cane'], folk: ['yukata', 'hanfu', 'ronin', 'hanbokw', 'kimono', 'fisher'], dye: .5 },
-  'oath-07': { givers: ['staffking', 'ankara', 'farmer', 'jarl', 'shepherd', 'gardener'], folk: ['gardener', 'goodwife', 'farmer', 'ankara', 'kaftan', 'shepherd'], dye: .4 },
+  'oath-01': { givers: ['kaftan', 'wrap', 'poncho', 'guard', 'cane', 'welder'], folk: ['farmer', 'welder', 'poncho', 'goodwife', 'wrap', 'reaper'], dye: .5 },
+  'oath-02': { givers: ['hanbokw', 'deel', 'shield', 'jarl', 'clogs', 'parka'], folk: ['parka', 'deel', 'bunad', 'shepherd', 'goodwife', 'parka'], dye: .4 },
+  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'shamma', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
+  'oath-04': { givers: ['stola', 'fisher', 'ronin', 'guard', 'philosopher', 'kimono'], folk: ['fisher', 'stola', 'robe', 'kimono', 'elder', 'silk'], dye: .5 },
+  'oath-05': { givers: ['staffking', 'striped', 'shamma', 'janissary', 'wrap', 'reaper'], folk: ['striped', 'shamma', 'reaper', 'sari', 'cane', 'robe'], dye: .3 },
+  'oath-06': { givers: ['yukata', 'hanbokw', 'ronin', 'guard', 'kimono', 'cane'], folk: ['yukata', 'hanfu', 'ronin', 'hanbokw', 'kimono', 'fisher'], dye: .5 },
+  'oath-07': { givers: ['silk', 'ankara', 'farmer', 'jarl', 'shepherd', 'gardener'], folk: ['gardener', 'goodwife', 'farmer', 'ankara', 'kaftan', 'shepherd'], dye: .4 },
   'oath-08': { givers: ['doctor', 'tailor', 'tinker', 'guard', 'judge', 'gardener'], folk: ['gardener', 'doctor', 'welder', 'goodwife', 'tailor', 'farmer'], dye: .5 },
-  'oath-09': { givers: ['maharaja', 'agbada', 'stola', 'guard', 'philosopher', 'elder'], folk: ['stola', 'agbada', 'philosopher', 'shamma', 'sari', 'elder'], dye: .55 },
-  'oath-10': { givers: ['sultan', 'silk', 'deel', 'jarl', 'yukata', 'tinker'], folk: ['silk', 'robe', 'yukata', 'kaftan', 'deel', 'kimono'], dye: .5, cloth: '#5a4a9c' },
-  'oath-11': { givers: ['judge', 'clogs', 'ronin', 'guard', 'yukata', 'tailor'], folk: ['bunad', 'yukata', 'tailor', 'doctor', 'shepherd', 'clogs'], dye: .35 },
-  'oath-12': { givers: ['king', 'kaftan', 'shield', 'janissary', 'cane', 'poncho'], folk: ['poncho', 'hanbokw', 'sari', 'farmer', 'kaftan', 'goodwife'], dye: .6, cloth: '#a01c2a' },
+  'oath-09': { givers: ['shamma', 'agbada', 'stola', 'guard', 'philosopher', 'elder'], folk: ['stola', 'agbada', 'philosopher', 'shamma', 'sari', 'elder'], dye: .55 },
+  'oath-10': { givers: ['kaftan', 'silk', 'deel', 'jarl', 'yukata', 'tinker'], folk: ['silk', 'robe', 'yukata', 'kaftan', 'deel', 'kimono'], dye: .5, cloth: '#5a4a9c' },
+  'oath-11': { givers: ['sari', 'clogs', 'ronin', 'guard', 'yukata', 'tailor'], folk: ['bunad', 'yukata', 'tailor', 'doctor', 'shepherd', 'clogs'], dye: .35 },
+  'oath-12': { givers: ['hanbokw', 'kaftan', 'shield', 'janissary', 'cane', 'poncho'], folk: ['poncho', 'hanbokw', 'sari', 'farmer', 'kaftan', 'goodwife'], dye: .6, cloth: '#a01c2a' },
   'oath-13': { givers: ['maharaja', 'hanbokw', 'kaftan', 'ronin', 'hanfu', 'tailor'], folk: ['hanfu', 'kaftan', 'yukata', 'silk', 'hanbokw', 'striped'], dye: .5 },
-  'oath-14': { givers: ['robe', 'striped', 'deel', 'janissary', 'tailor', 'tinker'], folk: ['tailor', 'tinker', 'robe', 'striped', 'clogs', 'agbada'], dye: .55 },
-  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'tailor', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
+  'oath-14': { givers: ['robe', 'striped', 'deel', 'janissary', 'goodwife', 'tinker'], folk: ['tailor', 'tinker', 'robe', 'striped', 'clogs', 'agbada'], dye: .55 },
+  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'goodwife', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
 };
 const ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'], home = (oath) => CITIES[oath] ?? CITIES['oath-01'];
 
+/** The two of the company of the road with no desk of their own (shared/sim/services.js): one body and one coat wherever they stand. */
+const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'bunad', dyes: ['#4d6b2f', '#5d6a3c', .95] } };
+/** Roles with something on their back (props.js PACKS). */
+export const PACKED = new Set(['wayfarer']);
 /** The body a quest giver wears. */
-export const castRole = (role, oath) => home(oath).givers[Math.max(0, ROLES.indexOf(role))];
+export const castRole = (role, oath) => ROAD[role]?.body ?? home(oath).givers[Math.max(0, ROLES.indexOf(role))];
+/** What is dyed into a quest giver's clothes. */
+export const roleDyes = (role, oath, palette) => ROAD[role]?.dyes ?? dyesOf(oath, castRole(role, oath), palette);
 /** Two dyes and how strongly they take. Watchmen wear the city's uniform outright. */
 export function dyesOf(oath, body, palette) { const city = home(oath); return [city.cloth ?? palette.accent, palette.secondary, /^(guard|janissary)/.test(body) ? .92 : city.dye]; }
 /** The light body a passer-by wears. `variety` bounds how many different people one city may load. */
@@ -48,6 +54,8 @@ export const SAY = {
   feared: ['That is {el}. Keep it away from us.', '{el}? Here?', 'We do not play with {el} here.', 'Put the {el} out!', 'My mother warned me about {el}.', 'Not {el}. Anything but {el}.', 'Who let {el} through the gate?', 'You know what {el} does to this place?', 'Take the {el} outside the walls.', 'I can smell the {el} from here.'],
   fight: ['Get inside!', 'Behind the wall, quick!', 'Not here!', 'Leave it, leave it, run!', 'Heads down!', 'Fetch the watch!', 'Away from the street!', 'Where is my brother?', 'Under cover, all of you!', 'Do not stop to look!'],
   boss: ['It is inside the walls!', 'Look at the size of it!', 'Run! Do not look back!', 'Out of its reach!', 'Somebody has to stop that!', 'It can see us!', 'Leave the cart!', 'To the houses! Go!', 'I thought they were only stories!', 'Keep something solid behind you!'],
+  // Said to somebody who carries five pieces of the Weave or more (shared/saga/fragments.js).
+  bearer: ['Is that it? In the bag?', 'My cousin says that it hums.', 'You are the last one, are you not?', 'I thought that you would be taller.', 'Do not set it down near the bread.', 'Did our piece go in quietly?', 'The Archivist stood just there, once.', 'Nobody owns you. What is that like?', 'I will not ask to see it. Could I see it?', 'The dogs knew that you were coming.'],
   hide: ['Is it still there?', 'Keep down.', 'Do not breathe so loud.', 'I cannot look.', 'Tell me when it is over.', 'Who is winning?', 'Stay behind me.', 'We should have gone to my sister\'s.', 'I can see its feet.', 'Quiet. Listen.'],
   after: ['Is it over?', 'You first.', 'Count everyone.', 'My legs are still shaking.', 'Look at the state of the street.', 'I left my basket somewhere.', 'Slowly. It may come back.', 'We are all here. We are all here.', 'I need to sit down.', 'Well. That was a morning.'],
   cheer: ['Did you see that?', 'It is down!', 'Remember that face.', 'The drinks are on my cousin!', 'They stood and it fell!', 'We owe you a supper.', 'I will tell this one badly for years.', 'The whole street thanks you!', 'You kept us whole.', 'Nobody else would have stayed.'],

@@ -74,11 +74,12 @@ void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x), n=fbm(p*4.+uS
   gl_FragColor=vec4(c,clamp(al,0.,1.)*uFade);
 }`;
 // ---- pillar: an open cylinder. kinds: flame, light, lightning, water, vapour, void.
-const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;uniform int uKind;varying vec2 vUv;varying float vN;
-void main(){ vUv=uv; vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=uKind==6?.5+uv.y*(.45+uGrow*.6):1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
-const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN;
+const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;uniform int uKind;varying vec2 vUv;varying float vN,vFront;
+void main(){ vUv=uv; vec2 to=cameraPosition.xz-modelMatrix[3].xz, out2=(mat3(modelMatrix)*vec3(position.x,0.,position.z)).xz; vFront=dot(to,out2)/max(1e-4,length(to)*length(out2)); vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=uKind==6?.5+uv.y*(.45+uGrow*.6):1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
+// What is thrown up round a foe is a bowl: its far wall stands behind him, and its near wall opens so that he is seen in it.
+const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN,vFront;
 float pn(float x,float s,float y){ float n=fbm(vec2(x*s,y)); if(x>.82) n=mix(n,fbm(vec2((x-1.)*s,y)),smoothstep(.82,1.,x)); return n; } // no seam where the cylinder closes
-void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
+void main(){ float y=vUv.y, x=vUv.x, k=0., open=uKind==3||uKind==4||uKind==6?mix(1.,.1,smoothstep(-.15,.45,vFront)):1., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
   if(uKind==0){ float n=pn(x,7.,y*3.-uTime*2.6+uSeed); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
   else if(uKind==1){ float st=pn(x,18.,y*1.2-uTime*1.4); k=(.3+.7*st)*(.25+.75*vN*vN); }
   else if(uKind==2){ float beat=floor(uTime*13.); for(int i=0;i<3;i++){ float s=float(i)*7.3+beat*1.7+uSeed, c=y*9.+float(i)*.37, i0=floor(c), f=c-i0; float cx=h21(vec2(s,3.))+(mix(h21(vec2(i0,s)),h21(vec2(i0+1.,s)),f)-.5)*.16; float d=abs(fract(x-cx+.5)-.5); float on=step(.25,h21(vec2(s,9.))); k+=on*((1.-smoothstep(.004,.013,d))*1.1+(1.-smoothstep(.0,.07,d))*.28); } top=1.-smoothstep(.75,1.,y); }
@@ -87,9 +88,9 @@ void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=sm
   else if(uKind==6){ float w=x*6.2832; vec2 q=vec2(cos(w),sin(w)); float s0=uSeed*3.; // a thrown sheet of something wet: long tongues, holes where it tears, beads let go at the lip
     float lip=.26+.5*pow(vn(q*2.3+s0),1.4)+.3*pow(vn(q*6.5+s0),2.)+.1*vn(q*15.+s0), film=fbm(vec2(x*22.+vn(vec2(x*9.,y*3.))*1.4,y*3.2-uTime*1.7+s0)), d=lip-y+(film-.5)*.1;
     float sheet=smoothstep(0.,.07,d)*smoothstep(-.1,.14,film-.62*smoothstep(.3,0.,d)), edge=exp(-max(d,0.)*16.)*sheet; vec2 g=vec2(x*46.,y*13.-uTime*1.1), id=floor(g); float bead=(1.-smoothstep(.16,.34,length(fract(g)-.5-.3*(vec2(h21(id),h21(id+5.))-.5))))*step(.8,h21(id+9.))*smoothstep(-.34,-.03,d)*step(d,0.);
-    float on=max(sheet*(.45+.4*film),max(edge*.85,bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
+    float on=max(sheet*(.45+.4*film)*open,max(edge*.85*mix(.35,1.,open),bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
   else { float n=pn(x,6.,y*5.-uTime*1.2); k=pow(1.-vN,2.)*.9+smoothstep(.55,.75,n)*.8; }
-  float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85;
+  float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85*open;
   gl_FragColor=vec4(ramp(clamp(k*top,0.,1.1))*al,al);
 }`;
 // ---- dome: fresnel shell. kinds: facets (mirror), frost, dark, canopy.
@@ -137,6 +138,7 @@ void main(){ vec2 c=gl_PointCoord*2.-1.; float s=sin(vR),o=cos(vR); vec2 q=mat2(
   else if(uShape==2){ d=dot(c,c); float g=exp(-d*22.)*1.2+exp(-abs(c.x)*26.-abs(c.y)*3.6)*.55+exp(-abs(c.y)*26.-abs(c.x)*3.6)*.55; a=min(1.,g)*(1.-smoothstep(.6,1.,d)); }
   else if(uShape==3){ float bend=q.x+q.y*q.y*.35; d=length(vec2(bend*2.5,q.y)); float vein=1.-smoothstep(.0,.07,abs(bend)); a=(1.-smoothstep(.72,1.,d))*(.5+.32*smoothstep(-.5,.5,bend*2.+q.y*.5)+.18*vein)*.8; }
   else if(uShape==4){ d=length(c); float film=pow(d,5.); a=(1.-smoothstep(.88,1.,d))*(.1+.5*film)+(1.-smoothstep(.06,.2,length((c-vec2(-.34,-.38))*vec2(1.,1.4))))*.7+(1.-smoothstep(.0,.5,abs(d-.72)*6.))*.22*smoothstep(.1,.8,c.y); }
+  else if(uShape==5){ float w=mix(.16,.58,smoothstep(.95,-.55,q.y)), e=length(vec2(q.x/w,max(0.,abs(q.y+.05)-.35)/.55)); float wet=1.-smoothstep(.05,.2,length(vec2(q.x+.17,(q.y+.3)*.7))); a=(1.-smoothstep(.86,1.,e))*(.62+.38*smoothstep(1.,.3,e)); d=mix(1.,.0,wet*.8); }
   else { d=dot(c,c); a=pow(max(0.,1.-d),1.5); }
   if(a<.01) discard; a*=min(1.,vK*1.6)*uFade; gl_FragColor=vec4(mix(uMid,uCore,pow(max(0.,1.-d),2.)*.6)*a,a); }`;
 // ---- lance: a bore of light along +z. uGrow = reach, uA = twist; it burns out in filaments, not as a flat fade.
@@ -160,8 +162,8 @@ const KINDS = Object.freeze({
   motes: { burst: 0, rise: 1, gather: 2, fall: 3, orbit: 4, fountain: 5 },
 });
 
-/** The grain of each school's particles: 0 soft, 1 shard, 2 glint, 3 petal, 4 bubble. */
-const GRAIN = { frost: 1, crystal: 1, tech: 1, arcane: 1, illusion: 1, earth: 1, force: 1, void: 1, shadow: 1, fire: 2, storm: 2, light: 2, holy: 2, cosmic: 2, gravity: 1, time: 2, sound: 2, motion: 2, nature: 3, wind: 3, poison: 4, water: 4 };
+/** The grain of each school's particles: 0 soft, 1 shard, 2 glint, 3 petal, 4 bubble, 5 drop. */
+const GRAIN = { frost: 1, crystal: 1, tech: 1, arcane: 1, illusion: 1, earth: 1, force: 1, void: 1, shadow: 1, fire: 2, storm: 2, light: 2, holy: 2, cosmic: 2, gravity: 1, time: 2, sound: 2, motion: 2, nature: 3, wind: 3, poison: 4, water: 4, blood: 5 };
 
 const EASE = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, io: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
 const scratch = new THREE.Object3D(); scratch.rotation.order = 'YXZ';

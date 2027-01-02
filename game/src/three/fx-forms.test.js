@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { Bus } from '../core/bus.js';
 import { createFxLayer } from './fx-layer.js';
-import { FORM, FORM_CAP, FORM_RECIPES, createFormField } from './fx-forms.js';
+import { FORM, FORM_CAP, FORM_RECIPES, createFormField , paleOf } from './fx-forms.js';
 import { FX_HDR_CEILING, FX_KEYS, FX_TIERS, RIBBON_STYLE } from './fx-palette.js';
 
 const FIFTEEN = ['fire', 'frost', 'storm', 'water', 'earth', 'wind', 'nature', 'poison', 'light', 'cosmic', 'shadow', 'blood', 'arcane', 'time', 'tech'];
@@ -106,4 +106,10 @@ test('dodge echoes lean with the movement in camera space', () => {
     assert.equal(Math.sign(s.field.data[i+1]), expected);
     s.fx.dispose();
   }
+});
+
+test('snow, ice and dry sand by day are pale ground; grass, rock and the night are not', () => {
+  const rock = { r: .27, g: .22, b: .14 }, snow = { r: .74, g: .8, b: .84 };
+  assert.equal(paleOf(snow, null), 1); assert.equal(paleOf(rock, { snow: 0, ice: .7 }), 1, 'ice reads as the rock below it');
+  assert.ok(paleOf(rock, null) < .3); assert.equal(paleOf({ r: .05, g: .1, b: .02 }, null), 0); assert.equal(paleOf(snow, null, .1, .3), 0, 'a snowfield at night');
 });

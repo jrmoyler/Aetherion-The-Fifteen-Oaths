@@ -8,7 +8,7 @@ This is a production foundation with explicit evidence and approval gates. It is
 
 The continent survives through fifteen living covenants created after the First Fracture damaged the Weave. Those institutions feed cities, keep waterways and roads usable, preserve knowledge and protect citizens. Their protection also limits freedom. The player begins Unbound; the Archivist of the Rime Archive dies on Daybreak's plaza steps and entrusts the player with a fragment of the original Weave. One soul can now hold multiple Oaths. The exceptional power is valuable because it challenges who may control stabilizing infrastructure, not simply because it permits more spells.
 
-These statements are **LOCKED**, traced to SRC-USER-DIRECTIVE and corroborated by SRC-RECOVERED-LORE. The meaning of “last true Unbound” alongside an initially Unbound player needs an approved interpretive distinction (DEC-001). No new explanation silently overrides either phrase.
+These statements are **LOCKED**, traced to SRC-USER-DIRECTIVE and corroborated by SRC-RECOVERED-LORE. The Archivist was the last Unbound, and at their death the player is (DEC-001, resolved by LOG-013). The fragment is in fifteen pieces, one to each realm.
 
 ## Creative decisions the foundation must protect
 

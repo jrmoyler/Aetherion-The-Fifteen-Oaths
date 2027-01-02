@@ -24,6 +24,9 @@ function passed(renderer) {
 /** Ordered, but not known to be linked. */
 const ordered = new WeakSet();
 
+// A program its last user has let go is deleted, and the driver may not be asked about it: it is waited for no longer.
+const alive = (p) => !('program' in p) || p.program !== undefined, linked = (p) => !alive(p) || p.isReady();
+
 /** Ask for the programs of one object. What is on screen already keeps the program it has until the new one is linked:
  * a material shared with something newly loaded would otherwise stop the next frame. */
 function ask(renderer, scene, camera, target, object) {
@@ -39,8 +42,8 @@ function ask(renderer, scene, camera, target, object) {
     mine.forEach((p) => ordered.add(p));
     if (old && of.currentProgram && of.currentProgram !== old.of.currentProgram) { fresh = { ...of }; Object.assign(of, old.of); }
     // A material thrown away meanwhile (a summon that leaves) has no programs any more, and is waited for no longer.
-    const ready = () => through() && programsOf(renderer, material).every((p) => p.isReady());
-    const settle = () => { mine.forEach((p) => ordered.delete(p)); if (fresh && renderer.properties.get(material) === of) { fresh.__version = Math.max(fresh.__version ?? 0, of.__version ?? 0); Object.assign(of, fresh); } fresh = null; };
+    const ready = () => through() && programsOf(renderer, material).every(linked);
+    const settle = () => { mine.forEach((p) => { ordered.delete(p); if (alive(p) && p.isReady?.()) p.getUniforms?.(); }); if (fresh && renderer.properties.get(material) === of) { fresh.__version = Math.max(fresh.__version ?? 0, of.__version ?? 0); Object.assign(of, fresh); } fresh = null; };
     return { material, ready, settle };
   });
 }
@@ -101,7 +104,9 @@ function family(material, o) {
  */
 export function createProgramGate(renderer, scene, camera, target = () => null, { patience = 30000, slice = 4, now = () => performance.now() } = {}) {
   let known = new WeakMap(); const queue = new Set(), asking = new Set(), draw = renderer.renderBufferDirect, families = new Map();
-  const HELD = {}; let active = null;
+  // A driver finishes a program at the first draw with it, however long ago it was linked. So that is rationed too:
+  // `fresh` counts the kinds drawn for the first time in this frame, `seen` those that have been.
+  const HELD = {}, seen = new Set(), BRIEF = 3; let active = null, fresh = 0;
   const entry = (material, v) => { let all = known.get(material); if (!all) known.set(material, all = new Map()); let e = all.get(v); if (!e) all.set(v, e = { open: false, program: null, tries: 0, wait: null, since: 0, material, object: null }); return e; };
   const order = (e, object) => { if (!queue.has(e) && !asking.has(e)) { e.object = object; e.since = now(); queue.add(e); } };
   const settleIn = (e) => { for (const w of e.wait) w.settle(); e.wait = null; if (!e.open) e.program = renderer.properties.get(e.material).currentProgram ?? null; e.open = true; asking.delete(e); };
@@ -122,9 +127,12 @@ export function createProgramGate(renderer, scene, camera, target = () => null, 
   const remember = (e, object, program = e.program) => { if (!program || e.kept) return; e.kept = true; const k = family(e.material, object); if (families.has(k) || families.size >= 400) return; families.set(k, program); if (program.usedTimes > 0) program.usedTimes++; };
   const gate = {
     on: false, held: 0,
-    reset() { gate.on = false; contexts.set(renderer, (contexts.get(renderer) ?? 0) + 1); known = new WeakMap(); queue.clear(); asking.clear(); families.clear(); },
-    pass(objects) { for (const o of objects) for (const m of [].concat(o.material ?? [])) { const e = entry(m, variant(o)); e.open = true; remember(e, o, renderer.properties.get(m).currentProgram); } },
+    reset() { gate.on = false; contexts.set(renderer, (contexts.get(renderer) ?? 0) + 1); known = new WeakMap(); queue.clear(); asking.clear(); families.clear(); seen.clear(); },
+    pass(objects) { for (const o of objects) for (const m of [].concat(o.material ?? [])) { const e = entry(m, variant(o)); e.open = e.free = true; remember(e, o, renderer.properties.get(m).currentProgram); } },
+    /** What kind of thing this is to the driver, and whether one like it has been on screen. */
+    kindOf: family, met: (kind) => seen.has(kind),
     flush() {
+      fresh = 0;
       for (const e of asking) if (e.wait.every((w) => w.ready()) || now() - e.since > patience) settleIn(e);
       const stop = now() + slice;
       for (const e of queue) {
@@ -146,11 +154,13 @@ export function createProgramGate(renderer, scene, camera, target = () => null, 
       if (!e) order(e = entry(material, variant(object)), object);
       gate.held++; return;
     }
+    if (!e.shown) { e.kind ??= family(material, object); if (!seen.has(e.kind) && !e.free && fresh >= BRIEF) { gate.held++; return; } }
     const of = renderer.properties.get(material);
     if (of.programs && !(of.programs instanceof Programs)) of.programs = new Programs(of.programs);
     active = e; e.drawn = object;
     try { draw.call(renderer, cam, from, geometry, material, object, group); } catch (error) { if (error !== HELD) throw error; gate.held++; return; } finally { active = null; e.drawn = null; }
     e.program = renderer.properties.get(material).currentProgram ?? null;
+    if (!e.shown) { e.shown = true; if (!seen.has(e.kind)) { seen.add(e.kind); fresh++; } }
     remember(e, object);
   };
   return gate;

@@ -13,7 +13,7 @@ import { Vector3 } from 'three';
 
 const fwd = new Vector3();
 const REFUSED = { reach: 'Nobody is close enough. Your charge is kept.', target: 'It needs an enemy in reach. Pick a target first.', stunned: 'Not while you are stunned.', casting: 'Finish the cast in hand first.', mounted: 'Dismount first.', locked: `Your Oath Ultimate opens at level ${ULT_UNLOCK_LEVEL}, with your first closed rift, or when your story reaches its lair.` };
-const LOCK = '<svg class="ae-ult__lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5 10.5h14v9.2L17.6 21H6.4L5 19.7z" fill="currentColor"/><path d="M12 13.5a1.6 1.6 0 0 0-.7 3V19h1.4v-2.5a1.6 1.6 0 0 0-.7-3z" fill="#0d0c12"/></svg>';
+const LOCK = '<span class="ae-ult__lock" aria-hidden="true"></span>';
 /** Said once in a lifetime, beside the button, the first time it is full. */
 const TOLD = 'aetherion.ult.told', told = () => { try { return localStorage.getItem(TOLD) === '1'; } catch { return true; } };
 const AGAIN = { beat: 'Strike on the beat', close: 'Close it', recall: 'Recall', release: 'Release' };

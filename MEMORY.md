@@ -237,3 +237,44 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **An ultimate that carries the hero** ends where the simulation says, which knows no walls. `controller.abilityMove` stops at the wall and the simulation believes one shorter landing (`p.short`).
 - **`ULT_UNLOCK_LEVEL` is 3**, and the button is shown locked before that.
 - **Not verified:** frame rate on a real iPad.
+
+## Juice and light (1 Jan 2027)
+Every card and what it became: `docs/upgrades/JUICE_AND_LIGHT.md`. Worth knowing before you touch these:
+- **Blows:** `hit:landed`, `lens:focus`, `camera:kick {dx,dz,push}` and `ground:stamp` carry a blow to sound, lens, camera and ground. Knockback is in `shared/sim/combat-knock.js`; moving boss helpers breaks the boss-fight balance tests, so only gales may.
+- **Ground:** `footingAt` says what a foot meets; `groundMaterialAt` and `plaza` only say a city is near. `ctx.surface.under(x,z)` gives kind, colour and wetness, in one reused object. three's `addUpdateRange` on a texture counts four components a texel, whatever the format.
+- **Materials:** a new opaque world material goes through `weathered()` (`three/weathering.js`), which reaches `shared/` by relative path because many tests run without the alias.
+- **Air:** fog colour is patched globally in `aerial.js`, so a new fogged shader needs its uniforms. `ctx.render.air.{motes,cloudSea,giants}` are the stage hooks; call `cloudSea.settle()` for a still.
+- **Bloom** measures luminance: a saturated emitter needs the `heat` path in `postprocessing.js`.
+- **Buttons** get their press from `ui/press.js`; do not write `:active` styles, and mark held ones `data-hold`. `objects.css` uses `#ui#ui` with `:where()`, because window sheets load later.
+- **Sound:** every dip of the music goes through `createDucker` (`audio/adaptive.js`). `ctx.companion.hear(kind)` makes Tarin Esh remark; a new kind needs lines and an `EVENTS` entry. The author approved him and all that is written about him (LOG-009, LOG-010); his two quests are not built yet.
+- **No `<svg>` in the page** (`three-gameplay.browser.mjs` counts them). A picture in css is fine.
+- **Browser runs here** need `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium` (`CHROMIUM=` for `cast-sheet.mjs`).
+
+## Sixteen more cards, and the effects pass (2 Jan 2027)
+Every card and what it became: `docs/upgrades/SIXTEEN_MORE.md`. Worth knowing before you touch these:
+- **Unlocks:** a new level gate goes in `shared/unlocks.js`; its test holds the table to the systems. Harmless companions need `team: 0`, or they stop bolts. Offline `/level N` exists for checks.
+- **Systems order:** whatever reads records comes after `records` in `SYSTEMS` (`rescue`), and `ladder` after `camp`.
+- **Economy:** run `node server/economy.mjs` after any change to a price or reward. `shared/` has no clock: the day comes from the host.
+- **Grass and trees:** blades, stems and soil share `ground/shade.js`; `bendUniforms` (`ground/bend.js`) is the only source of bending; gusts travel by `wind.travel`. Beyond the shadow maps `keyShadow` is 1, so a glow gated by shadow lights the whole far tree line: look live.
+- **Hits:** bodies are dressed while they fade in (transparent, no depth write), so find veils by additive blending, never by `transparent`.
+- **Effects:** `PALE` (`fx-forms.js`) is 1 on snow, ice and sand by day; a new light effect goes through `fxGlow`. Never patch a material whose cache key contains `|body-kept`. Score moves with `game/qa/fx-score.mjs`.
+- **A live check** must strike first: an idle new hero is not attacked by Vahl. Use Vite's `resolvedUrls`, never a fixed port.
+
+## The approved canon (2 Jan 2027)
+What is built, partly built and missing: `docs/canon/README.md` and its seven ledgers. Worth knowing before you touch these:
+- **Full check:** server tests, client tests, `node server/test/complete.mjs` with and without `--melee`, `hud-clear.browser.mjs`, `release-size.mjs`. A bare copy of the tree fails 36 client tests: they need git history and `runtime/ability-matrix/node_modules`.
+- **Sites:** everything that stands outdoors is claimed in `ground-claims.test.js`, on several seeds and with `campaign: 'shared'`, which moves places. After moving any, run `node tools/world/standing.mjs`. World objects need ids of their own: `S.nextId` staggers the mobs.
+- **Dungeon halls** lie at x > 3000; use `offMap()`.
+- **Bosses:** a new move needs a picture (`LIKE` in `painted-icons.js`) and the count in `kiln-assets.test.mjs`. Changed animals and machines are in `shared/own-bodies.js` and count as the kind they replace.
+- **People:** quartermaster, trainer, warden and artisan names differ by world; never write them into a tale. Named givers' bodies are held by `cast.test.mjs`.
+- **State:** wars are `p.wars`/`you.wars` (`you.war` is the older zone). Lands, wars, halls and troubled yards are kept with the world by `server/lib/worlds.js`. Carts and cars run on the server's clock.
+- **Holds** on a hero go through `controlled()` in `shared/sim/control.js`.
+- **HUD:** anything new is checked with `hud-clear` and looked at upright at 402x714. While a home is arranged (`is-arranging`) the other cards step aside.
+- **Chunks:** small tables of the lived-in world join `LIVED_IN` in `vite.config.js`.
+- **Size limits** moved a little in January 2027. The owner's rule: the game must load and play on every device. The title's own limit stayed.
+- **First use** of a spell or mount is rehearsed by `first-use.js`, so it does not stop the game. Not yet proven on a phone.
+- **The Weave fragment** (LOG-013): the player is the last Unbound, and the fragment is in fifteen pieces. `shared/saga/fragments.js` works out which are held from the settlements already saved; nothing new is stored and the pieces give no power.
+- **Capital rooms** are four kinds, halls 16 to 75 (`shared/town.js`): records, repair, refuge, civic apartments (`shared/houses.js`). A new kind needs the next column in `dungeons.js`, doors from `tools/world/town-doors.mjs`, and the limit in `server/lib/validate.js`.
+- **Boats and lifts** are lines of `shared/coaches.js` beside the public cars: `CROSSINGS` there, `caravans/crossings.js` for their shapes. A landing must be gentle, dry, 45 m from any beast and clear of every rock and city wall (tests check all four); rerun `standing.mjs` after moving one. Beasts leave passengers alone (`inSanctuary` in `mobs.js`).
+- **Panel colour** in CSS is `rgba(var(--slate-rgb), a)`. `--slate` is a picture (`objects.css`); inside `rgba()` it silently removes the whole background.
+- **Offline commands for checks:** `/home`, `/hall`, `/ride`, `/room`, `/door`, `/place`, `/meet`, `/rite`, `/divert`, `/level`, `/war skip`, `/war breach`.

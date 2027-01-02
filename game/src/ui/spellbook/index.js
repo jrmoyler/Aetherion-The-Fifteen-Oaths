@@ -8,6 +8,7 @@ import { ICONS } from '../icons.js';
 import { abilityIcon, kilnIcon } from '../painted-icons.js';
 import { OATHS, OATH_BY_ID } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+import { COSTS, workText } from '@shared/oath-costs.js';
 import { windowRange, artCell, filterRows, orderRows, shortLock, schoolCounts, SCHOOL_LABEL, SHAPE_LABEL, ACTION_LABEL } from './model.js';
 import './spellbook.css';
 
@@ -160,6 +161,7 @@ export function mount(ui) {
       const b = h('button', { type: 'button', class: `ae-btn${have[s - 1] === r.uid ? ' ae-btn--primary' : ''}` }, s === 5 ? ['Signature', ui.controls?.name('slot5')].filter(Boolean).join(' · ') : `Slot ${s + 1}`);
       b.onclick = () => slot(r, s); slots.append(b);
     }
+    const land = OATHS.find((o) => o.element === r.element);
     const watch = r.playable && (!r.catalogue || (r.kind !== 'mechanic' && r.kind !== 'foundry')) ? h('button', { type: 'button', class: 'ae-btn' }, 'Watch it in the world') : null;
     if (watch) watch.onclick = () => preview(a);
     detail.style.setProperty('--rc', r.accent || 'var(--gold)');
@@ -167,6 +169,8 @@ export function mount(ui) {
       h('dl', { class: 'sb__facts' }, ...[['School', SCHOOL_LABEL(r.school)], ['Oath element', OATHS.find((o) => o.element === r.element)?.elementLabel ?? r.element],
         ['Shape', SHAPE_LABEL[r.cast]], tier && ['Tier', tier.label], a.range ? ['Reach', `${a.range} m`] : null, r.cast === 'zone' && a.radius ? ['Radius', `${a.radius} m`] : null,
         r.catalogue ? null : ['Source', `Eteru #${r.id}`]].filter(Boolean).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+      r.playable && land ? h('p', { class: 'sb__use' }, workText(theOath(land.name))) : null,
+      r.playable && COSTS[me().oath] ? h('p', { class: 'sb__use' }, `${COSTS[me().oath].name}: ${COSTS[me().oath].text}`) : null,
       locks.length ? h('ul', { class: 'sb__locks', 'aria-label': 'What this asks of you' }, ...locks.map((t) => h('li', null, t))) : null,
       slots, watch ? h('div', { class: 'sb__slots' }, watch) : null, said].filter(Boolean));
   }

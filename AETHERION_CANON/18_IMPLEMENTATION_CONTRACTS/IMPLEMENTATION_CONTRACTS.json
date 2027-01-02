@@ -1,15 +1,17 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-SYSTEMS-PROPOSAL"
+    "SRC-SYSTEMS-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
       "id": "contract-content-registry",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Versioned content and referential integrity",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -143,9 +145,10 @@
     },
     {
       "id": "contract-resource-ledger",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Atomic resources, inventory and escrow",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -287,9 +290,10 @@
     },
     {
       "id": "contract-source-adapter",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Read-only source castable descriptor adapter",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -425,9 +429,10 @@
     },
     {
       "id": "contract-targeting",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Shared tab/action targeting",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -555,9 +560,10 @@
     },
     {
       "id": "contract-control-ledger",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Crowd-control and displacement budget",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -700,9 +706,10 @@
     },
     {
       "id": "contract-consequence-journal",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Scoped state changes and compensating recovery",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -844,9 +851,10 @@
     },
     {
       "id": "contract-cast-intent",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Authoritative cast lifecycle",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1030,9 +1038,10 @@
     },
     {
       "id": "contract-interaction-resolver",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Deterministic contextual elemental transitions",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1184,9 +1193,10 @@
     },
     {
       "id": "contract-pact-progression",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Known, bound, active and equipped covenant state",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1345,9 +1355,10 @@
     },
     {
       "id": "contract-mount-morph",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Traversal forms and controlled summons",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1492,9 +1503,10 @@
     },
     {
       "id": "contract-world-event",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Regional event lifecycle and reconstruction",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1647,9 +1659,10 @@
     },
     {
       "id": "contract-climate-ecology",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Coarse weather, habitat and migration",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1794,9 +1807,10 @@
     },
     {
       "id": "contract-trade-crafting",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Recipes, market escrow and delivery",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -1947,9 +1961,10 @@
     },
     {
       "id": "contract-housing",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Housing ownership, editing and relocation",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2095,9 +2110,10 @@
     },
     {
       "id": "contract-pvp-territory",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Opted-in match and time-limited control",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2257,9 +2273,10 @@
     },
     {
       "id": "contract-streaming-assets",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Runtime asset bundles and safe world entry",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2411,9 +2428,10 @@
     },
     {
       "id": "contract-accessibility-localization",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Semantic feedback and user settings",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2557,9 +2575,10 @@
     },
     {
       "id": "contract-save-migration",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Versioned save recovery and content migrations",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2704,9 +2723,10 @@
     },
     {
       "id": "contract-quest-branch",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Order-independent quest and personal ending state",
       "interface_status": "PROPOSED_NOT_EXISTING_API",
@@ -2858,9 +2878,10 @@
     },
     {
       "id": "contract-event-replication",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-SYSTEMS-PROPOSAL"
+        "SRC-SYSTEMS-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "title": "Interest-managed authoritative event delivery",
       "interface_status": "PROPOSED_NOT_EXISTING_API",

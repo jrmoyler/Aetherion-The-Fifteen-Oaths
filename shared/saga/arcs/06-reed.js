@@ -68,7 +68,7 @@ export default arc({
         choose('set-06', 'oathkeeper', 'Settle the wards with Lio Senn', 'Take your time. I shall count silently. It is a habit, I do not mean anything by it.', {
           rotate: { label: 'Conductors by rotation', hint: 'A new hand each season, licensed and checked. Some seasons will be worse than others.', say: 'Each spring, somebody else. I shall sit in the third row with my hands folded, and I shall suffer.', d: 10, lean: 'restoration' },
           stages: { label: 'Independent stages', hint: 'Every vale tunes its own ward. Hush Vale need never sit an examination again.', say: 'Every vale its own music. In between there will be places where they clash. I suppose that one could put a bench there.', d: 10, lean: 'liberation' },
-          command: { label: 'One conductor, with written limits', hint: 'The wards stay quick and single. Lio stays, and may be stopped.', say: 'Limits. In writing. "Shall not conduct around things." You had that one ready.', d: { 'oath-06': 12, 'oath-03': 3 }, lean: 'dominion' },
+          command: { label: 'One conductor, with written limits', hint: 'The wards stay quick and single. Lio stays, and he may be stopped.', say: 'Limits. In writing. "Shall not conduct around things." You had that one ready.', d: { 'oath-06': 12, 'oath-03': 3 }, lean: 'dominion' },
         }),
       ], { after: 'reed-6', xp: 1.4, gold: 70 }),
     quest('reed-8', 'A Bench', 'chronicler',

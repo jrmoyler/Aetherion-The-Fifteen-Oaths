@@ -10,7 +10,7 @@
 /* tracker: upper-left under the vitals, never over the minimap (top-right) */
 .rf-tracker { --rf-hue: 260; position: absolute; left: calc(var(--gut, 16px) + var(--sal, 0px)); top: calc(42% + var(--sat, 0px));
   display: flex; align-items: center; gap: 10px; min-width: 210px; max-width: min(300px, 70vw); padding: 8px 12px 8px 10px;
-  background: linear-gradient(100deg, rgba(var(--slate, 15, 20, 30), .86), rgba(var(--slate-2, 22, 29, 42), .62));
+  background: linear-gradient(100deg, rgba(var(--slate-rgb, 15, 20, 30), .86), rgba(var(--slate-2-rgb, 22, 29, 42), .62));
   border: 1px solid hsla(var(--rf-hue), 80%, 70%, .45); border-left: 3px solid hsl(var(--rf-hue), 85%, 66%);
   border-radius: 4px; box-shadow: 0 0 18px hsla(var(--rf-hue), 90%, 60%, .18); pointer-events: none; }
 .rf-tracker[hidden] { display: none; }
@@ -29,7 +29,7 @@
 /* mastery button: right edge, vertically centred (clear of the minimap, hotbar and touch sticks) */
 .rf-mastery-btn { position: absolute; right: calc(var(--gut, 16px) + var(--sar, 0px)); top: calc(46% + var(--sat, 0px));
   display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; min-height: 56px; padding: 6px 8px;
-  background: rgba(var(--slate, 15, 20, 30), .82); border: 1px solid var(--rule-2, rgba(226, 212, 180, .5)); border-radius: 6px;
+  background: rgba(var(--slate-rgb, 15, 20, 30), .82); border: 1px solid var(--rule-2, rgba(226, 212, 180, .5)); border-radius: 6px;
   color: var(--text); font: 600 15px/1.1 var(--sans); cursor: pointer; touch-action: manipulation; }
 .rf-mastery-btn small { font: 500 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
 .rf-mastery-btn .rf-shard-ico { margin: 0; }

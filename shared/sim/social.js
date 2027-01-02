@@ -1,7 +1,8 @@
-// Social systems: parties, invitations, duels, the opt-in PvP flag + border war zones, honor and
+// Social systems: parties, invitations, duels, the opt-in PvP flag + contested borders, honor and
 // player-to-player trading. Everything is server-authoritative and every request is re-validated
 // here (the offline LocalServer calls the sim without server/lib/validate.js). Functions take the
 // simulation instance `S` (see index.js) as their first argument. See shared/protocol.js "SOCIAL".
+import { matchHostile } from './wars.js';
 import { warZoneAt, inSafeZone, WAR_ZONES } from './world.js';
 import { addItem } from './items.js';
 import { q2 } from './util.js';
@@ -102,17 +103,17 @@ function decline(S, p, kind, fromId) {
 }
 
 // ------------------------------------------------------------------------------------------------ PvP rules
-/** Live PvP state of a player: 0 none, 1 flagged, 2 war zone (auto-flag). Never inside a sanctuary. */
+/** Live PvP state of a player: 0 none, 1 flagged, 2 flagged and standing in a contested border. Travel never flags anyone; never inside a sanctuary. */
 export function updatePvpZone(S, p) {
   const w = warZoneAt(p.x, p.z);
   const safe = inSafeZone(p.x, p.z);
-  const eff = safe ? 0 : w ? 2 : p.pvp ? 1 : 0;
+  const eff = safe || !p.pvp ? 0 : w ? 2 : 1;
   if (eff !== p.pvpEff) { p.pvpEff = eff; p.youDirty = true; }
   const wid = w ? w.id : null;
   if (wid !== p.war) {
     p.war = wid;
     S.evTo(p, { type: 'warzone', id: p.id, zone: w ? { id: w.id, name: w.name, x: w.x, z: w.z, r: w.r } : null });
-    if (w && !p.bot) S.sysTo(p, `You enter ${w.name}, a contested border. Everyone here may attack you.`);
+    if (w && !p.bot) S.sysTo(p, p.pvp ? `You enter ${w.name}, an old battleground. Your banner is raised: others who raised theirs may fight you.` : `You enter ${w.name}, an old battleground. Heroes who raise their banner here fight each other. You may pass in peace.`);
   }
 }
 
@@ -127,11 +128,13 @@ const ownerOf = (e) => (e.k === 'p' ? e : e.ownerEnt ?? null);
 /**
  * Player-vs-player hostility (both sides TEAM_PLAYER). Duel partners may always fight each other
  * (a consensual exception to the party / sanctuary rules); otherwise both must be effectively
- * flagged (flag or war zone), outside every sanctuary, and not in the same party.
+ * flagged (each raised the banner by choice), outside every sanctuary, and not in the same party.
  */
 export function pvpHostile(a, b) {
   const pa = ownerOf(a), pb = ownerOf(b);
   if (!pa || !pb || pa === pb || !pa.alive || !pb.alive) return false;
+  const match = pa.match || pb.match ? matchHostile(pa, pb) : null; // wars.js: sides decide, and nobody outside is drawn in
+  if (match !== null) return match;
   if (pa.duelLive && pb.duelLive && pa.duel === pb.duel) return true;
   if (!pa.pvpEff || !pb.pvpEff) return false;
   if (pa.party != null && pa.party === pb.party) return false;
@@ -183,7 +186,7 @@ function setPvp(S, p, on) {
   updatePvpZone(S, p);
   p.youDirty = true;
   S.evTo(p, { type: 'pvp', id: p.id, on, cd: Math.round(S.wall0 + p.pvpAt + PVP_TOGGLE_CD_MS) });
-  if (!p.bot) S.sysTo(p, on ? 'You raise the PvP banner: other flagged players may attack you in the wilds (never in a sanctuary).' : 'You lower the PvP banner.');
+  if (!p.bot) S.sysTo(p, on ? 'You raise the PvP banner: other flagged players may attack you in the wilds (never in a sanctuary).' : 'You lower the PvP banner. Nobody may attack you now.');
 }
 
 // ------------------------------------------------------------------------------------------------ parties
@@ -349,6 +352,7 @@ function duelChallenge(S, p, ref) {
   const q = findPlayer(S, ref);
   if (!q || q === p) return S.sysTo(p, 'No one by that name is in this world.');
   if (!p.alive || !q.alive) return S.sysTo(p, 'Both duellists must be standing.');
+  if (p.hall || q.hall) return S.sysTo(p, 'Not under this roof. The practice yards are outside the gates.');
   if (p.duel || q.duel) return S.sysTo(p, p.duel ? 'You are already duelling.' : `${q.name} is already duelling.`);
   if (dist2(p, q) > DUEL_RANGE * DUEL_RANGE) return S.sysTo(p, `${q.name} is too far away to challenge.`);
   invite(S, p, q, 'duel');
@@ -367,7 +371,7 @@ function duelAccept(S, p, fromId) {
   const inv = takeInvite(S, p, 'duel', fromId);
   if (!inv) return S.sysTo(p, 'That challenge is no longer open.');
   const q = S.players.get(inv.from);
-  if (!q || !q.alive || !p.alive || q.duel || p.duel) return S.sysTo(p, 'The duel cannot begin.');
+  if (!q || !q.alive || !p.alive || q.duel || p.duel || p.hall || q.hall) return S.sysTo(p, 'The duel cannot begin.');
   if (dist2(p, q) > DUEL_RANGE * DUEL_RANGE) return S.sysTo(p, `${q.name} is too far away.`);
   const d = { id: sid(S, 'du'), a: q.id, b: p.id, an: q.name, bn: p.name, x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, r: DUEL_RING, state: 'countdown', at: S.t + DUEL_COUNTDOWN_MS, until: S.t + DUEL_COUNTDOWN_MS + DUEL_MAX_MS };
   S.social.duels.set(d.id, d);

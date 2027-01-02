@@ -131,7 +131,7 @@ test('an empty world sleeps, is saved, wakes on its code and survives a restart'
   let srv = await boot({ dataDir, maxWorlds: 2 });
   assert.equal(fs.readFileSync(oldFile, 'utf8'), before, 'old saves are not rewritten at boot');
   const a = await join(srv, 'A', { host: true }), code = a.answer.world.room.code, w = worldOf(srv, code);
-  hero(srv, code, a).gold = 777;
+  hero(srv, code, a).gold = 777; w.sim._S.beasts.realms['oath-03'].h = { moisture: 90, forage: 20, wear: 60, rest: 0, age: 1 };
   const crowded = await join(srv, 'B', { host: true });
   assert.equal(crowded.answer.code, 'server-busy', 'only two simulations may run');
   await a.close();
@@ -146,7 +146,7 @@ test('an empty world sleeps, is saved, wakes on its code and survives a restart'
   srv = await boot({ dataDir });
   try {
     const third = await join(srv, 'A', { world: code, token: a.answer.token });
-    assert.equal(third.answer.you.gold, 777);
+    assert.equal(third.answer.you.gold, 777); assert.ok(worldOf(srv, code).sim._S.beasts.realms['oath-03'].h.wear > 50, 'worn ground is still worn');
     const wrongWorld = await join(srv, 'A', { token: a.answer.token });
     assert.notEqual(wrongWorld.answer.you.gold, 777, 'a character belongs to its world');
     const veteran = await join(srv, 'Veteran', { token: oldToken });
@@ -210,6 +210,18 @@ test('coming back lands in the same world and party: in the grace window, after 
     await until(() => !worldOf(srv, code).sim, 'sleep');
     b = await rejoin(b, 'B'); a = await rejoin(a, 'A');
     assert.ok(together(), 'after the world slept');
+  } finally { await srv.close(); }
+});
+
+test('a regional event, and what the last one left, are still there when the server comes back', async () => {
+  const dataDir = path.join(tmp, 'yards'); let srv = await boot({ dataDir }), id;
+  try {
+    const w = srv.worlds.create('Yards'); id = w.id; const S = w.sim._S, ev = w.sim.startEvent('surge', 'oath-05'); ev.hands = 2; S.beasts.realms['oath-03'].h.wear = 21;
+  } finally { await srv.close(); }
+  srv = await boot({ dataDir });
+  try {
+    const w = srv.worlds.worlds.get(id); assert.ok(w); if (!w.sim) srv.worlds.wake(w);
+    const ev = w.sim._S.world.active.find((e) => e.region === 'oath-05'); assert.equal(ev.phase, 'forecast'); assert.equal(ev.hands, 2); assert.ok(ev.until - w.sim._S.t <= 120000); assert.equal(w.sim._S.beasts.realms['oath-03'].h.wear, 21);
   } finally { await srv.close(); }
 });
 

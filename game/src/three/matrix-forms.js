@@ -3,6 +3,7 @@
 // crystal, fire licks, sound is a row of bars. One field is one geometry and one draw, however many pieces it has.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
 import { FX_PALETTE, linear } from './fx-palette.js';
+import { PALE } from './fx-forms.js';
 
 const TAU = Math.PI * 2, { sin, cos, abs, floor, max, min, hypot } = Math;
 const scatter = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -134,7 +135,7 @@ function stand(family, sigil, strikes, rnd) {
   }
   if (family === 'stance') { const c = 2 + pick % 4; return ring(c, .92, .6, 0).map((s, i) => ({ ...s, lift: .15 + i / c * 1.05 })); } // circling the body at climbing heights
   if (family === 'counter') { const c = 5 + pick % 3; return Array.from({ length: c }, (_, i) => { const t = i / (c - 1) * 2 - 1; return { a: Math.PI / 2 + t * 1.15, r: .98, size: 1.05 - abs(t) * .4, lean: -.42 }; }); } // a raised guard, to the front only
-  if (family === 'landing') { const c = 3 + pick % 4; return ring(c, .5, i => .5 + (i * 3 + pick) % 3 * .16, -.55, 0, rnd()); }
+  if (family === 'landing') { const c = 3 + pick % 4; return ring(c, .5, i => 1 + (i * 3 + pick) % 3 * .22, -.55, 0, rnd()); }
   if (family === 'signature') {
     const waves = list => list.map((s, i) => ({ ...s, wave: floor(i / list.length * strikes) }));
     switch (pick % 5) {
@@ -157,20 +158,21 @@ function furrow(length, sigil, strikes, rnd) {
   const pick = floor(sigil / 8) + sigil * 3, step = 1.05 + pick % 3 * .3, count = min(16, floor((length - 1.4) / step));
   return Array.from({ length: max(1, count) }, (_, i) => {
     const t = i / max(1, count - 1), side = i % 2 ? 1 : -1, wide = pick % 2 ? .3 + t * .5 : .5;
-    return { x: side * wide * (.85 + rnd() * .3), z: 1.4 + i * step, size: pick % 2 ? .4 + t * .7 : .55 + (i % 3) * .2, lean: -.25, along: t, wave: i % strikes, small: i % 3 === 2 };
+    return { x: side * wide * (.85 + rnd() * .3), z: 1.4 + i * step, size: pick % 2 ? 1 + t : 1.3 + (i % 3) * .3, lean: -.25, along: t, wave: i % strikes, small: i % 3 === 2 };
   });
 }
 
-/** Build one field, or with `family: 'bolt'` a single piece lying along +y around the origin. `floorAt(x, z)` gives the ground under a point, relative to the field's own height. */
-export function fieldGeometry({ school, family, radius, sigil = 0, ward = false, floorAt = () => 0, detail = 1, strikes = 1, gap = 0, length = 0, pace = 0 }) {
+/** Build one field, or with `family: 'bolt'` a single piece lying along +y around the origin. `floorAt(x, z)` gives the ground under a point, relative to the field's own height.
+ * `own` ({ places, marks(stroke) }) lays the school's pieces and the floor out by another plan (meeting-fx.js); each then carries a `deed`, the way it travels. */
+export function fieldGeometry({ school, family, radius, sigil = 0, ward = false, floorAt = () => 0, detail = 1, strikes = 1, gap = 0, length = 0, pace = 0, own = null }) {
   const form = SCHOOL_FORMS[school] ?? SCHOOL_FORMS.arcane, rnd = scatter(sigil * 131 + 17), sides = form.round ? 8 : 4;
-  const position = [], foot = [], facet = [], born = [], index = [];
+  const position = [], foot = [], facet = [], born = [], deed = [], index = [];
   let frame = null; // the piece being drawn: foot, axes, size, phase
   const put = (v, bright, alpha = 1) => {
     const [x, y, z] = v, { at, side, out, size, lean, phase } = frame;
     const Z = z - y * lean; // lean slides a point inward as it rises
     position.push((side[0] * x + out[0] * Z) * size, y * size, (side[1] * x + out[1] * Z) * size);
-    foot.push(...at); facet.push(bright, phase, y, alpha); born.push(frame.born ?? 0);
+    foot.push(...at); facet.push(bright, phase, y, alpha); born.push(frame.born ?? 0); if (own) deed.push(...frame.deed ?? [0, 0]);
     return position.length / 3 - 1;
   };
   const rod = (spine, width, flat, closed) => {
@@ -197,7 +199,7 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
   if (family === 'bolt') { frame = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0, at: [.001, -.6, 0] }; form.draw(pen); return finish(0); }
 
   // The floor: the school's own outline, not a compass circle, with a soft bed of light just inside it.
-  const steps = length ? 0 : 144, rows = length ? 0 : ward || family === 'landing' ? 1 : form.rows ?? 1, still = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0 };
+  const steps = length || own ? 0 : 144, rows = length || own ? 0 : ward || family === 'landing' ? 1 : form.rows ?? 1, still = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0 };
   for (let row = 0; row < rows; row++) {
     const inner = 1 - row * .09, width = (ward ? .045 : .07) * (row ? .5 : 1);
     let was = null;
@@ -213,11 +215,20 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
       was = now;
     }
   }
+  // A flat stroke on the ground through [x, z] points; `alpha` may differ between its two edges.
+  own?.marks((points, width, { bright = .9, alpha = 1, edge = alpha, phase = 0, born: at = 0, deed: way } = {}) => {
+    frame = { ...still, at: [0, .06, 0], phase, born: at, deed: way }; let was = null;
+    points.forEach(([x, z], i) => {
+      const b = points[max(0, i - 1)], c = points[min(points.length - 1, i + 1)], l = hypot(c[0] - b[0], c[1] - b[1]) || 1, w = (typeof width === 'function' ? width(i / (points.length - 1)) : width) / l, nx = (c[1] - b[1]) * w, nz = (b[0] - c[0]) * w;
+      const now = [put([x + nx, 0, z + nz], bright, alpha), put([x - nx, 0, z - nz], bright * .85, edge)];
+      if (was) index.push(was[0], was[1], now[0], was[1], now[1], now[0]); was = now;
+    });
+  });
   const floorEnd = index.length;
-  const places = (length ? furrow(length, sigil, strikes, rnd) : stand(family, sigil, strikes, rnd)).filter(s => detail >= .5 || !s.small);
+  const places = (own ? own.places : length ? furrow(length, sigil, strikes, rnd) : stand(family, sigil, strikes, rnd)).filter(s => detail >= .5 || !s.small);
   for (const s of places) {
     const x = s.x ?? cos(s.a) * s.r * radius, z = s.z ?? sin(s.a) * s.r * radius, a = s.face ?? (s.a ?? (s.x > 0 ? 0 : Math.PI));
-    frame = { at: [x, .04 + floorAt(x, z) + (s.lift ?? 0), z], side: [-sin(a), cos(a)], out: [cos(a), sin(a)], size: s.size * (.92 + rnd() * .16), lean: s.lean, phase: s.a ?? s.z, born: (s.wave ?? 0) * gap + (s.along ?? 0) * pace };
+    frame = { at: [x, .04 + floorAt(x, z) + (s.lift ?? 0), z], side: [-sin(a), cos(a)], out: [cos(a), sin(a)], size: s.size * (.92 + rnd() * .16), lean: s.lean, phase: s.a ?? s.z, born: (s.wave ?? 0) * gap + (s.along ?? 0) * pace, deed: s.deed };
     form.draw(pen);
   }
   if (family === 'weave') { // the web itself: strands slung from anchor to anchor
@@ -240,6 +251,7 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
     geometry.setAttribute('foot', new Float32BufferAttribute(foot, 3));
     geometry.setAttribute('facet', new Float32BufferAttribute(facet, 4));
     geometry.setAttribute('born', new Float32BufferAttribute(born, 1));
+    if (own) geometry.setAttribute('deed', new Float32BufferAttribute(deed, 2));
     geometry.setIndex(index);
     // Two draws: the floor lies open to whatever marks the ground, the pieces hide what stands behind them.
     if (split) geometry.addGroup(0, split, 0);
@@ -277,7 +289,7 @@ const VERTEX = `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   }`;
 const FRAGMENT = `
-  uniform vec3 deep, tint, core; uniform float opacity, age;
+  uniform vec3 deep, tint, core; uniform float opacity, age, uPale;
   varying float light, veil; varying vec2 bed; varying vec3 solid;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -290,8 +302,10 @@ const FRAGMENT = `
     float sun = piece ? .5 + .5 * dot(n, vec3(.42, .78, .46)) : .8;
     vec3 c = mix(deep, tint, smoothstep(.12, .98, light * .5 + sun * .5));
     c = mix(c, core, smoothstep(.95, 1.35, light * .8 + sun * .5) * .75);
+    c = mix(c, tint / max(.01, max(tint.r, max(tint.g, tint.b))) * (.05 + .16 * light), uPale); // light on snow is no light: there the pieces are deep glass
     if (piece) { gl_FragColor = vec4(c * (.3 + sun * .9), opacity * veil * .94); }
     else gl_FragColor = vec4(c * (.75 + light * .6), opacity * veil * rake * (.42 + light * .56));
+    gl_FragColor.a = mix(gl_FragColor.a, 1. - pow(1. - min(1., gl_FragColor.a), 2.2), uPale);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -299,7 +313,7 @@ const FRAGMENT = `
 function formMaterial(school, tint, reduced, gather = 0, floorUniforms = null) {
   const palette = FX_PALETTE[school] ?? FX_PALETTE.arcane;
   return new ShaderMaterial({
-    uniforms: floorUniforms ?? { tint: { value: new Color(tint ?? palette.mid) }, deep: { value: new Color(...linear(palette.rim)) }, core: { value: new Color(...linear(palette.core)) },
+    uniforms: floorUniforms ?? { uPale: PALE, tint: { value: new Color(tint ?? palette.mid) }, deep: { value: new Color(...linear(palette.rim)) }, core: { value: new Color(...linear(palette.core)) },
       age: { value: 0 }, beat: { value: 9 }, opacity: { value: 1 }, omen: { value: 0 }, still: { value: reduced ? .15 : 1 }, gather: { value: gather },
       motion: { value: (SCHOOL_FORMS[school] ?? SCHOOL_FORMS.arcane).motion } },
     vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, transparent: true, depthWrite: !!floorUniforms, forceSinglePass: true,

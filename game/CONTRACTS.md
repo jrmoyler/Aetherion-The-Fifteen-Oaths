@@ -113,6 +113,8 @@ Creature clips: `idle, walk, run, attack, hit, death` (+ optional `roar`).
 Reads `ctx.input.consume('slot0'..'slot5'|'target'|'click')`. Sends `{t:'cast', slot, target, aim, dir}`, plays local
 anticipation immediately, resolves visuals on `net:ev` `cast`/`hit`/`death`. Floating damage numbers via `bus.emit('combat:floater', {x,y,z,text,kind:'damage'|'crit'|'heal'|'xp'|'miss'|'status', element})` (the UI renders them as DOM), hit flashes,
 camera shake (`bus.emit('camera:shake', {strength, duration})` — actors' camera listens).
+`camera:kick {strength, fov, dx, dz, push}` shoves the view `push` metres (at most .2) along the unit direction and eases back; every shake ends within half a second.
+`lens:focus {strength 0..1, ms}` softens the background for that long (`three/lens.js`; high and ultra).
 Bus events emitted: `combat:target {id}`, `combat:cooldown {slot, until}`, `combat:cast {slot}`.
 
 ## ui/ — HUD, menus, PWA, mobile (agent: ui)

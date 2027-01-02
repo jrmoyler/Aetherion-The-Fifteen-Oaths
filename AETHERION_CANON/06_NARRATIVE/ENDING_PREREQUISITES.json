@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "SRC-USER-DIRECTIVE",
     "SRC-RECOVERED-LORE",
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "evaluation_note": "Attestations are semantic evidence tokens earned by regional settlement OR independent civic review of that interface. They are not affinity points, a demand to bind15Oaths or a mandatory boss-kill checklist.",
   "records": [
@@ -12,11 +13,12 @@
       "id": "ending-restoration",
       "name": "Restoration",
       "working_name": true,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "direction_source_status": "LOCKED working direction",
       "required_flags": [
@@ -63,11 +65,12 @@
       "id": "ending-dominion",
       "name": "Dominion",
       "working_name": true,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "direction_source_status": "LOCKED working direction",
       "required_flags": [
@@ -117,11 +120,12 @@
       "id": "ending-liberation",
       "name": "Liberation",
       "working_name": true,
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "SRC-USER-DIRECTIVE",
         "SRC-RECOVERED-LORE",
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "direction_source_status": "LOCKED working direction",
       "required_flags": [

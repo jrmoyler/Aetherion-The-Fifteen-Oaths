@@ -2,6 +2,7 @@
 // joint space. The graph snapshots these joints with its other procedural bones.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, smooth01 } from './anim-blend.js';
+import { PERSON_GAIT } from './creature/person-clips.js';
 import { applyWorldRotation, legIK, rotateBoneToward } from './anim-ik.js';
 
 // Walk / run translation in metres per second at asset scale (approximate
@@ -12,6 +13,7 @@ const MOTION = {
   drake: [.61, 2.6, .38], raptor: [1.22, 5, .43], spider: [.96, 3.25, .44],
   treant: [.49, 1.7, .48], golem: [.82, 2.75, .48], construct: [.92, 2.8, .48],
   serpent: [1.35, 4, .46], wraith: [1.7, 4.8, .44], wisp: [1.8, 5, .46],
+  person: PERSON_GAIT,
 };
 
 // Four-legged strikes: metres the body draws back and sinks before the blow, and is thrown forward in it.
@@ -64,6 +66,7 @@ const GREETING = {
   warden: [.05, .14, .18, -.2], trainer: [-.12, -.08, .72, .38],
   quartermaster: [.1, -.22, .46, -.42], artisan: [.16, .24, .9, -.55],
   chronicler: [.22, -.12, .34, .12], oathkeeper: [.26, 0, .61, .55],
+  wayfarer: [.18, .2, .3, -.1], handler: [.08, -.16, .24, .2],
 };
 
 // Per-boss accents, in radians at anticipation / contact / recoil. No
@@ -94,10 +97,10 @@ const sides = ['L', 'R'];
 
 export class DenizenMotion {
   constructor(rig, creature, role) {
-    this.family = creature?.archetype;
+    this.family = creature?.own ? 'own' : creature?.person ? 'person' : creature?.archetype; // an altered animal does everything in its own takes
     this.greeting = GREETING[role];
     this.boss = creature?.role === 'boss';
-    const [walk, run, contact] = MOTION[this.family] ?? [];
+    const [walk, run, contact] = creature?.own ? creature.gait ?? [] : MOTION[this.family] ?? [];
     const scale = creature?.scale ?? 1;
     this.gait = walk ? { walk: walk * scale, run: run * scale, quickest: 2 } : undefined;
     this.contact = contact;
@@ -317,7 +320,7 @@ export class DenizenMotion {
   // What each move adds to its take. `act`: { act, gather 0..1 through the wind-up, release 0..1 after contact },
   // kept by creature/index.js from the strike event. Angles are about the animal's own axes: pitch + is nose down.
   perform(graph) {
-    const a = this.act; if (!a || (a.gather < .002 && a.release < .002)) return;
+    const a = this.act; if (!a || this.family === 'own' || (a.gather < .002 && a.release < .002)) return;
     const j = this.joints, g = a.gather, r = a.release;
     graph.root.getWorldQuaternion(facing);
     axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);

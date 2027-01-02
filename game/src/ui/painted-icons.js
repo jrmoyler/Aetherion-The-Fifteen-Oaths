@@ -51,6 +51,12 @@ export function contactIcons(hit) {
   }
   return parts.join('');
 }
+// These moves came after the artwork (the patron, the marshal, two of the older bosses): each borrows the picture of the move it is most like.
+const LIKE = new Map(Object.entries({
+  cane: 'writ', 'prompt-cards': 'paper-cuts', 'painted-flats': 'fold-plus', limelight: 'lens-sweep', footlights: 'halo', 'stage-left': 'phase-step', likenesses: 'refraction', curtain: 'folding-sweep', bow: 'recess',
+  staff: 'piston', 'near-gate': 'tick', 'far-gate': 'tock', 'staff-stop': 'gavel', 'quick-march': 'shoulder-check', 'convoy-through': 'force-lane', 'two-convoys': 'deploy-sentries', 'minute-marks': 'quarter-hour',
+  'ground-survey': 'aftershock', 'set-barriers': 'rime-wall',
+}).map(([move, like]) => ['enemy/' + move, like]));
 export function kilnIcon(id, label) {
   if (typeof id === 'string' && /^eteru\/[1-9]\d{0,3}$/.test(id)) {
     const n = Number(id.slice(6)) - 1;
@@ -58,7 +64,7 @@ export function kilnIcon(id, label) {
     const page = Math.floor(n / 64), count = Math.min(64, 4930 - page * 64);
     return tileHTML(n % 64, label || id, base + 'ui/kiln/eteru-' + page + '.webp', 8, Math.ceil(count / 8), 128, 'transparent');
   }
-  const cell = KILN_CELLS.get(id);
+  const cell = KILN_CELLS.get(id) ?? KILN_CELLS.get('enemy/' + LIKE.get(id));
   if (!cell) return '';
   const [sheet, index, columns, rows, name] = cell;
   return tileHTML(index, label || name, base + 'ui/kiln/' + sheet + '.webp', columns, rows, 128, 'transparent');
@@ -80,7 +86,7 @@ const RAW = ['scrap', 'salt', 'ore', 'kelp', 'crystal', 'reed', 'seed', 'reagent
 const ALIAS = {
   material: { wood: 'timber', log: 'timber', fiber: 'fibre', herbs: 'herb', rock: 'stone', metal: 'ingot', 'raw-meat': 'meat', food: 'roast', fur: 'hide', vein: 'crystal', raw: 'crystal', cord: 'fibre',
     ...Object.fromEntries(RAW.flatMap((id, i) => [[`raw-${i + 1}`, id], [`res-${i + 1}`, `crate-${i + 1}`]])) },
-  station: { campfire: 'fire', tent: 'camp', 'drying-rack': 'rack', workbench: 'bench', forge: 'foundry', chest: 'storage', stash: 'storage' },
+  station: { lanterns: 'fire', banner: 'camp', trophy: 'storage', campfire: 'fire', tent: 'camp', 'drying-rack': 'rack', workbench: 'bench', forge: 'foundry', chest: 'storage', stash: 'storage' },
   rank: { reviled: 'standing-low', distrusted: 'standing-low', wary: 'standing-low', stranger: 'standing-even', welcome: 'standing-high', honoured: 'standing-high', cherished: 'standing-high' },
   verb: { hunt: 'hunting', gather: 'gathering', forage: 'gathering', craft: 'crafting', cooking: 'cook', sleep: 'rest', trading: 'trade', teach: 'learn' },
 };

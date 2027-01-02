@@ -145,3 +145,7 @@
 }
 
 .ae-roads__sheet { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 6px; }
+/* A line of the trade page: read, not pressed. */
+#ui .ae-roads__fact { cursor: default; grid-template-columns: 1fr auto; }
+#ui .ae-roads__fact:hover { background: none; }
+#ui .ae-roads__fact > span:last-child { text-align: right; }

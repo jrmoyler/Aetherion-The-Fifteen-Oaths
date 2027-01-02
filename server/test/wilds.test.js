@@ -317,7 +317,7 @@ test('every recipe can actually be made in the world, into a valid 40-slot inven
     S.place(p, n.x, n.z, 'test'); p.chatTokens = 5;
     sim.handle(p.id, { t: 'chat', text: '/camp all' });
     p.combatUntil = 0;
-    assert.equal(p.camp.camps[0]?.parts.length, 5, o.name);
+    assert.equal(p.camp.camps[0]?.parts.length, Object.keys(STRUCTURES).length - 1, o.name);
     assert.equal(p.camp.camps[0].oath, o.id);
     for (const [id, r] of Object.entries(RECIPES)) {
       if (r.oath ? r.oath !== o.id : o.index > 1) continue;

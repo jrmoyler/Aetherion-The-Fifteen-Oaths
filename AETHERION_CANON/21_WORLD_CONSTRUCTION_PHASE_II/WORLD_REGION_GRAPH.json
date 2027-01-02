@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "coordinate_system": {
     "name": "P2 relative editorial canvas",
@@ -29,11 +30,12 @@
       ],
       "relative_position": "western volcanic upland",
       "climate": "wet windward slopes with rain shadows inside calderas",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 180,
@@ -112,11 +114,12 @@
       ],
       "relative_position": "northwestern high headwaters",
       "climate": "cold alpine with seasonal melt and whiteouts",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 270,
@@ -196,11 +199,12 @@
       ],
       "relative_position": "north-central mountain saddles",
       "climate": "orographic storms and icing",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 440,
@@ -288,11 +292,12 @@
       ],
       "relative_position": "southwestern mainland estuary",
       "climate": "warm maritime, seasonal rain and storm surge",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 170,
@@ -366,11 +371,12 @@
       ],
       "relative_position": "central-west watershed divide",
       "climate": "wet western faces, dry eastern lee and flash-flooding canyon bottoms",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 365,
@@ -458,11 +464,12 @@
       ],
       "relative_position": "northeastern inland escarpment",
       "climate": "gusty upland with sheltered garden microclimates",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 630,
@@ -550,11 +557,12 @@
       ],
       "relative_position": "western lowland forest belt",
       "climate": "wet temperate to warm southern forest",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 210,
@@ -643,11 +651,12 @@
       ],
       "relative_position": "southwestern treatment wetlands",
       "climate": "humid seasonal floodplain with stagnant-air episodes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 360,
@@ -745,11 +754,12 @@
       ],
       "relative_position": "central temperate basin",
       "climate": "moderate continental basin with seasonal fog and summer heat",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 540,
@@ -838,11 +848,12 @@
       ],
       "relative_position": "northeastern sea headland",
       "climate": "clear dry intervals, sea wind and coastal fog",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 835,
@@ -922,11 +933,12 @@
       ],
       "relative_position": "eastern karst valleys",
       "climate": "cool fog pockets amid drier sheltered slopes",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 890,
@@ -1014,11 +1026,12 @@
       ],
       "relative_position": "southern interior redlands",
       "climate": "seasonal dry heat, cool uplands and flood pulses",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 530,
@@ -1108,11 +1121,12 @@
       ],
       "relative_position": "east-central sheltered valleys",
       "climate": "dry summers, cool nights and episodic valley fog",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 720,
@@ -1200,11 +1214,12 @@
       ],
       "relative_position": "southeastern inland transport terraces",
       "climate": "seasonal drought with intense rain and flash floods",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 745,
@@ -1291,11 +1306,12 @@
       ],
       "relative_position": "southeastern coastal plain",
       "climate": "humid maritime with storm surge and industrial heat islands",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "relative_anchor": {
         "x": 930,
@@ -1360,11 +1376,12 @@
       "to_region_id": "region-02",
       "route_id": "route-01-02",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1373,11 +1390,12 @@
       "to_region_id": "region-05",
       "route_id": "route-01-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1386,11 +1404,12 @@
       "to_region_id": "region-07",
       "route_id": "route-01-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1399,11 +1418,12 @@
       "to_region_id": "region-03",
       "route_id": "route-02-03",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1412,11 +1432,12 @@
       "to_region_id": "region-05",
       "route_id": "route-02-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1425,11 +1446,12 @@
       "to_region_id": "region-05",
       "route_id": "route-03-05",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1438,11 +1460,12 @@
       "to_region_id": "region-06",
       "route_id": "route-03-06",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1451,11 +1474,12 @@
       "to_region_id": "region-09",
       "route_id": "route-03-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1464,11 +1488,12 @@
       "to_region_id": "region-07",
       "route_id": "route-04-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1477,11 +1502,12 @@
       "to_region_id": "region-08",
       "route_id": "route-04-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1490,11 +1516,12 @@
       "to_region_id": "region-07",
       "route_id": "route-05-07",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1503,11 +1530,12 @@
       "to_region_id": "region-08",
       "route_id": "route-05-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1516,11 +1544,12 @@
       "to_region_id": "region-09",
       "route_id": "route-05-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1529,11 +1558,12 @@
       "to_region_id": "region-09",
       "route_id": "route-06-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1542,11 +1572,12 @@
       "to_region_id": "region-10",
       "route_id": "route-06-10",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1555,11 +1586,12 @@
       "to_region_id": "region-13",
       "route_id": "route-06-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1568,11 +1600,12 @@
       "to_region_id": "region-08",
       "route_id": "route-07-08",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1581,11 +1614,12 @@
       "to_region_id": "region-09",
       "route_id": "route-08-09",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1594,11 +1628,12 @@
       "to_region_id": "region-12",
       "route_id": "route-08-12",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1607,11 +1642,12 @@
       "to_region_id": "region-12",
       "route_id": "route-09-12",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1620,11 +1656,12 @@
       "to_region_id": "region-13",
       "route_id": "route-09-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1633,11 +1670,12 @@
       "to_region_id": "region-13",
       "route_id": "route-10-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1646,11 +1684,12 @@
       "to_region_id": "region-11",
       "route_id": "route-10-11",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1659,11 +1698,12 @@
       "to_region_id": "region-13",
       "route_id": "route-11-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1672,11 +1712,12 @@
       "to_region_id": "region-14",
       "route_id": "route-11-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1685,11 +1726,12 @@
       "to_region_id": "region-15",
       "route_id": "route-11-15",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1698,11 +1740,12 @@
       "to_region_id": "region-13",
       "route_id": "route-12-13",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1711,11 +1754,12 @@
       "to_region_id": "region-14",
       "route_id": "route-12-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1724,11 +1768,12 @@
       "to_region_id": "region-14",
       "route_id": "route-13-14",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     },
     {
@@ -1737,11 +1782,12 @@
       "to_region_id": "region-15",
       "route_id": "route-14-15",
       "kind": "bidirectional_land_adjacency",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ]
     }
   ],
@@ -1766,11 +1812,12 @@
         "forest runoff",
         "salinity intrusion"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "channel_stations": [
         {
@@ -1813,11 +1860,12 @@
         "treatment saturation",
         "storm surge"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "channel_stations": [
         {
@@ -1861,11 +1909,12 @@
         "road embankment blockage",
         "industrial water demand"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "channel_stations": [
         {
@@ -1912,11 +1961,12 @@
         "concealed culvert blockage",
         "delta silt buildup"
       ],
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "channel_stations": [
         {

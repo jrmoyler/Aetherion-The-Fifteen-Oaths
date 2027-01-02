@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { architectureMaterial } from '../worldMaterials.js';
 import { surfaceMaps } from './surfaces.js';
 import { toWorld } from './gen.js';
+import { weathered } from '../weathering.js';
 
 const base = (import.meta.env?.BASE_URL ?? '/') + 'assets/sanctuary/';
 
@@ -159,6 +160,7 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
           }`);
       }
     };
+    if (name !== 'glow') weathered(mat, { amount: .8 });
     foreground.bind(mat, `metal.gold`);          // any of them may stand between the lens and the hero
   }
   return out;

@@ -16,6 +16,8 @@ Status is not a ranking of literary quality. A proposed excellent design remains
 
 Documents declare their default status near the beginning. Quoted locked facts and recovered traits identify their sources explicitly; a mixed record uses field-level notes. Where a record contains locked Oath names and a proposed capital, its overall PROPOSED status must not imply the locked name is negotiable. Source implementation is **verified existing behavior**, not automatically approved full-game canon. Never change an existing castable's balance solely to align it with a new narrative.
 
+**Since 2027-01-02 (LOG-012)** the owner has approved every design that stood as PROPOSED. Prose in this package that still carries a PROPOSED tag was written before that and counts as approved; the registries carry the status. New designs added later start as PROPOSED again.
+
 ## Two independent production axes
 
 Canon status and production status must never be collapsed. Production values: Proposed, Referenced, Approved Concept, In Production, Implemented, Validated, Deprecated. Approval values distinguish unreviewed, reference accepted as direction, explicitly approved, rejected and superseded. A rendered concept can be Referenced/RECOVERED while its desired 3D asset remains Proposed/PROPOSED. `Validated` requires recorded target, test method, exact version, result and limitations. A node simulation passing does not validate GPU appearance, network authority or a physical phone.

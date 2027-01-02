@@ -9,7 +9,7 @@ import { kilnIcon } from './painted-icons.js';
 import { drawQuestMarker } from './quest-map.js';
 import './kiln-map.css';
 import { ICONS } from './icons.js';
-import { CREATURES } from '@shared/creatures.js';
+import { CREATURES, STORY_BOSSES } from '@shared/creatures.js';
 import { prefs } from './prefs.js';
 import { routedWaypoint, trackedObjective } from './questNavigation.js';
 
@@ -17,7 +17,7 @@ const TILE_PX = 256;
 const TILE_MPP = 2;
 const TILE_M = TILE_PX * TILE_MPP;
 const ZOOMS = [1.1, 1.8, 3, 5]; // metres per CSS pixel
-const ROLE = Object.fromEntries(CREATURES.map((c) => [c.name, c.role]));
+const ROLE = Object.fromEntries([...CREATURES, ...STORY_BOSSES].map((c) => [c.name, c.role]));
 
 export function createMinimap(ui) {
   const { ctx, gs } = ui;
@@ -176,7 +176,7 @@ export function createMinimap(ui) {
     const tgt = gs.target;
     const self = gs.self();
     gs.forEachEntity((e, id) => {
-      if (!e || e === self || gs.isSelf(id)) return;
+      if (!e || e === self || e.familiar || gs.isSelf(id)) return;
       const ep = e.position; if (!ep) return;
       const x = (ep.x - p.x) * s, y = -(ep.z - p.z) * s;
       if (Math.abs(x) > cw / 2 + 4 || Math.abs(y) > chh / 2 + 4) { if (!rotate) return; if (Math.hypot(x, y) > half / mpp) return; }

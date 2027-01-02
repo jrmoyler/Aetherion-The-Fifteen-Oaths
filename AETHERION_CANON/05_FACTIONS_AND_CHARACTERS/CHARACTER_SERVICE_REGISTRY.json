@@ -1,8 +1,9 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
-    "SRC-WORLD-PROPOSAL"
+    "SRC-WORLD-PROPOSAL",
+    "SRC-FOUNDER-ALL-APPROVAL"
   ],
   "records": [
     {
@@ -22,9 +23,10 @@
       "interaction": "Assess animal condition, inspect tack, plan rest and substitute transport, and explain approved mount-care concepts.",
       "availability_flag": "service-hart-care-available",
       "limits": "No ownership transfer, compelled animal behavior, guaranteed mount acquisition or implemented mount AI is implied.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "implementation_status": "PROPOSED authored service contract; no runtime, art or AI implementation claimed.",
       "essential_access": "Optional service; equivalent public access and all main endings remain available without this arc."
@@ -56,9 +58,10 @@
       "interaction": "Compare historical route records, identify uncertainty and find the proper public or protected review channel.",
       "availability_flag": "service-road-records-available",
       "limits": "No secret true-Unbound status, guaranteed cosmological truth, private identity disclosure or source-independent fast travel.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-TARIN-ESH-FULL-APPROVAL"
       ],
       "implementation_status": "PROPOSED authored service contract; no runtime, art or AI implementation claimed.",
       "essential_access": "Optional service; equivalent public access and all main endings remain available without this arc."
@@ -83,9 +86,10 @@
       "interaction": "Review warning evidence and compare maintenance plans through either a shared office or an independent rival audit.",
       "availability_flag": "service-independent-routing-available",
       "limits": "Does not let Oda inspect private player messages or replace authoritative server routing.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "implementation_status": "PROPOSED authored service contract; no runtime, art or AI implementation claimed.",
       "essential_access": "Optional service; equivalent public access and all main endings remain available without this arc."
@@ -107,9 +111,10 @@
       "interaction": "Teach safe-state recognition, ordinary repair methods and honest comparison of maintainability with efficiency.",
       "availability_flag": "service-manual-override-training-available",
       "limits": "Does not automatically bind Tech, unlock castables, create a production crafting system or authorize unsafe machinery use.",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
-        "SRC-WORLD-PROPOSAL"
+        "SRC-WORLD-PROPOSAL",
+        "SRC-FOUNDER-ALL-APPROVAL"
       ],
       "implementation_status": "PROPOSED authored service contract; no runtime, art or AI implementation claimed.",
       "essential_access": "Optional service; equivalent public access and all main endings remain available without this arc."

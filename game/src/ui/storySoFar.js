@@ -36,7 +36,7 @@ export function soFar({ you = {}, quests = [], oath, cls = 'ninja', lore = null 
     chose: tale.choice ? `In “${tale.choice.title}” you chose: ${tale.choice.label.replace(/[.!?]$/, '')}.` : decision || `You serve ${theOath(OATH_BY_ID[oath].name)}.`,
   };
   const happened = {
-    1: `The Archivist died at Daybreak and left you a fragment of the Weave. ${o.alarm.slice(o.alarm.lastIndexOf('. ') + 1).trim()}`,
+    1: `The Archivist died at Daybreak. You are the last Unbound now, and you carry the first of the Weave’s fifteen pieces. ${o.alarm.slice(o.alarm.lastIndexOf('. ') + 1).trim()}`,
     2: `You found ${witness} at the plaza and heard what went wrong on the road.`,
     3: `You cleared the road, and ${witness} gave the signal.`,
     4: `You broke the ${o.sentinel} at the breach and recovered ${o.clue}.`,
@@ -53,6 +53,6 @@ export function soFar({ you = {}, quests = [], oath, cls = 'ninja', lore = null 
     15: 'You ended the echo beneath the ward.',
     16: `You and ${keeper} closed the breach together. ${relief ? o.aid : o.proof}`,
   }[at] ?? `You serve ${theOath(OATH_BY_ID[oath].name)}, and the road has taken you far from its gate.`;
-  const chose = decision || { 1: `You swore yourself to ${theOath(OATH_BY_ID[oath].name)} as a ${cls}.`, 2: 'You promised to clear the way before anyone else is lost.', 3: 'You gave your word to follow the fragment beyond the gate.', 4: 'What to do with it is still yours to decide.' }[at] || `You swore yourself to ${theOath(OATH_BY_ID[oath].name)} as a ${cls}.`;
+  const chose = decision || { 1: `You took up ${theOath(OATH_BY_ID[oath].name)} as a ${cls}.`, 2: 'You promised to clear the way before anyone else is lost.', 3: 'You gave your word to follow the fragment beyond the gate.', 4: 'What to do with it is still yours to decide.' }[at] || `You took up ${theOath(OATH_BY_ID[oath].name)} as a ${cls}.`;
   return { happened, chose };
 }

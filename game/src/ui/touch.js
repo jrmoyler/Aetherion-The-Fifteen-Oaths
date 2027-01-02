@@ -143,6 +143,7 @@ export function createTouch(ui) {
     if (active.held) ctx.input?.hold?.(active.action, false);
   }
   function bindAction(button, action, { held = false, onPress } = {}) {
+    if (held) button.setAttribute('data-hold', ''); // press.js: it sinks, and the blow it swings is its sound
     button.addEventListener('pointerdown', e => {
       if (captures.has(button) || !canStart(e)) return;
       e.preventDefault();

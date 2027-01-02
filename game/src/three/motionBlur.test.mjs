@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DepthTexture, PerspectiveCamera, Vector3, Vector4 } from 'three';
-import { exposure, MotionBlur, MOVERS } from './motionBlur.js';
+import { exposure, MotionBlur, MOVERS, RUSH, rushFor } from './motionBlur.js';
 
 const dt = 1 / 60;
 const stage = () => { const camera = new PerspectiveCamera(53, 16 / 9, .3, 4000); camera.position.set(1200, 40, -900); camera.lookAt(1200, 40, -910); return { camera, blur: new MotionBlur(camera, new DepthTexture(2, 2)) }; };
@@ -56,4 +56,10 @@ test('a crowd is held to the nearest few', () => {
   assert.equal(blur.material.uniforms.count.value, MOVERS);
   assert.ok(Math.abs(blur.material.uniforms.movers.value[0].z + 4) < .01, 'nearest first');
   blur.dispose();
+});
+test('the rush belongs to speed and to the slider', () => {
+  assert.equal(rushFor(1, 0), 0); assert.equal(rushFor(0, 1), 0); assert.equal(rushFor(1, 1), RUSH);
+  assert.ok(rushFor(.5, .3) > 0 && rushFor(.5, .3) < rushFor(.5, .7));
+  const { camera, blur } = stage(); blur.advance(dt, 1, 1); camera.position.z -= .2; blur.advance(dt, 1, 1);
+  assert.equal(blur.material.uniforms.rush.value, RUSH); blur.dispose();
 });

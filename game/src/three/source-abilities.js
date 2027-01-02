@@ -24,6 +24,7 @@ import { buildSerpentGeometry } from '../../../runtime/ability-matrix/packs/line
 import { summonLoader } from './summon-loader.js';
 import { createSourceBoostAuras } from './source-boost-aura.js';
 import { createSourceTargetReactions } from './source-targets.js';
+import { keepPace, leadOf } from './fx-pace.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
 
 const LOADERS = {
@@ -129,8 +130,8 @@ export async function createSourceAbilities(ctx) {
   const shake = { add(amount) { ctx.bus?.emit?.('camera:shake', { intensity: Math.min(.6, amount) }); }, rumble() {} };
   const flash = { trigger(color, intensity) { ctx.bus?.emit?.('combat:flash', { color, intensity }); } };
 
-  function targetsAt(floor){
-    const targetProxy=actor=>targetReactions.proxy(actor,floor);
+  function targetsAt(floor, quiet = null){
+    const targetProxy=actor=>targetReactions.proxy(actor,typeof floor==='function'?floor():floor);
     let last = -1;
     const slots = [];
     return {
@@ -139,6 +140,7 @@ export async function createSourceAbilities(ctx) {
       get slots() {
         if (last === elapsed) return slots;
         last = elapsed;
+        if (quiet?.()) { slots.length = 0; return slots; }
         const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
         let n = 0;
         for (const actor of actors instanceof Map ? actors.values() : Array.isArray(actors) ? actors : []) {
@@ -150,7 +152,7 @@ export async function createSourceAbilities(ctx) {
         return slots;
       },
       findTargets(x,z,range,out=[]) {
-        out.length=0;
+        out.length=0; if (quiet?.()) return out;
         const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
         for(const actor of actors instanceof Map ? actors.values() : Array.isArray(actors) ? actors : []) {
           if(actor.kind==='mob' && actor.position && actor.alive !== false && Math.hypot(actor.position.x-x,actor.position.z-z)<=range) out.push(targetProxy(actor));
@@ -170,24 +172,29 @@ export async function createSourceAbilities(ctx) {
   /** Fetch the second renderer while a kit that needs it is equipped, so its first cast is not late. */
   async function prepare(abilities=[]) {
     if (disposed) return;
+    kit = new Set(abilities.map(ab => packOf(ab?.id)));
     const tasks = abilities.map(ab => rigs.prepare(ab?.id));
-    if (abilities.some(ab => ab?.id?.startsWith('vfx-shots'))) tasks.push(loadShots().catch(() => {}));
+    const shot = abilities.map(ab => ab?.id).filter(id => id?.startsWith('vfx-shots'));
+    if (shot.length) tasks.push(loadShots().then(layer => layer?.warm(shot)).catch(error => console.warn('[vfx] shots not warmed', error)));
+    else shots?.warm([]);
     await Promise.all(tasks);
   }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
-    let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
+    const windup=opts.castTime??opts.ant??0, lead=leadOf(ab,distance,windup);
+    let stopped=false, runtime, instance, fallback, delay=windup-lead;
     const token={};
     const floor=Math.round((opts.target?.y??origin.y)*100)/100;
     function recover(error) {
       if (stopped || fallback) return;
       console.warn('[vfx] Shot renderer unavailable, using elemental zone', ab.id, error);
-      fallback = opts.onShotUnavailable?.(Math.max(0, delay));
+      fallback = opts.onShotUnavailable?.(Math.max(0, delay + lead));
       if (!fallback) h.stop();
     }
     function launch(){
       if(stopped||!runtime||instance||fallback||delay>0)return;
       try {
-        instance=runtime.cast(id,origin.clone().setY(0),direction,distance);
+        // A cold stage arrives late: whatever is left of the windup is what the shot has to gather in.
+        instance=keepPace(ab,runtime.cast(id,origin.clone().setY(0),direction,distance),distance,Math.max(0,delay+lead));
         ownership.set(instance,token);
       } catch (error) { recover(error); }
     }
@@ -215,6 +222,8 @@ export async function createSourceAbilities(ctx) {
     return h;
   }
 
+  /** What the hero's own bar draws with is not thrown away between two casts, as far as a small device has room for it. */
+  let kit = new Set(); const packOf = id => { const c = String(id ?? '').split('/')[0]; return ALIASES[c] ?? c; };
   let eteruPack; // matrix-sync
   function busy(s) {
     return s.manager.active.length || s.buffs.size || [...handles].some(h => h.sessionKey === s.key);
@@ -224,7 +233,9 @@ export async function createSourceAbilities(ctx) {
     // scene, so a cast on a bridge never drags ground effects uphill with it.
     const floor = Math.round(ground * 100) / 100;
     const key = `${pack}:${floor}`;
-    const cached=sessions.get(key);
+    let cached=sessions.get(key);
+    // No two casts on a slope stand equally high. What was built for the last one is moved there once its embers are out.
+    if (!cached) for (const s of sessions.values()) if (s.pack === pack && elapsed - s.touched > 2.5 && !busy(s)) { sessions.delete(s.key); s.key = key; s.floor = floor; s.group.name = `SourcePack:${key}`; s.group.position.y = floor; sessions.set(key, cached = s); break; }
     if(cached){
       // Release rarely reused pools during long catalogue reviews between casts.
       if (cached.seen.size < 8 || busy(cached)) return cached;
@@ -242,17 +253,19 @@ export async function createSourceAbilities(ctx) {
     const fissures = m.FissureSystem ? new m.FissureSystem(group) : null;
     const localLights = {
       acquire: () => lights.acquire(), release: e => lights.release(e),
-      set(e,p,c,i,r,dt) { lights.set(e,position(p).add(new Vector3(0,floor,0)),c,i,r,dt); },
+      set(e,p,c,i,r,dt) { lights.set(e,position(p).add(new Vector3(0,value.floor,0)),c,i,r,dt); },
     };
-    const targets = targetsAt(floor);
-    const context = { scene: group, camera, environment, particles, decals, bursts, fissures, lights: localLights, shake, flash, models, dummies: targets };
+    const targets = targetsAt(() => value.floor, () => value.quiet);
+    // A rehearsal (first-use.js) plays out of sight: it moves neither the lens nor anybody near it.
+    const hush = { add(amount) { if (!value.quiet) shake.add(amount); }, rumble() {} }, still = { trigger(color, intensity) { if (!value.quiet) flash.trigger(color, intensity); } };
+    const context = { scene: group, camera, environment, particles, decals, bursts, fissures, lights: localLights, shake: hush, flash: still, models, dummies: targets };
     // Select the pack's built-in standalone presentation. Without a bridge
     // Vigil, Mass Weft and other expansions suppress their own geometry.
     // No live combat binding is provided. The server still resolves all hits.
     if (pack === 'sandbox') context.expansionCombat = { enabled: () => false, bind: () => null };
     const manager = new m.AbilityManager(context);
     if (pack === 'sandbox') for (const entry of expansion.values()) manager.register(entry.ID, entry.Ability);
-    const value = { key, pack, floor, group, context, manager, particles, decals, bursts, fissures, touched: elapsed, buffs: new Set(), seen: new Set() };
+    const value = { key, pack, floor, group, context, manager, particles, decals, bursts, fissures, touched: elapsed, quiet: false, buffs: new Set(), seen: new Set() };
     sessions.set(key,value); return value;
   }
   function clearSession(s) {
@@ -283,7 +296,7 @@ export async function createSourceAbilities(ctx) {
     const [catalog,id] = ab.id.split('/'), pack=ALIASES[catalog]??catalog;
     const origin=position(opts.pos??opts.caster?.position), target=position(opts.target??origin);
     const level = ctx.world?.waterLevelAt?.(origin.x, origin.z);
-    if (Number.isFinite(level) && origin.y < level) origin.y = level + .13;
+    if (!opts.quiet && Number.isFinite(level) && origin.y < level) origin.y = level + .13;
     const direction=target.clone().sub(origin).setY(0); const aimed=direction.length();
     if (ab.shape === 'line' && Math.hypot(opts.dir?.x,opts.dir?.z) > .001) {
       direction.set(opts.dir.x,0,opts.dir.z);
@@ -302,8 +315,8 @@ export async function createSourceAbilities(ctx) {
     if(pack.startsWith("vfx-shots"))return shotHandle(ab,pack,id,origin,direction,distance,opts);
     const s = sessionFor(pack, ab.shape === 'zone' ? target.y : origin.y);
     if (!s) return null;
-    s.seen.add(id); s.touched=elapsed;
-    let instance, fallback, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
+    s.seen.add(id); s.touched=elapsed; s.quiet=!!opts.quiet;
+    let instance, fallback, releaseAura, stopped=false, lead=leadOf(ab,distance,Math.max(0,opts.castTime??opts.ant??0)), delay=Math.max(0,opts.castTime??opts.ant??0)-lead;
     let pending = eteru; // matrix-sync
     const prepared = !eteru ? null : (eteruPack ??= import('./source-packs/eteru.js')).then(m => m.prepareEteruCast(s.manager, ab, modules.sandbox, ctx)).then(() => { pending = false; }, error => {
       console.warn('[vfx] Eteru cast unavailable, using elemental fallback', ab.id, error);
@@ -312,6 +325,7 @@ export async function createSourceAbilities(ctx) {
     const isBuff=pack==='linear-ext' && BUFFS[id];
     const spawn=()=>{
       if (!rigs.ready(ab.id)) {
+        if (lead > 0) { delay = lead; lead = 0; return; } // the stand-in has no long build-up: it waits for the release
         fallback = opts.onRigUnavailable?.();
         if (!fallback) handle.stop();
         return;
@@ -327,7 +341,7 @@ export async function createSourceAbilities(ctx) {
         if (ab.shape === 'line' && opts.caster?.position && !opts.pos) {
           origin.copy(opts.caster.position);
           const water = ctx.world?.waterLevelAt?.(origin.x, origin.z);
-          if (Number.isFinite(water)) origin.y = Math.max(origin.y, water + .13);
+          if (!opts.quiet && Number.isFinite(water)) origin.y = Math.max(origin.y, water + .13);
         }
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
@@ -335,6 +349,7 @@ export async function createSourceAbilities(ctx) {
         if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
         if(instance.group)survivePaleGround(instance.group);
+        keepPace(ab,instance,distance,lead);
       }
       ownership.set(instance,token);
     };
@@ -402,7 +417,7 @@ export async function createSourceAbilities(ctx) {
       }
     }
     // Source App order: abilities.update -> targets step -> abilities.lateUpdate -> particles.flush(time).
-    for(const s of sessions.values()){s.manager.update(dt);applyHits(s);}
+    for(const s of sessions.values()){s.manager.update(dt);if(!s.quiet)applyHits(s);}
     targetReactions.update(dt);
     for(const s of [...sessions.values()]) {
       // lateUpdate lays geometry off the pose the targets were just given (e.g. casting/chains links);
@@ -410,7 +425,7 @@ export async function createSourceAbilities(ctx) {
       s.manager.lateUpdate?.(dt);s.particles.flush(elapsed);s.decals.update(dt);s.bursts.update(dt);s.fissures?.update(dt);
       if (s.manager.active.length || s.buffs.size) s.touched=elapsed;
       // Keep source particle tails alive; retire idle floor caches instead of leaking GPU pools.
-      if (elapsed-s.touched > (compact ? 4 : 18) && !busy(s)) clearSession(s);
+      if (elapsed-s.touched > (kit.has(s.pack) ? 90 : compact ? 4 : 18) && !busy(s)) clearSession(s);
     }
     if (compact && sessions.size > 2) {
       const idle = [...sessions.values()].filter(s => !busy(s)).sort((a,b) => b.touched-a.touched);

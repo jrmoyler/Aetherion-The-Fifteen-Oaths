@@ -12,6 +12,8 @@ import { dressDenizen } from '../denizens.js';
 import { travelPose } from './astride.js';
 import { buildGlider } from './wing.js';
 import { buildTack, hideOf } from './tack.js';
+import { rideOf } from '@shared/beasts.js';
+import { createBeastBody } from '../beasts/body.js';
 
 const AT = new Vector3(), TO = new Vector3();
 const HANG = 1.05;         // m above the feet where the body pivots under the wing
@@ -41,11 +43,28 @@ export function createTravel(ctx, assets) {
   function releasePivot(a, r) {
     // hand the body back only if it is still the actor's body (a rebuilt body replaces the old one)
     if (r.body) { if (r.body.parent === r.inner) { if (a.body?.root === r.body) a.root.add(r.body); else r.inner.remove(r.body); } r.body = null; }
-    if (r.pivot) { a.root.remove(r.pivot); r.pivot = null; r.inner = null; }
+    if (r.pivot) { r.pivot.visible = true; a.root.remove(r.pivot); r.pivot = null; r.inner = null; }
   }
 
+  function putAway(a, r) {
+    if (r.tack) { for (const m of r.tack.materials) m.dispose(); r.tack.root.traverse((o) => o.geometry?.dispose()); }
+    a.root.remove(r.steedHolder); r.steed?.dispose?.(); r.echo?.dispose(); r.steedHolder = r.steed = r.echo = r.tack = r.saddle = r.back = r.info = null;
+  }
+  /** A realm's own mount, or a borrowed shape: its seat and the way it is ridden come with the model. */
+  function ensureBeast(a, r, ride) {
+    const holder = r.steedHolder = new Group(); holder.name = `Mount:${ride.id}`; a.root.add(holder);
+    Promise.resolve(assets.load(`${assets.base}creatures/beasts/${ride.id}.glb`)).then((gltf) => {
+      if (!gltf || disposed || rigs.get(a) !== r || r.steedHolder !== holder) return;
+      const how = { low: ctx.quality?.name === 'low', shadows: shadows() };
+      r.steed = createBeastBody(gltf, holder, how); r.info = r.steed.info; r.back = r.info.seat?.[0] ?? 1;
+      if (ride.id === 'mirror-form') { r.echo = createBeastBody(gltf, holder, { ...how, shadows: false }); r.echo.setFar(true); r.echo.root.scale.x = -1; }
+    }).catch((err) => console.warn('[travel] mount body', err));
+  }
   function ensureSteed(a, r) {
-    if (r.steedHolder || !assets) return;
+    const ride = rideOf(r.mt); if (!assets) return;
+    if (r.steedHolder && r.kind !== ride.id) putAway(a, r);
+    if (r.steedHolder) return;
+    r.kind = ride.id; if (ride.id !== MOUNT.id) return ensureBeast(a, r, ride);
     const holder = r.steedHolder = new Group(); holder.name = 'Mount'; a.root.add(holder);
     const oath = a.oath;
     Promise.resolve(assets.creatureUrl(MOUNT.id, oath)).then((url) => url && assets.load(url)).then((gltf) => {
@@ -65,6 +84,13 @@ export function createTravel(ctx, assets) {
     }).catch((err) => console.warn('[travel] mount body', err));
   }
 
+  /** Everything a first ride or a first glide needs, built beforehand and out of sight. */
+  function ready(a, mt) {
+    const r = rigOf(a);
+    if (!r.mv) { r.mt = mt ?? null; ensureSteed(a, r); if (r.steedHolder) r.steedHolder.visible = false; }
+    if (!r.glider) { r.glider = buildGlider(a.oath); r.glider.open = r.glider.vel = 0; r.glider.root.visible = false; a.root.add(r.glider.root); }
+  }
+
   /** Hands on the reins or the bar: what they held goes on the back, and comes to hand again afterwards. */
   function stowArms(a, on) {
     for (const h of a.body?.arsenalHandles ?? []) {
@@ -76,14 +102,14 @@ export function createTravel(ctx, assets) {
     if (!a) return;
     const r = rigOf(a);
     mv = mv || '';
-    if (r.mv === mv) return;
-    const was = r.mv; r.mv = mv; r.mt = mt ?? null;
+    if (r.mv === mv && (mv !== 'ride' || r.mt === (mt ?? null))) return;
+    const was = r.mv; r.mv = mv; if (mv) r.mt = mt ?? null; if (mv === 'ride') r.grown = 0;
     if (mv === 'glide') {
       if (!r.glider) { r.glider = buildGlider(a.oath); a.root.add(r.glider.root); }
       r.glider.root.visible = true; r.glider.open = 0; r.glider.vel = 0;
     }
     if (mv === 'ride') { ensureSteed(a, r); if (r.steedHolder) r.steedHolder.visible = true; }
-    if (was === 'ride' && r.steedHolder) r.steedHolder.visible = false;
+    if (was === 'ride' && mv !== 'ride' && r.steedHolder) r.steedHolder.visible = false;
     if (mv && a.body?.animator && !a.isSelf) a.body.animator.setState(mv === 'glide' ? 'glide' : 'ride');
     if (!mv) { r.pose?.release(); r.pose = r.poseOf = null; stowArms(a, false); }
     if (!mv && a.body?.animator && !a.isSelf && (a.body.animator.state === 'glide' || a.body.animator.state === 'ride')) a.body.animator.setState('loco');
@@ -101,7 +127,9 @@ export function createTravel(ctx, assets) {
       const speed = view ? view.s : (a.controller?.groundSpeed ?? a.speedEst ?? 0);
       const active = r.mv !== '';
       if (active) mountPivot(a, r);
-      if (active && a.body && (r.poseOf !== a.body || r.poseAs !== r.mv)) { r.pose?.release(); stowArms(a, true); r.pose = travelPose(a.body, r.mv); r.poseOf = a.body; r.poseAs = r.mv; }
+      const as = r.mv === 'ride' ? r.info?.pose ?? 'ride' : r.mv, shape = r.mv === 'ride' && !!rideOf(r.mt).morph;
+      if (active && a.body && (r.poseOf !== a.body || r.poseAs !== as)) { r.pose?.release(); stowArms(a, true); r.pose = travelPose(a.body, as); r.poseOf = a.body; r.poseAs = as; }
+      if (r.pivot) r.pivot.visible = !(shape && r.steed); // whoever travels as something else is not also standing there
       if (active) stowArms(a, true); // a weapon that finished loading after the summons goes on the back as well
       r.pose?.hold(active, speed / (r.mv === 'glide' ? GLIDE.maxSpeed : MOUNT.gallop));
       // ---- glide
@@ -143,7 +171,13 @@ export function createTravel(ctx, assets) {
         const on = r.mv === 'ride';
         // Hips on the seat, whatever the rider's length of leg: read where they are and lift the body by the rest.
         const hips = on && r.inner && a.body?.sockets?.hips;
-        if (hips) { hips.getWorldPosition(AT); a.body.root.worldToLocal(AT); r.seatY = (r.back ?? 1.13) + .14 - AT.y * a.body.root.scale.y; r.inner.position.z = ease(r.inner.position.z, -.02 - AT.z, 10, dt); }
+        if (hips) {
+          const k = a.body.root.scale.y, foot = r.info?.pose === 'stand' && (a.body.sockets['foot.L'] ?? a.body.sockets.footL);
+          // On a deck it is the soles that count: the seated take under the pose holds the hips low.
+          if (foot) { foot.getWorldPosition(AT); a.body.root.worldToLocal(AT); r.seatY = r.back + .1 - AT.y * k; }
+          hips.getWorldPosition(AT); a.body.root.worldToLocal(AT); if (!foot) r.seatY = (r.back ?? 1.13) + .14 - AT.y * k;
+          r.inner.position.z = ease(r.inner.position.z, (r.info?.seat?.[1] ?? 0) - .02 - AT.z, 10, dt);
+        }
         // The rider goes with the saddle, which goes with the back.
         const sway = on && r.saddle && r.steed ? r.saddle.getWorldPosition(AT).y - r.steedHolder.getWorldPosition(TO).y - r.saddleY : 0;
         r.lift = ease(r.lift, on ? (r.seatY ?? MOUNT.saddle) + Math.max(-.12, Math.min(.12, sway)) : 0, on && r.lift > .3 ? 22 : 10, dt);
@@ -151,8 +185,12 @@ export function createTravel(ctx, assets) {
           const an = r.steed.animator;
           an.speed = speed; an.forward = 1; an.lateral = 0;
           const air = a.controller ? !a.controller.grounded : false;
-          if (air && an.state !== 'jump' && an.state !== 'fall') an.setState('jump'); else if (!air && an.state !== 'loco') an.setState('loco');
-          an.update(dt);
+          if (r.info) { // it gathers itself out of nothing in a quarter of a second, and is cheap when it is far
+            r.grown = Math.min(1, (r.grown ?? 1) + dt * 4); r.steedHolder.scale.setScalar(.35 + .65 * r.grown * (2 - r.grown));
+            const eye = ctx.camera?.position, far = !!eye && eye.distanceToSquared(pos) > 55 * 55; r.steed.setFar(far); r.steed.tick(air ? dt * .3 : dt, far);
+            if (r.echo) { const e = r.echo; e.animator.speed = speed; e.tick(dt, far); const s = Math.min(1, speed / 9); e.root.position.set(.95 + Math.min(.4, Math.abs(dyaw / dt) * .2), 0, -.5 - s * 1.5); }
+          } else if (air && an.state !== 'jump' && an.state !== 'fall') an.setState('jump'); else if (!air && an.state !== 'loco') an.setState('loco');
+          if (!r.info) an.update(dt);
           // the rider leans into the pace and the turn, and rises with the gait
           r.gallop += dt * (4 + speed * 0.75);
           r.gy = speed > 1 ? Math.abs(Math.sin(r.gallop)) * Math.min(0.07, speed * 0.006) : 0;
@@ -173,7 +211,7 @@ export function createTravel(ctx, assets) {
     r.pose?.release(); r.pose = null; stowArms(a, false);
     releasePivot(a, r);
     if (r.glider) { a.root.remove(r.glider.root); for (const m of [...r.glider.materials, ...r.glider.textures]) m.dispose(); r.glider.root.traverse((o) => o.geometry?.dispose()); }
-    if (r.steedHolder) { a.root.remove(r.steedHolder); r.steed?.dispose?.(); if (r.tack) { for (const m of r.tack.materials) m.dispose(); r.tack.root.traverse((o) => o.geometry?.dispose()); } }
+    if (r.steedHolder) putAway(a, r);
     rigs.delete(a);
   }
 
@@ -208,7 +246,7 @@ export function createTravel(ctx, assets) {
   }
 
   return {
-    setMode, update, meter,
+    setMode, update, meter, ready,
     /** The actor's body was rebuilt (assets arrived): hang the new one. */
     rebind(a) { const r = rigs.get(a); if (r && r.mv) { releasePivot(a, r); mountPivot(a, r); } },
     forget(a) { const r = rigs.get(a); if (r) drop(a, r); },

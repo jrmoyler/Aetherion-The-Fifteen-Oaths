@@ -2,6 +2,7 @@
 // meals. Contract: docs/upgrades/OPEN_WORLD.md. Tables: shared/crafting.js. Camps and their stations: camp.js.
 //
 // Placement draws on its own generator, never S.rng, so the rest of the simulation is the same with or without it.
+import { attune } from './household.js';
 import { OATHS, OATH_BY_ID, MAX_LEVEL, ROUTES } from '../oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt, roadInfo, WORLD_HALF } from '../terrain.js';
 import { INTEREST_RADIUS } from '../protocol.js';
@@ -17,6 +18,7 @@ import { STATUSES } from './data.js';
 import { isStunned, removeStatus, heal } from './combat.js';
 import { addItem, computeStats, makeConsumable, makeGear } from './items.js';
 import * as camp from './camp.js';
+import { rideOf } from '../beasts.js';
 
 export const id = 'wilds';
 export const REACH = 6; // m, to a node or carcass
@@ -174,7 +176,7 @@ export function cleanse(S, p) {
   for (const s of [...p.st]) if (['dot', 'slow', 'root', 'stun', 'weaken', 'expose', 'sunder'].includes(STATUSES[s.id]?.kind)) removeStatus(S, p, s.id);
 }
 
-function learn(S, p, skill, xp) {
+export function learn(S, p, skill, xp) {
   const w = p.wilds, before = skillLevel(w.xp[skill]);
   w.xp[skill] = Math.min(1e6, w.xp[skill] + xp);
   const after = skillLevel(w.xp[skill]);
@@ -196,7 +198,7 @@ const words = (gives) => Object.entries(gives).map(([m, n]) => `${n} ${MATERIALS
 
 // ---------------------------------------------------------------------------------------------- gathering
 const stageOf = (e) => (e.uses >= NODE_USES ? 'full' : e.uses > 0 ? 'worked' : 'spent');
-function setUses(S, e, uses) {
+export function setUses(S, e, uses) {
   e.uses = uses;
   if (uses < NODE_USES) { e.regrowAt = S.t + REGROW_MS; S.wilds.regrow.add(e); } else S.wilds.regrow.delete(e);
   const stage = stageOf(e);
@@ -238,7 +240,7 @@ function gather(S, p, e) {
     S.deed(p, { kind: 'restore', oath: e.oath, x: e.x, z: e.z, weight: 0.5, detail: { node: e.pub.sub } });
     return;
   }
-  const extra = (skillLevel(w.xp.gathering) >= 5 ? 1 : 0) + (p.boons?.rested ? 1 : 0);
+  const extra = (skillLevel(w.xp.gathering) >= 5 ? 1 : 0) + (p.boons?.rested ? 1 : 0) + (S.warWork?.('carts', e.x, e.z) ? 1 : 0); // carts lent by whoever holds the ground (wars.js)
   const got = take(S, p, e, Object.fromEntries(Object.entries(nodeGives(e.pub.sub, e.oath)).map(([m, n]) => [m, n + extra])));
   if (!got) return;
   setUses(S, e, e.uses - 1);
@@ -273,6 +275,7 @@ function craft(S, p, rid, times) {
     else if (item) addItem(p, makeConsumable(S.rng, item, r.out.n));
     else if (gear) {
       const it = makeGear(S.rng, { oath: r.oath ?? p.oath, cls: p.cls, lvl: p.lvl, slot: gear.slot, rarity: gear.rarity });
+      if (r.oath) attune(p, r.oath, it); // a careful batch of that realm's goods shows in what is made of them
       addItem(p, it);
       name = it.name;
       S.evTo(p, { type: 'loot', id: p.id, gold: 0, items: [{ id: it.id, name: it.name, rarity: it.rarity, qty: 1 }] });
@@ -341,7 +344,7 @@ export function kill(S, p, mob) {
   if (e?.at !== S.t) {
     e = mob.carcass = makeObject(S, {
       name: `${mob.name} carcass`, oath: mob.oath, model: mob.model, x: mob.x, z: mob.z, y: S.groundY(mob.x, mob.z), ry: mob.ry,
-      pub: { obj: 'carcass', sub: body, oath: mob.oath, stage: 'full', owner: null, scale: mob.def.scale ?? 1 },
+      pub: { obj: 'carcass', sub: body, oath: mob.oath, stage: 'full', owner: null, scale: mob.def.scale ?? 1, ...(mob.def.own && { who: mob.model }) },
     });
     Object.assign(e, { at: S.t, until: S.t + CARCASS_MS, credit: new Set(), taken: new Set(), gives });
     S.wilds.carcasses.push(e);
@@ -416,7 +419,7 @@ function threatNear(S, m, r) {
   let best = null, bd = Infinity;
   S.pgrid.forEachNear(m.x, m.z, r, (p) => {
     if (!p.alive || p.invis) return;
-    const d = Math.hypot(p.x - m.x, p.z - m.z), sense = r > 30 ? r : p.anim === 'walk' || p.anim === 'idle' ? 9 : p.anim === 'sprint' ? 24 : 17;
+    const d = Math.hypot(p.x - m.x, p.z - m.z), sense = r > 30 ? r : p.mount ? 24 * rideOf(p.mount).quiet : p.anim === 'walk' || p.anim === 'idle' ? 9 : p.anim === 'sprint' ? 24 : 17;
     if (d < sense && d < bd) { bd = d; best = p; }
   });
   return best;

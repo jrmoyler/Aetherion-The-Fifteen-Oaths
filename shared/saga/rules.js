@@ -9,6 +9,7 @@
 //   chose: choiceKey (any option)
 //   standing: [oath, min]         rank: min index     rankBelow: index      suspicion: min
 //   foreign: min tier             accords: min        ward: value           finished: true
+//   vow: min step of the covenant road reached by a hero who has not been asked to swear (never for older saves)
 //   settled: min count            lean: [kind, min]   any: [conds]          not: cond
 import { xpForLevel } from '../oaths.js';
 
@@ -39,6 +40,7 @@ const CHECKS = {
   accords: (v, c) => c.accords >= v,
   ward: (v, c) => c.ward === v,
   own: (v, c) => (c.oath === v),
+  vow: (v, c) => (c.vow ?? 99) >= v,
   finished: (v, c) => c.finished === v,
   settled: (v, c) => c.settled >= v,
   lean: ([kind, min], c) => c.leans[kind] >= min,
@@ -85,6 +87,8 @@ export const help = (n, line, say, extra) => ({ do: 'help', n, line, say, ...ext
 export const cast = (site, n, line, say, extra) => ({ do: 'cast', site, n, line, say, ...extra });
 /** A decision, taken in front of someone. opts: {id: {label, hint, say, d: {oath: delta} | number, lean, when, confirm}} */
 export const choose = (key, npc, line, ask, opts, extra) => ({ do: 'choose', key, npc, line, ask, opts, ...extra });
+/** Say what the evidence shows. opts: {id: {label, hint, say, right}}: one reading holds, the others are answered kindly and asked again. */
+export const check = (npc, line, ask, opts, extra) => ({ do: 'check', npc, line, ask, opts, ...extra });
 /** Wait on the world: n realms with a settlement on record. */
 export const attest = (n, line, say, extra) => ({ do: 'attest', n, line, say, ...extra });
 
@@ -102,9 +106,9 @@ export function arc(def) {
 export function road(def, oathOf) {
   const at = (ref) => { const [a, name] = ref.split('/'); return { realm: oathOf[a], name }; };
   const quests = def.quests.map((q, i) => ({
-    gold: 30 + def.lvl * 2, xp: 1.3, ...q, road: def.id, lvl: Math.min(29, def.lvl + i),
+    gold: 30 + def.lvl * 2, xp: 1.3, lvl: Math.min(29, def.lvl + i), ...q, road: def.id,
     giver: at(q.giver).name, realm: at(q.giver).realm,
-    after: i ? def.quests[i - 1].id : def.after, ...(!i && { when: { lvl: def.lvl, ...q.when } }),
+    after: q.after ?? (i ? def.quests[i - 1].id : def.after), ...((!i || q.lvl) && { when: { lvl: q.lvl ?? def.lvl, ...q.when } }),
     steps: q.steps.map((s) => (s.npc ? { ...s, npc: at(s.npc).name, realm: at(s.npc).realm } : s.site ? { ...s, realm: at(s.site).realm } : { ...s, realm: oathOf[s.realm] })),
   }));
   return { ...def, quests };

@@ -68,16 +68,19 @@ export function createDialogs(ui) {
   const where = h('p', { class: 'ae-death__where' }, '');
   let wakeLabel = 'Return to the Shrine';
   const respawn = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Return to the Shrine');
+  const back = h('button', { class: 'ae-btn', type: 'button', hidden: true }, 'Return to the shrine instead'); // rescue: only when the hero could try again at once
   const death = h('div', { class: 'ae-death', hidden: true, role: 'alertdialog', 'aria-label': 'You have fallen' },
-    h('div', { class: 'ae-death__box' }, h('div', { style: { width: '54px', height: '54px', margin: '0 auto 10px', color: '#c8a8a0' }, html: ICONS.skull }), h('h2', null, 'You have fallen'), killer, where, respawn));
+    h('div', { class: 'ae-death__box' }, h('div', { style: { width: '54px', height: '54px', margin: '0 auto 10px', color: '#c8a8a0' }, html: ICONS.skull }), h('h2', null, 'You have fallen'), killer, where, respawn, back));
   let deathTimer = null, asking = null;
-  respawn.addEventListener('click', () => {
+  const war = () => { const m = ui.gs?.you?.wars?.match; return m && !m.over ? m : null; };
+  const rise = (at) => {
     if (respawn.disabled) return;
     ui.sfx('confirm');
-    const ask = () => { try { return ctx.net?.send?.({ t: 'respawn' }) !== false; } catch { return false; } };
+    if (war()) { ctx.net?.send?.({ t: 'war', op: 'leave' }); respawn.disabled = true; return; } // everyone in a match rises with the wave; the button is the way out
+    const ask = () => { try { return ctx.net?.send?.({ t: 'respawn', at }) !== false; } catch { return false; } };
     const sent = ask();
     if (!sent) { where.textContent = 'The realm did not answer. Close any open menu and try again.'; return; }
-    respawn.disabled = true; respawn.textContent = 'Returning…';
+    respawn.disabled = back.disabled = true; respawn.textContent = 'Returning…';
     // The world refuses a hero who has only just fallen, and on a slow device its clock runs behind this one. The screen
     // goes when the hero is up (the teleport event closes it), never on a timer: that left a body on the ground and no button.
     let tries = 0;
@@ -85,24 +88,30 @@ export function createDialogs(ui) {
     asking = setInterval(() => {
       if (death.hidden || ui.gs?.alive) { clearInterval(asking); hideDeath(); return; }
       ask();
-      if (++tries === 4) { respawn.disabled = false; respawn.textContent = wakeLabel; }
+      if (++tries === 4) { respawn.disabled = back.disabled = false; respawn.textContent = wakeLabel; }
     }, 1500);
-  });
-  function showDeath(by, road) {
+  };
+  respawn.addEventListener('click', () => rise());
+  back.addEventListener('click', () => rise('shrine'));
+  const waveLine = () => { const at = war()?.wave, s = at ? Math.max(0, Math.ceil((at - (ctx.net?.serverTime?.() ?? Date.now())) / 1000)) : null; return `The fallen of your side rise together at your camp, whole again${s == null ? '' : s ? `, in ${s} s` : ', now'}.`; };
+  function showDeath(by, road, again) {
     if (!death.hidden) return;
     killer.textContent = by ? `Struck down by ${by}. The Weave holds your thread.` : 'The Weave holds your thread.';
     // Say where the thread leads before the player commits to it.
     try {
-      const gs = ui.gs, at = gs.pos(), w = road ? { label: 'Rise on the road', name: 'the roadside in front of this fight', distance: Math.hypot(road[0] - at.x, road[1] - at.z) } : wakePlace({ pos: gs.pos(), shrines: gs.shrines, home: gs.character?.oath, camps: gs.you?.camp?.camps, duel: !!gs.you?.duel });
+      const gs = ui.gs, at = gs.pos(), w = war() ? { label: 'Leave the match' } : road ? { label: again ? 'Try again' : 'Rise on the road', name: again ? 'the edge of this fight' : 'the roadside in front of this fight', distance: Math.hypot(road[0] - at.x, road[1] - at.z) } : wakePlace({ pos: gs.pos(), shrines: gs.shrines, home: gs.character?.oath, camps: gs.you?.camp?.camps, duel: !!gs.you?.duel });
       wakeLabel = w.label;
-      where.textContent = `You will wake at ${w.name}, ${Math.round(w.distance)} m from here, with three fifths of your health and mana. What you carry stays with you.`;
+      where.textContent = war() ? waveLine() : `You will wake at ${w.name}, ${Math.round(w.distance)} m from here, with ${again ? 'all' : 'three fifths'} of your health and mana. What you carry stays with you.`;
     } catch { wakeLabel = 'Return to the Shrine'; where.textContent = ''; }
+    const under = ui.dungeons?.wake(); if (under) { wakeLabel = under.label; where.textContent = under.text; }
+    back.hidden = !(road && again); back.disabled = true;
     death.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock?.();
     anim(death, { opacity: [0, 1], duration: 1200, ease: 'outQuad' });
     let n = 3; respawn.disabled = true; respawn.textContent = `${wakeLabel} (${n})`;
     clearInterval(deathTimer);
-    deathTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(deathTimer); respawn.disabled = false; respawn.textContent = wakeLabel; respawn.focus(); } else respawn.textContent = `${wakeLabel} (${n})`; }, 1000);
+    if (war()) { respawn.disabled = false; respawn.textContent = wakeLabel; deathTimer = setInterval(() => { if (ui.gs?.alive) hideDeath(); else if (war()) where.textContent = waveLine(); }, 500); ui.sfx('death'); return; }
+    deathTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(deathTimer); respawn.disabled = back.disabled = false; respawn.textContent = wakeLabel; respawn.focus(); } else respawn.textContent = `${wakeLabel} (${n})`; }, 1000);
     ui.sfx('death');
   }
   function hideDeath() { clearInterval(asking); if (death.hidden) return; clearInterval(deathTimer); anim(death, { opacity: [1, 0], duration: 500, onComplete: () => { death.hidden = true; } }) || (death.hidden = true); }

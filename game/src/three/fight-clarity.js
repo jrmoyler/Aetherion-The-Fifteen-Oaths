@@ -63,30 +63,45 @@ vec3 fightGuard() {
 const TAILS = {
   add: 'gl_FragColor.rgb *= g.x * min(1., g.y / max(l * gl_FragColor.a, 1e-4));',
   glow: 'gl_FragColor *= g.x * min(1., g.y / max(l, 1e-4));',
+  // A status is worn: its mark stands on the very body the rule clears, so its own shader says how much of it stays (fightKeep).
+  worn: 'gl_FragColor *= mix(g.x, 1., fightKeep) * min(1., mix(g.y, max(g.y, .9), fightKeep) / max(l, 1e-4));',
   veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x * mix(g.x, 1., smoothstep(.03, .22, l));',   // black smoke hides a black hound: it thins twice
   // Ground treatment lies under the feet and covers nobody: thinned like a veil it leaves a pale hole round every body.
   ground: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= mix(1., g.x, .25);',
   // A thrown or swung solid is there for a third of a second and is the thing to look at: it opens a little, not away.
   brief: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= mix(.62, 1., g.z)) discard;',
+  // So is the cut of a blade: torn sheet, over in a quarter of a second, and it is at the bodies or nowhere.
+  cut: 'gl_FragColor.rgb *= min(1., max(g.y, 1.1) / max(l, 1e-4)); gl_FragColor.a *= mix(.58, 1., g.x);',
   solid: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= g.z) discard; gl_FragColor.rgb *= min(1., max(g.y, .8) / max(l, 1e-4));',
 };
-/** Which of the six a material is, or null when the rule has no business with it. */
+/** Which of the seven a material is, or null when the rule has no business with it. */
 export function tailOf(material) {
   if (!material || material.isShadowMaterial || material.isMeshDepthMaterial || material.colorWrite === false) return null;
   if (material.userData?.fightGround && material.transparent) return 'ground';
+  if (material.userData?.fightWorn) return 'worn';
   if (material.blending === AdditiveBlending) return material.premultipliedAlpha ? 'glow' : 'add';
   if (material.blending === CustomBlending) return material.blendSrc === OneFactor ? 'glow' : 'veil';
   if (material.blending !== NormalBlending) return null;
-  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
+  return material.transparent ? (material.premultipliedAlpha ? 'glow' : material.userData?.fightBrief ? 'cut' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
 }
 const MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/;
 /** Pure: the guarded fragment shader, or null when it cannot be one (no main, a second render target, already guarded). */
 export function guardFragment(source, tail) {
   if (!TAILS[tail] || !MAIN.test(source) || !source.includes('gl_FragColor') && !source.includes('#include <opaque_fragment>') || source.includes('fightGuard')) return null;
   return `${source.replace(MAIN, `${PARS}\nvoid fightMain()`)}
-void main() { fightMain(); vec3 g = fightGuard(); float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); ${TAILS[tail]} }`;
+uniform float uFightKeep;
+void main() { fightMain(); vec3 g = fightGuard(); g.xz *= vec2(uFightKeep, smoothstep(.3, .95, uFightKeep)); float l = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); ${TAILS[tail]}${tail === 'ground' ? ' gl_FragColor.a *= mix(.4, 1., uFightKeep);' : ''} }`;
 }
 
+// The source packs draw steam, mist, smoke and dust with one sprite: a soft disc with a little noise on its rim. Grey, lit by
+// nothing and a metre wide, it is a ball of cotton. Here the disc is pulled out along one way and eaten through from inside.
+const COTTON = 'float n = fbm3(vec3(c * 1.6, vSeed * 21.0 + uTime * 0.25));\n      return smoothstep(1.0, 0.05, d + n * 0.42) * 0.9;';
+const TORN = `vec2 w = c + .24 * sin(c.yx * 3.3 + vSeed * vec2(41., 73.)); float n = fbm3(vec3(w.x * 1.25, w.y * 3., vSeed * 21. + uTime * .25));
+      return smoothstep(.03, .55, (1. - length(w * vec2(.92, 1.3))) * .95 + n * .85 - .16 - .22 * vT) * smoothstep(1., .72, d) * .9;`;
+export const tearSmoke = (source) => source.replace(COTTON, TORN);
+
+/** How much of this one effect stays, 0..1: an older zone steps back for a newer one laid over it (zone-overlap.js). */
+export const keepOf = (material) => (material.userData.fightKeep ??= { value: 1 });
 // By identity, not by userData: a clone copies userData and leaves the hook behind.
 const guarded = new WeakSet();
 export function guardMaterial(material) {
@@ -95,13 +110,14 @@ export function guardMaterial(material) {
   const hook = material.onBeforeCompile, key = material.customProgramCacheKey;
   material.onBeforeCompile = function (shader, renderer) {
     hook.call(this, shader, renderer);
-    const source = guardFragment(shader.fragmentShader, tailOf(this));
+    const source = guardFragment(tearSmoke(shader.fragmentShader), tailOf(this));
     if (!source) return;
     shader.fragmentShader = source; Object.assign(shader.uniforms, clarity);
+    shader.uniforms.uFightKeep = keepOf(this);
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-7:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-9:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }

@@ -1,6 +1,7 @@
 // Saddle, cloth and harness for the stag, in the Oath's colours. `hide` is the animal's own surface (hideOf) and `back` the
 // height of its back, both in the animal's own units.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
+import { weathered } from '../weathering.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 
 const NA = 24, NZ = 40, SPAN = 2.2;
@@ -51,6 +52,7 @@ export function buildTack(oath, hide, back) {
   const o = OATH_BY_ID[oath], pal = o?.palette ?? {}, dye = new Color(pal.secondary ?? '#8a6a4a'), hsl = dye.getHSL({}); dye.setHSL(hsl.h, hsl.s, Math.min(.6, Math.max(.24, hsl.l)));
   const leather = new MeshStandardMaterial({ color: '#5a3a22', roughness: .52, side: DoubleSide }), cloth = new MeshStandardMaterial({ color: dye, roughness: .92, side: DoubleSide });
   const trim = new MeshStandardMaterial({ color: pal.accent ?? '#d8b25a', roughness: .85, side: DoubleSide }), metal = new MeshStandardMaterial({ color: '#d2b06a', roughness: .32, metalness: .8 });
+  for (const m of [leather, cloth, trim, metal]) weathered(m, { held: true, amount: .8 });
   const root = new Group(), L = 1.57; root.name = 'Tack';
   const add = (geometry, material) => { const m = new Mesh(geometry, material); m.castShadow = m.receiveShadow = true; root.add(m); return m; };
   const { at } = hide;

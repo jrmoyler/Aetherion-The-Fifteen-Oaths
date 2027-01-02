@@ -9,7 +9,7 @@
       "const": "1.0.0"
     },
     "canon_status": {
-      "const": "PROPOSED"
+      "enum": ["PROPOSED", "LOCKED"]
     },
     "records": {
       "type": "array",
@@ -58,7 +58,7 @@
             "pattern": "^oath-(0[1-9]|1[0-5])$"
           },
           "canon_status": {
-            "const": "PROPOSED"
+            "enum": ["PROPOSED", "LOCKED"]
           },
           "source_ids": {
             "type": "array",

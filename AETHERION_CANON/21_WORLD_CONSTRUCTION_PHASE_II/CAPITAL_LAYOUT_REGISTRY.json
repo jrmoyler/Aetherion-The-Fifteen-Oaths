@@ -1,14 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "records": [
     {
       "id": "p2-capital-01-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-01",
       "capital_id": "poi-01-capital",
@@ -35,11 +36,12 @@
       "districts": [
         {
           "id": "p2-district-01-cinder-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Cinder Gate",
           "function": "freight inspection and relief depot",
@@ -71,11 +73,12 @@
         },
         {
           "id": "p2-district-01-cistern-forum",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Cistern Forum",
           "function": "assembly, potable reserve and cooling accounts",
@@ -107,11 +110,12 @@
         },
         {
           "id": "p2-district-01-kiln-aprons",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Kiln Aprons",
           "function": "separated ceramic and metal work courts",
@@ -143,11 +147,12 @@
         },
         {
           "id": "p2-district-01-cool-courts",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Cool Courts",
           "function": "shared ovens and courtyard housing",
@@ -179,11 +184,12 @@
         },
         {
           "id": "p2-district-01-survey-crown",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Survey Crown",
           "function": "vent-watch school and inspection archive",
@@ -214,11 +220,12 @@
         },
         {
           "id": "p2-district-01-quench-gallery",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Quench Gallery",
           "function": "closed-return cooling works",
@@ -372,11 +379,12 @@
     },
     {
       "id": "p2-capital-02-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-02",
       "capital_id": "poi-02-capital",
@@ -403,11 +411,12 @@
       "districts": [
         {
           "id": "p2-district-02-melt-exchange",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Melt Exchange",
           "function": "cold-chain freight and public lodging",
@@ -438,11 +447,12 @@
         },
         {
           "id": "p2-district-02-warm-index",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Warm Index",
           "function": "public records and appeals hall",
@@ -474,11 +484,12 @@
         },
         {
           "id": "p2-district-02-binding-row",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Binding Row",
           "function": "insulation, copying and heated workshops",
@@ -509,11 +520,12 @@
         },
         {
           "id": "p2-district-02-hearth-shelves",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Hearth Shelves",
           "function": "compact insulated housing and shared kitchens",
@@ -544,11 +556,12 @@
         },
         {
           "id": "p2-district-02-rock-stacks",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Rock Stacks",
           "function": "mobile archive storage and supervised preservation wards",
@@ -689,11 +702,12 @@
     },
     {
       "id": "p2-capital-03-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-03",
       "capital_id": "poi-03-capital",
@@ -720,11 +734,12 @@
       "districts": [
         {
           "id": "p2-district-03-pass-anchor",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Pass Anchor",
           "function": "cargo winches and paper courier house",
@@ -756,11 +771,12 @@
         },
         {
           "id": "p2-district-03-relay-commons",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Relay Commons",
           "function": "routing council and public announcements",
@@ -792,11 +808,12 @@
         },
         {
           "id": "p2-district-03-cable-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Cable Court",
           "function": "repair workshops and breaker stores",
@@ -827,11 +844,12 @@
         },
         {
           "id": "p2-district-03-lee-houses",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Lee Houses",
           "function": "wind-sheltered family courts",
@@ -862,11 +880,12 @@
         },
         {
           "id": "p2-district-03-signal-school",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Signal School",
           "function": "message provenance and routing instruction",
@@ -897,11 +916,12 @@
         },
         {
           "id": "p2-district-03-grounding-field",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Grounding Field",
           "function": "isolated discharge apparatus",
@@ -1049,11 +1069,12 @@
     },
     {
       "id": "p2-capital-04-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-04",
       "capital_id": "poi-04-capital",
@@ -1080,11 +1101,12 @@
       "districts": [
         {
           "id": "p2-district-04-landward-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Landward Gate",
           "function": "farm freight and potable-water inspection",
@@ -1115,11 +1137,12 @@
         },
         {
           "id": "p2-district-04-confluence-forum",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Confluence Forum",
           "function": "tide council and contract registry",
@@ -1152,11 +1175,12 @@
         },
         {
           "id": "p2-district-04-ropewater-quays",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Ropewater Quays",
           "function": "fish handling, net repair and ferry interchange",
@@ -1187,11 +1211,12 @@
         },
         {
           "id": "p2-district-04-dry-hearths",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Dry Hearths",
           "function": "raised residential courts",
@@ -1222,11 +1247,12 @@
         },
         {
           "id": "p2-district-04-sluice-college",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Sluice College",
           "function": "salinity testing and rescue instruction",
@@ -1257,11 +1283,12 @@
         },
         {
           "id": "p2-district-04-reef-walk",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Reef Walk",
           "function": "shore-attached workshops and managed nursery overlook",
@@ -1292,11 +1319,12 @@
         },
         {
           "id": "p2-district-04-surge-refuge",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Surge Refuge",
           "function": "elevated storehouses and evacuation assembly",
@@ -1458,11 +1486,12 @@
     },
     {
       "id": "p2-capital-05-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-05",
       "capital_id": "poi-05-capital",
@@ -1489,11 +1518,12 @@
       "districts": [
         {
           "id": "p2-district-05-talus-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Talus Gate",
           "function": "modular freight ramps and survey check",
@@ -1524,11 +1554,12 @@
         },
         {
           "id": "p2-district-05-weight-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Weight Court",
           "function": "civic allocations and load hearings",
@@ -1561,11 +1592,12 @@
         },
         {
           "id": "p2-district-05-braceworks",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Braceworks",
           "function": "stone cutting and replaceable support fabrication",
@@ -1596,11 +1628,12 @@
         },
         {
           "id": "p2-district-05-jointed-steps",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Jointed Steps",
           "function": "movable residential terraces",
@@ -1631,11 +1664,12 @@
         },
         {
           "id": "p2-district-05-listening-hall",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Listening Hall",
           "function": "geology school and public gauge archive",
@@ -1666,11 +1700,12 @@
         },
         {
           "id": "p2-district-05-daylight-adit",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Daylight Adit",
           "function": "ventilation plant and underground rescue station",
@@ -1816,11 +1851,12 @@
     },
     {
       "id": "p2-capital-06-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-06",
       "capital_id": "poi-06-capital",
@@ -1847,11 +1883,12 @@
       "districts": [
         {
           "id": "p2-district-06-notch-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Notch Gate",
           "function": "pack freight, textiles and rest stop",
@@ -1882,11 +1919,12 @@
         },
         {
           "id": "p2-district-06-quiet-commons",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Quiet Commons",
           "function": "council, mediation and ordinary public services",
@@ -1918,11 +1956,12 @@
         },
         {
           "id": "p2-district-06-reedworks",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Reedworks",
           "function": "instrument, membrane and counterweight making",
@@ -1953,11 +1992,12 @@
         },
         {
           "id": "p2-district-06-lee-hearths",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Lee Hearths",
           "function": "sheltered housing and nonperformance gardens",
@@ -1988,11 +2028,12 @@
         },
         {
           "id": "p2-district-06-echo-stages",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Echo Stages",
           "function": "performance terraces, testimony galleries and acoustic school",
@@ -2132,11 +2173,12 @@
     },
     {
       "id": "p2-capital-07-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-07",
       "capital_id": "poi-07-capital",
@@ -2163,11 +2205,12 @@
       "districts": [
         {
           "id": "p2-district-07-margin-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Margin Gate",
           "function": "crop exchange, quarantine garden and tool depot",
@@ -2198,11 +2241,12 @@
         },
         {
           "id": "p2-district-07-root-commons",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Root Commons",
           "function": "land consent hearings and ground services",
@@ -2235,11 +2279,12 @@
         },
         {
           "id": "p2-district-07-pruning-courts",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Pruning Courts",
           "function": "wood craft, graft repair and seed exchange",
@@ -2270,11 +2315,12 @@
         },
         {
           "id": "p2-district-07-dapple-houses",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Dapple Houses",
           "function": "mixed ground housing and supported tree rooms",
@@ -2306,11 +2352,12 @@
         },
         {
           "id": "p2-district-07-seed-ward",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Seed Ward",
           "function": "seed vault, care rooms and independent agronomy school",
@@ -2341,11 +2388,12 @@
         },
         {
           "id": "p2-district-07-dormant-walk",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Dormant Walk",
           "function": "replaceable bridge supports and seasonal access yard",
@@ -2499,11 +2547,12 @@
     },
     {
       "id": "p2-capital-08-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-08",
       "capital_id": "poi-08-capital",
@@ -2530,11 +2579,12 @@
       "districts": [
         {
           "id": "p2-district-08-clean-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Clean Gate",
           "function": "incoming provisions and sample checks",
@@ -2565,11 +2615,12 @@
         },
         {
           "id": "p2-district-08-open-air-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Open Air Court",
           "function": "public assay kiosk and guild hearings",
@@ -2602,11 +2653,12 @@
         },
         {
           "id": "p2-district-08-still-rows",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Still Rows",
           "function": "sealed process houses and repair yards",
@@ -2637,11 +2689,12 @@
         },
         {
           "id": "p2-district-08-dry-fen-homes",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Dry Fen Homes",
           "function": "raised homes, kitchens and wash gardens",
@@ -2672,11 +2725,12 @@
         },
         {
           "id": "p2-district-08-witness-laboratory",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Witness Laboratory",
           "function": "independent sampling and fictional assay school",
@@ -2708,11 +2762,12 @@
         },
         {
           "id": "p2-district-08-return-marsh",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Return Marsh",
           "function": "staged treatment cells and maintenance boardwalks",
@@ -2866,11 +2921,12 @@
     },
     {
       "id": "p2-capital-09-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-09",
       "capital_id": "poi-09-capital",
@@ -2897,11 +2953,12 @@
       "districts": [
         {
           "id": "p2-district-09-basin-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Basin Gate",
           "function": "grain carts and neutral arrival services",
@@ -2932,11 +2989,12 @@
         },
         {
           "id": "p2-district-09-great-plaza",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Great Plaza",
           "function": "locked narrative plaza anchor and public assembly",
@@ -2969,11 +3027,12 @@
         },
         {
           "id": "p2-district-09-makers-arcade",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Makers Arcade",
           "function": "ordinary commerce and repair workshops",
@@ -3005,11 +3064,12 @@
         },
         {
           "id": "p2-district-09-lantern-homes",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Lantern Homes",
           "function": "mixed households and sanctuary services",
@@ -3040,11 +3100,12 @@
         },
         {
           "id": "p2-district-09-appeal-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Appeal Court",
           "function": "public testimony and review chambers",
@@ -3076,11 +3137,12 @@
         },
         {
           "id": "p2-district-09-ward-gardens",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Ward Gardens",
           "function": "bounded protective apparatus and quiet civic park",
@@ -3111,11 +3173,12 @@
         },
         {
           "id": "p2-district-09-relief-belt",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Relief Belt",
           "function": "food depots, clinic and uncredentialed evacuation corridor",
@@ -3285,11 +3348,12 @@
     },
     {
       "id": "p2-capital-10-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-10",
       "capital_id": "poi-10-capital",
@@ -3316,11 +3380,12 @@
       "districts": [
         {
           "id": "p2-district-10-ballast-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Ballast Gate",
           "function": "mainland cargo, visitor rest and conventional lift depot",
@@ -3352,11 +3417,12 @@
         },
         {
           "id": "p2-district-10-parallax-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Parallax Court",
           "function": "public research accounts and orientation hall",
@@ -3389,11 +3455,12 @@
         },
         {
           "id": "p2-district-10-instrument-terraces",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Instrument Terraces",
           "function": "calibration workshops and matte sighting bays",
@@ -3424,11 +3491,12 @@
         },
         {
           "id": "p2-district-10-steady-hearths",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Steady Hearths",
           "function": "ordinary-gravity housing and gardens",
@@ -3459,11 +3527,12 @@
         },
         {
           "id": "p2-district-10-meridian-college",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Meridian College",
           "function": "comparison instruments and public model archive",
@@ -3494,11 +3563,12 @@
         },
         {
           "id": "p2-district-10-anchor-crown",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Anchor Crown",
           "function": "bounded experimental platforms and field controls",
@@ -3652,11 +3722,12 @@
     },
     {
       "id": "p2-capital-11-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-11",
       "capital_id": "poi-11-capital",
@@ -3683,11 +3754,12 @@
       "districts": [
         {
           "id": "p2-district-11-ford-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Ford Gate",
           "function": "anonymous lodging, deliveries and safe-route board",
@@ -3718,11 +3790,12 @@
         },
         {
           "id": "p2-district-11-public-footprint",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Public Footprint",
           "function": "stable services, council access and meeting court",
@@ -3754,11 +3827,12 @@
         },
         {
           "id": "p2-district-11-veil-workshops",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Veil Workshops",
           "function": "cloth, shutter and shelter maintenance",
@@ -3789,11 +3863,12 @@
         },
         {
           "id": "p2-district-11-known-hearths",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Known Hearths",
           "function": "warm housing and protected ordinary-address mail",
@@ -3824,11 +3899,12 @@
         },
         {
           "id": "p2-district-11-witness-cloister",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Witness Cloister",
           "function": "testimony rooms and bounded concealed ceremonial wings",
@@ -3969,11 +4045,12 @@
     },
     {
       "id": "p2-capital-12-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-12",
       "capital_id": "poi-12-capital",
@@ -4000,11 +4077,12 @@
       "districts": [
         {
           "id": "p2-district-12-red-ford-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Red Ford Gate",
           "function": "crop freight, animal rest and guest reception",
@@ -4035,11 +4113,12 @@
         },
         {
           "id": "p2-district-12-pact-court",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Pact Court",
           "function": "consent hearings and renewed communal agreements",
@@ -4071,11 +4150,12 @@
         },
         {
           "id": "p2-district-12-care-kitchens",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Care Kitchens",
           "function": "food preparation, linen work and repair",
@@ -4106,11 +4186,12 @@
         },
         {
           "id": "p2-district-12-open-hearths",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Open Hearths",
           "function": "mixed household courtyards and respite gardens",
@@ -4142,11 +4223,12 @@
         },
         {
           "id": "p2-district-12-recovery-cloister",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Recovery Cloister",
           "function": "care wards, training and quiet records",
@@ -4178,11 +4260,12 @@
         },
         {
           "id": "p2-district-12-terrace-watch",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Terrace Watch",
           "function": "bridge defense and relief store",
@@ -4336,11 +4419,12 @@
     },
     {
       "id": "p2-capital-13-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-13",
       "capital_id": "poi-13-capital",
@@ -4367,11 +4451,12 @@
       "districts": [
         {
           "id": "p2-district-13-plain-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Plain Gate",
           "function": "disclosed trade, freight and orientation",
@@ -4402,11 +4487,12 @@
         },
         {
           "id": "p2-district-13-anchor-square",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Anchor Square",
           "function": "persistent public services and civic debate",
@@ -4439,11 +4525,12 @@
         },
         {
           "id": "p2-district-13-scene-workshops",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Scene Workshops",
           "function": "timber, textile and facade repair",
@@ -4474,11 +4561,12 @@
         },
         {
           "id": "p2-district-13-backstage-homes",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Backstage Homes",
           "function": "quiet permanent housing and kitchens",
@@ -4510,11 +4598,12 @@
         },
         {
           "id": "p2-district-13-perspective-school",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Perspective School",
           "function": "illusion literacy and evidence comparison",
@@ -4545,11 +4634,12 @@
         },
         {
           "id": "p2-district-13-manydoor-stages",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Manydoor Stages",
           "function": "reconfigurable performance courts",
@@ -4703,11 +4793,12 @@
     },
     {
       "id": "p2-capital-14-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-14",
       "capital_id": "poi-14-capital",
@@ -4734,11 +4825,12 @@
       "districts": [
         {
           "id": "p2-district-14-rest-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Rest Gate",
           "function": "caravan reception, fodder and slow boarding",
@@ -4769,11 +4861,12 @@
         },
         {
           "id": "p2-district-14-public-timehall",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Public Timehall",
           "function": "schedule disputes and conventional orientation",
@@ -4806,11 +4899,12 @@
         },
         {
           "id": "p2-district-14-repair-mile",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Repair Mile",
           "function": "wheel, clock and transport work",
@@ -4842,11 +4936,12 @@
         },
         {
           "id": "p2-district-14-pause-gardens",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Pause Gardens",
           "function": "housing, rest and quiet services",
@@ -4877,11 +4972,12 @@
         },
         {
           "id": "p2-district-14-route-college",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Route College",
           "function": "accident records and route planning",
@@ -4913,11 +5009,12 @@
         },
         {
           "id": "p2-district-14-express-cut",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Express Cut",
           "function": "physically separated high-speed transfer lane",
@@ -4948,11 +5045,12 @@
         },
         {
           "id": "p2-district-14-relief-siding",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Relief Siding",
           "function": "manual detour, emergency stores and recovery crews",
@@ -5121,11 +5219,12 @@
     },
     {
       "id": "p2-capital-15-layout",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
-        "P2-SRC-PROPOSAL"
+        "P2-SRC-PROPOSAL",
+        "P2-SRC-APPROVAL"
       ],
       "region_id": "region-15",
       "capital_id": "poi-15-capital",
@@ -5152,11 +5251,12 @@
       "districts": [
         {
           "id": "p2-district-15-freight-gate",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Freight Gate",
           "function": "weighing, flood checks and interregional arrivals",
@@ -5188,11 +5288,12 @@
         },
         {
           "id": "p2-district-15-stopwork-forum",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Stopwork Forum",
           "function": "worker council and safety appeals",
@@ -5225,11 +5326,12 @@
         },
         {
           "id": "p2-district-15-kinetic-yards",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Kinetic Yards",
           "function": "segmented manufacturing and lockout control",
@@ -5260,11 +5362,12 @@
         },
         {
           "id": "p2-district-15-quiet-blocks",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Quiet Blocks",
           "function": "housing, schools and low-noise courtyards",
@@ -5296,11 +5399,12 @@
         },
         {
           "id": "p2-district-15-repair-institute",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Repair Institute",
           "function": "public technical education and override training",
@@ -5331,11 +5435,12 @@
         },
         {
           "id": "p2-district-15-coast-relief",
-          "canon_status": "PROPOSED",
+          "canon_status": "LOCKED",
           "source_ids": [
             "P2-SRC-FOUNDATION",
             "P2-SRC-DIRECTIVE",
-            "P2-SRC-PROPOSAL"
+            "P2-SRC-PROPOSAL",
+            "P2-SRC-APPROVAL"
           ],
           "name": "Coast Relief",
           "function": "independent coastal evacuation and emergency depot",

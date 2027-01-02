@@ -69,6 +69,13 @@ test('a story boss driven off with its hero warns, keeps its wounds, and gives u
   said = step(ARENA + 40, 37);
   assert.equal(m.state, 'chase');
   assert.ok(said.some((t) => /will not follow/.test(t)), 'and the hero is warned first');
+  step(ARENA + 40, 48); // a step too far: time to hear the warning and come back
+  assert.equal(m.state, 'chase'); step(ARENA + 40, 30); assert.ok(m.hp < m.mhp * 0.5, 'coming back keeps the wounds');
+  for (let i = 0; i < 3; i++) step(ARENA + 40, 48);
+  assert.equal(m.state, 'chase', 'the wait starts again each time'); step(ARENA + 40, 48); step(ARENA + 40, 48);
+  assert.notEqual(m.state, 'chase', 'but it does not wait for ever');
+  for (let i = 0; i < 400 && m.state === 'return'; i++) sim.tick(0.05);
+  m.threat.set(p.id, 1e6); m.state = 'chase'; m.tgt = p.id; step(10, 12);
   step(ARENA * 5, 0);
   assert.notEqual(m.state, 'chase', 'a hero who runs away has left the fight');
 });

@@ -16,7 +16,7 @@
 
 /* the chip heads the party column; the party frames move down to make room */
 .ae-worldchip { position:absolute; left:calc(var(--gut) + var(--sal)); top:calc(var(--gut) + var(--sat) + 134px); z-index:21; display:flex; align-items:center; gap:8px; min-height:44px; padding:4px 12px; pointer-events:auto; cursor:pointer;
-  background:linear-gradient(90deg, rgba(var(--slate-2), .9), rgba(var(--slate), .78)); border:1px solid var(--rule); color:var(--text); font:13px var(--sans); }
+  background:linear-gradient(90deg, rgba(var(--slate-2-rgb), .9), rgba(var(--slate-rgb), .78)); border:1px solid var(--rule); color:var(--text); font:13px var(--sans); }
 .ae-worldchip[hidden] { display:none; }
 .ae-worldchip small, .ae-worldchip span { color:var(--text-2); font-size:12px; }
 .ae-worldchip b { color:var(--gold-2); font-weight:600; letter-spacing:.08em; }

@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0.0",
-  "canon_status": "PROPOSED",
+  "canon_status": "LOCKED",
   "source_ids": [
     "P2-SRC-FOUNDATION",
     "P2-SRC-DIRECTIVE",
-    "P2-SRC-PROPOSAL"
+    "P2-SRC-PROPOSAL",
+    "P2-SRC-APPROVAL"
   ],
   "baseline_commit": "5dce9edae0bb3587eb7c72433395e7d5a19857ea",
   "baseline_url": "https://github.com/jrmoyler/Aetherion-The-Fifteen-Oaths/blob/5dce9edae0bb3587eb7c72433395e7d5a19857ea/AETHERION_CANON/README.md",
@@ -12,12 +13,13 @@
   "records": [
     {
       "id": "p2-arch-01-kiln-courts",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-113"
+        "REF-113",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/0",
@@ -803,12 +805,13 @@
     },
     {
       "id": "p2-arch-02-rime-vaults",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-112"
+        "REF-112",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/1",
@@ -1595,12 +1598,13 @@
     },
     {
       "id": "p2-arch-03-storm-relays",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-111"
+        "REF-111",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/2",
@@ -2387,12 +2391,13 @@
     },
     {
       "id": "p2-arch-04-tidal-refuges",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-110"
+        "REF-110",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/3",
@@ -3179,12 +3184,13 @@
     },
     {
       "id": "p2-arch-05-fault-buttresses",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-109"
+        "REF-109",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/4",
@@ -3970,12 +3976,13 @@
     },
     {
       "id": "p2-arch-06-reed-halls",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-108"
+        "REF-108",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/5",
@@ -4762,12 +4769,13 @@
     },
     {
       "id": "p2-arch-07-graft-courts",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-107"
+        "REF-107",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/6",
@@ -5554,12 +5562,13 @@
     },
     {
       "id": "p2-arch-08-bitterglass-stills",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-106"
+        "REF-106",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/7",
@@ -6346,12 +6355,13 @@
     },
     {
       "id": "p2-arch-09-daybreak-arcades",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-105"
+        "REF-105",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/8",
@@ -7138,12 +7148,13 @@
     },
     {
       "id": "p2-arch-10-observatory-terraces",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-104"
+        "REF-104",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/9",
@@ -7930,12 +7941,13 @@
     },
     {
       "id": "p2-arch-11-missing-court",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-103"
+        "REF-103",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/10",
@@ -8721,12 +8733,13 @@
     },
     {
       "id": "p2-arch-12-sanguine-cloisters",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-102"
+        "REF-102",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/11",
@@ -9513,12 +9526,13 @@
     },
     {
       "id": "p2-arch-13-folded-stages",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-100"
+        "REF-100",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/12",
@@ -10305,12 +10319,13 @@
     },
     {
       "id": "p2-arch-14-escapement-stations",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-099"
+        "REF-099",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/13",
@@ -11097,12 +11112,13 @@
     },
     {
       "id": "p2-arch-15-impulse-yards",
-      "canon_status": "PROPOSED",
+      "canon_status": "LOCKED",
       "source_ids": [
         "P2-SRC-FOUNDATION",
         "P2-SRC-DIRECTIVE",
         "P2-SRC-PROPOSAL",
-        "REF-101"
+        "REF-101",
+        "P2-SRC-APPROVAL"
       ],
       "source_refs": [
         "AETHERION_CANON/03_GEOGRAPHY/REALM_REGISTRY.json#/records/14",
