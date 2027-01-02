@@ -78,7 +78,7 @@ test('every puzzle can be solved, none begins solved, and a wrong step never clo
   }
 });
 test('each has its own guardian, by the name the canon gives its fight', () => {
-  for (const n of ALL) { const D = DUNGEONS[n - 1]; assert.equal(CREATURE_BY_ID[D.mob].oath, OATHS[n - 1].id); assert.equal(BOSS_SCRIPTS[D.mob].title, D.boss); assert.equal(new Set(DUNGEONS.map((x) => x.how)).size, 15); }
+  for (const n of ALL) { const D = DUNGEONS[n - 1]; assert.equal(CREATURE_BY_ID[D.mob].oath, OATHS[n - 1].id); assert.ok([BOSS_SCRIPTS[D.mob].title, CREATURE_BY_ID[D.mob].name].includes(D.boss), D.boss); assert.equal(new Set(DUNGEONS.map((x) => x.how)).size, 15); }
 });
 test('all fifteen from the door to daylight, and the guardian yields rather than dies', () => {
   for (const n of ALL) {

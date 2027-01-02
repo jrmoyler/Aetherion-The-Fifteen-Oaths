@@ -8,7 +8,7 @@
 //   - no single hit takes a level-matched hero from full health to zero;
 //   - more players add health and adds, never damage;
 //   - the signature can be answered by any class: by where you stand, what you kill, or how hard you hit in a window.
-import { CREATURES, FIGHT, AFFIX_IDS } from '../creatures.js';
+import { CREATURES, CREATURE_BY_ID, FIGHT, AFFIX_IDS } from '../creatures.js';
 import { OATH_BY_ID } from '../oaths.js';
 import { applyStatus, removeStatus, hasStatus, heal, dealDamage, hostile, HEIGHT_REACH } from './combat.js';
 import { OPS, startMove, cancelCast, spawnAdds } from './moves.js';
@@ -286,7 +286,7 @@ const RAW = {
   },
   // 13 arcane: the stage folds. Plus, then cross; and it steps behind whoever stands farthest.
   'the-unfolded': {
-    title: 'The Audience of One', intro: 'The screens turn their painted sides away. The performance is for you.',
+    title: 'The Unfinished Performance', intro: 'The screens turn their painted sides away. The performance is for you.',
     signature: 'fold-plus',
     counter: 'It folds the stage along a plus, then along a cross. Stand between the arms of the plus, then step onto where an arm just was. Both folds dodged leaves it flat for five seconds. When it steps behind the farthest hero, get out of the sweep.',
     moves: {
@@ -299,14 +299,14 @@ const RAW = {
       'stage-press': circle('slam', 'Stage Press', { r: 5, wind: 1.4, cd: 8, dmg: 1.5, range: [0, 12], kb: 4 }),
     },
     phases: [
-      P(1, 'Private Performance', ['fold-space', 'stage-press', 'paper-cuts']),
-      P(0.66, 'Competing Stories', ['fold-plus', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
-      P(0.33, 'The Vote', ['fold-plus', 'torn-pages', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
+      P(1, 'An Empty House', ['fold-space', 'stage-press', 'paper-cuts']),
+      P(0.66, 'Four Endings', ['fold-plus', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
+      P(0.33, 'The Last Bow', ['fold-plus', 'torn-pages', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
     ],
   },
   // 14 time: it rewinds its own wounds unless you break the winding.
   'escapement-engine': {
-    title: 'The Final Schedule', intro: 'A gate drops. Somewhere inside it, a second hand starts over.',
+    title: 'The Standing Order', intro: 'A gate drops. Somewhere inside it, a second hand starts over.',
     signature: 'rewind',
     counter: 'When the Engine winds back, deal a fortieth of its health before the hand completes its turn, or it takes back up to a tenth of its health. Breaking the winding leaves it overwound for five seconds. Tick strikes in front of it, Tock behind: step through.',
     moves: {
@@ -319,9 +319,9 @@ const RAW = {
       'closing-gate': line('slam', 'Closing Gate', { len: 26, width: 5, wind: 1.5, cd: 12, dmg: 1.6, range: [0, 26], kb: 6, status: ['slow', 3, 0.3] }),
     },
     phases: [
-      P(1, 'Alternating Windows', ['tick', 'quarter-hour', 'gear-toss']),
-      P(0.66, 'Two Convoys', ['rewind', 'tick', 'closing-gate', 'gear-toss'], ['rewind']),
-      P(0.33, 'The Last Window', ['rewind', 'overtime', 'quarter-hour', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.9 }),
+      P(1, 'Ninety Years Late', ['tick', 'quarter-hour', 'gear-toss']),
+      P(0.66, 'The Stolen Minute', ['rewind', 'tick', 'closing-gate', 'gear-toss'], ['rewind']),
+      P(0.33, 'Still Counting', ['rewind', 'overtime', 'quarter-hour', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.9 }),
     ],
   },
   // 15 tech: a shield fed by sentries, a force lane, and a bombardment you read in order.
@@ -346,6 +346,53 @@ const RAW = {
     ],
     chain: { 2: { 'tool-arm': 'rear-vent' } }, // the front, then behind it
   },
+  // ---- people of the story (STORY_BOSSES): each is the last fight of an arc, and ends when they give way.
+  // The patron of the Fold: painted likenesses of herself, and one pair of feet that can be heard.
+  'audience-of-one': {
+    dmg: BOSS_DMG * 1.3,
+    title: 'Patron of the Finished City', intro: 'One chair in the stalls. She bows to it, and the screens turn round.',
+    signature: 'likenesses',
+    counter: 'Painted likenesses play her part while she works the trap. Only the true patron turns her feet to follow you: strike her before the scene ends and the screens fall, leaving her open for six seconds. The limelight follows you until it narrows; step out then, and she is left standing in her own light.',
+    basic: strike('cane', 'claw', { label: 'Cane', wind: 0.75, cd: 2.6 }),
+    moves: {
+      'prompt-cards': bolt('bolt', 'Prompt Cards', { wind: 0.9, cd: 8, dmg: 0.6, range: [5, 24], count: 3, spread: 14 * DEG, repeat: 2, every: 0.5 }),
+      'painted-flats': line('slam', 'Falling Flats', { len: 20, width: 4, wind: 1.5, cd: 12, dmg: 1.4, range: [0, 22], repeat: 3, every: 0, fan: true, turn: 35 * DEG, rot: -35 * DEG }),
+      limelight: circle('nova', 'Limelight', { r: 5, wind: 2.8, cd: 17, dmg: 1.6, range: [0, 32], follow: true, lock: 1, clean: 4 }),
+      footlights: ring('sweep', 'Footlights', { inner: 4.5, r: 13, wind: 1.6, cd: 14, dmg: 1.3, range: [0, 14], h: 'low' }),
+      'stage-left': self('phase', 'Stage Left', { op: 'blink', wind: 0.6, cd: 13, range: [0, 6], tired: 0.8 }),
+      likenesses: circle('nova', 'The Scene Entire', { at: 'home', r: 30, wind: 6.5, cd: 34, dmg: 1.9, h: 'tall', range: [0, 60], op: 'mirror', images: 2, break: { frac: 0.02, stagger: 6 } }),
+      curtain: line('sweep', 'Curtain', { len: 26, width: 6, wind: 1.7, cd: 15, dmg: 1.5, range: [0, 26], kb: 5, then: 'bow' }),
+      bow: self('roar', 'Takes a Bow', { wind: 0.8, cd: 0, tired: 2.5 }), // habit: she cannot leave a scene without one
+    },
+    phases: [
+      P(1, 'Private Performance', ['painted-flats', 'stage-left', 'prompt-cards']),
+      P(0.66, 'Competing Stories', ['likenesses', 'limelight', 'painted-flats', 'prompt-cards'], ['likenesses']),
+      P(0.33, 'The Vote', ['likenesses', 'curtain', 'limelight', 'footlights', 'prompt-cards'], ['likenesses']),
+    ],
+  },
+  // The marshal of the relief convoy: safe windows that open and shut, and two signals jammed against each other.
+  'final-schedule': {
+    title: 'Marshal of the Relief', intro: 'He looks at his watch, not at you. The gates on the Mile begin to close.',
+    signature: 'two-convoys',
+    counter: 'The gates work by turns: step out when the near ground is painted, then straight back in. While a signal is jammed the harness carries most of every blow for him; free both signals and it runs down, leaving him open for six seconds. The convoy comes through twice on the line you stand on. Let it pass.',
+    basic: strike('staff', 'claw', { label: 'Staff', wind: 0.7, cd: 2.4 }),
+    moves: {
+      'near-gate': circle('slam', 'Near Gate', { at: 'self', r: 7, wind: 1.5, cd: 12, dmg: 1.4, range: [0, 16], then: 'far-gate' }),
+      'far-gate': ring('nova', 'Far Gate', { inner: 7, r: 18, wind: 1.5, cd: 0, dmg: 1.4 }),
+      'staff-stop': cone('sweep', 'Full Stop', { r: 7, angle: 65 * DEG, wind: 1, cd: 9, dmg: 1.3, range: [0, 7], h: 'low' }),
+      'quick-march': line('charge', 'Quick March', { len: 14, width: 2.6, wind: 1, cd: 11, dmg: 1.4, range: [6, 15], rush: true, tired: 1.6 }),
+      'convoy-through': line('slam', 'Convoy Through', { len: 30, width: 5.5, wind: 1.8, cd: 16, dmg: 1.5, range: [0, 30], repeat: 2, every: 1.6, retarget: true, kb: 6 }),
+      // Three, because a story fight halves what is called: in the Mile there are two.
+      'two-convoys': mv('summon', 'Two Convoys', 'summon', { wind: 1.4, cd: 48, op: 'objective',
+        summon: { def: 'pendulum-construct', n: 3, per: 0.5, hpFrac: 0.03, ring: 10, inert: true, prop: 'signal', name: 'Jammed Signal', scale: 0.8, obj: 'signal', when: 'hit', persist: true, clear: { stagger: 6 }, aura: { guard: 0.4 } } }),
+      'minute-marks': circle('bolt', 'Minute Marks', { r: 3.6, wind: 1.4, cd: 13, dmg: 1.2, range: [0, 30], repeat: 5, every: 0.5, fan: true, scatter: 8 }),
+    },
+    phases: [
+      P(1, 'Alternating Windows', ['near-gate', 'quick-march', 'staff-stop']),
+      P(0.66, 'Two Convoys', ['two-convoys', 'convoy-through', 'near-gate', 'quick-march', 'staff-stop'], ['two-convoys']),
+      P(0.33, 'The Last Window', ['two-convoys', 'minute-marks', 'convoy-through', 'near-gate', 'staff-stop'], ['two-convoys'], { windMul: 0.9 }),
+    ],
+  },
 };
 
 function build(id, raw, def) {
@@ -357,8 +404,8 @@ function build(id, raw, def) {
   return { id, element: OATH_BY_ID[def.oath].element, hp: SOLO_HP, dmg: BOSS_DMG, enrage: ENRAGE_S, gap: 1.6, ...raw, basic, moves, phases, flight: 'script' };
 }
 
-/** One script per Oath boss, keyed by creature id. creature-client reads `title`, and each move's `label`, `shape` and `as`. */
-export const BOSS_SCRIPTS = Object.fromEntries(Object.entries(RAW).map(([id, raw]) => [id, build(id, raw, CREATURES.find((c) => c.id === id))]));
+/** One script per Oath boss and per story boss, keyed by creature id. creature-client reads `title`, and each move's `label`, `shape` and `as`. */
+export const BOSS_SCRIPTS = Object.fromEntries(Object.entries(RAW).map(([id, raw]) => [id, build(id, raw, CREATURE_BY_ID[id])]));
 
 const RIFT_MOVES = [
   line('sweep', 'Rift Lances', { id: 'rift-lances', len: 18, width: 2.4, wind: 1.3, cd: 16, dmg: 1.4, range: [0, 18], repeat: 3, every: 0, fan: true, turn: 30 * DEG, rot: -30 * DEG }),

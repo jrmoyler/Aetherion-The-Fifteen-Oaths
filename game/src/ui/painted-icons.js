@@ -51,6 +51,11 @@ export function contactIcons(hit) {
   }
   return parts.join('');
 }
+// The patron and the marshal came after the artwork: each of their moves borrows the picture of the move it is most like.
+const LIKE = new Map(Object.entries({
+  cane: 'writ', 'prompt-cards': 'paper-cuts', 'painted-flats': 'fold-plus', limelight: 'lens-sweep', footlights: 'halo', 'stage-left': 'phase-step', likenesses: 'refraction', curtain: 'folding-sweep', bow: 'recess',
+  staff: 'piston', 'near-gate': 'tick', 'far-gate': 'tock', 'staff-stop': 'gavel', 'quick-march': 'shoulder-check', 'convoy-through': 'force-lane', 'two-convoys': 'deploy-sentries', 'minute-marks': 'quarter-hour',
+}).map(([move, like]) => ['enemy/' + move, like]));
 export function kilnIcon(id, label) {
   if (typeof id === 'string' && /^eteru\/[1-9]\d{0,3}$/.test(id)) {
     const n = Number(id.slice(6)) - 1;
@@ -58,7 +63,7 @@ export function kilnIcon(id, label) {
     const page = Math.floor(n / 64), count = Math.min(64, 4930 - page * 64);
     return tileHTML(n % 64, label || id, base + 'ui/kiln/eteru-' + page + '.webp', 8, Math.ceil(count / 8), 128, 'transparent');
   }
-  const cell = KILN_CELLS.get(id);
+  const cell = KILN_CELLS.get(id) ?? KILN_CELLS.get('enemy/' + LIKE.get(id));
   if (!cell) return '';
   const [sheet, index, columns, rows, name] = cell;
   return tileHTML(index, label || name, base + 'ui/kiln/' + sheet + '.webp', columns, rows, 128, 'transparent');

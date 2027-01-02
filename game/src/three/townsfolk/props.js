@@ -1,7 +1,7 @@
 // What people carry. Each prop is one small merged mesh in vertex colours, and says where the hands go; the arms are then
 // solved onto it (person.js), so a crate is held by its sides on a tall body and a short one alike.
 // Chest space: x to the person's left, y up from the breastbone, z forward, in metres on a 1.8 m body.
-import { BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, MeshStandardMaterial, Euler, Quaternion, SphereGeometry, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Euler, Quaternion, SphereGeometry, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
 import { weathered } from '../weathering.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -45,6 +45,14 @@ const staff = () => { const parts = [put(bent([[.004, -.875, 0], [-.006, -.4, .0
 const broom = () => { const parts = [put(bent([[0, .72, 0], [.004, .3, .003], [-.003, -.1, 0], [0, -.52, 0]], .0135, 12), wood), put(turned([[.03, 0], [.045, .02], [.036, .07], [.02, .1]], 20), 0xa07c3a, [0, -.56, 0], [0, 0, 0], [1.3, 1, .8])]; for (const y of [-.535, -.51, -.485]) parts.push(put(new TorusGeometry(.036, .005, 8, 24), 0x8a3a34, [0, y, 0], [Math.PI / 2, 0, 0], [1.25, .8, 1]));
   for (let i = 0; i < 74; i++) { const a = i * 2.39996, r = Math.sqrt(i / 74), x = Math.cos(a) * r, z = Math.sin(a) * r, l = .3 + .05 * Math.sin(i * 7.3); parts.push(put(bent([[x * .036, -.52, z * .024], [x * .06, -.62, z * .034], [x * .125 + .01 * Math.sin(i * 5), -.53 - l, z * .06]], .0028, 4), [0xa8843f, 0xb8954c, 0x94723a][i % 3])); } return parts; };
 const parcel = () => { const parts = [put(box(.26, .2, .16, .022), linen)]; for (const [w, h, d, x] of [[.264, .012, .164, 0], [.012, .204, .164, -.05], [.012, .204, .164, .06]]) parts.push(put(box(w, h, d, .005), 0x8f3a2c, [x, 0, 0])); for (const s of [-1, 1]) parts.push(put(bent([[.06, .102, 0], [.06 + s * .03, .125, .012], [.06 + s * .055, .118, .004], [.06 + s * .03, .106, -.008], [.06, .102, 0]], .004, 8), 0x8f3a2c)); parts.push(put(turned([[0, .006], [.014, .006], [.019, .003], [.02, 0]], 22), 0x6e1f24, [-.05, 0, .083], [Math.PI / 2, 0, 0])); return parts; };
+/** A courier's back: the road staff slung one way, a capped document case the other, and the strap that holds them. */
+const slung = () => { const parts = staff().map((g) => g.applyMatrix4(new Matrix4().compose(new Vector3(.02, -.1, -.235), new Quaternion().setFromEuler(new Euler(0, 0, -.62)), new Vector3(.86, .86, .86))));
+  const at = [0, -.02, -.19], lean = [0, 0, .72], along = (d) => [at[0] - Math.sin(.72) * d, at[1] + Math.cos(.72) * d, at[2]];
+  parts.push(put(turned([[.001, -.27], [.046, -.27], [.05, -.262], [.05, .262], [.046, .27], [.001, .27]], 26), 0x6a4128, at, lean));
+  for (const [d, h, r, c] of [[-.25, .05, .054, 0x46301f], [.25, .06, .055, 0x46301f], [.215, .008, .057, brass], [-.222, .008, .056, brass], [-.1, .022, .0535, 0x3a281b], [.1, .022, .0535, 0x3a281b]]) parts.push(put(turned([[r - .004, -h / 2], [r, -h / 2 + .002], [r, h / 2 - .002], [r - .004, h / 2]], 26), c, along(d), lean));
+  parts.push(put(new SphereGeometry(.054, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0x46301f, along(.278), lean, [1, .45, 1]));
+  parts.push(put(new TubeGeometry(new CatmullRomCurve3([[-.1, .1, -.17], [-.155, .185, -.06], [-.145, .17, .06], [-.06, .04, .165], [.06, -.12, .185], [.165, -.24, .09], [.18, -.27, -.05], [.1, -.14, -.17]].map((v) => new Vector3(...v)), true), 72, .014, 8, true), 0x46301f));
+  return parts; };
 
 /** at/turn: rest pose in chest space. R/L: grips in chest space. ground: the prop stands on the floor. */
 export const PROPS = {
@@ -57,13 +65,16 @@ export const PROPS = {
   courier: { make: parcel, at: [.27, -.2, .13], turn: [0, -.3, 0], L: [.25, -.3, .2] },
 };
 
+/** What the two of the road with no desk carry on their backs, by role: worn on the breastbone's bone, hands free. */
+export const PACKS = { wayfarer: slung };
+
 const cache = new Map(); let material;
 export function propGeometry(make) { if (!cache.has(make)) cache.set(make, mergeGeometries(make(), false)); return cache.get(make); }
 /** Vertex colour alone looks like plastic: long grain, stains and worn high spots come from the object's own space. */
-export function propMaterial() {
-  if (material) return material;
-  material = new MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04 });
-  material.onBeforeCompile = (shader) => {
+export function propMaterial(own = false) {
+  if (material && !own) return material;
+  const made = new MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04 });
+  made.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vProp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvProp = position;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vProp;
@@ -73,6 +84,18 @@ export function propMaterial() {
       { float lit = step(1.2, diffuseColor.r); float grain = pNoise(vProp * vec3(22., 150., 110.)), stain = pNoise(vProp * 13.);
         diffuseColor.rgb *= mix(.62 + .34 * grain + .3 * stain, 1., lit); }`);
   };
-  material.customProgramCacheKey = () => 'town-prop-1';
-  return weathered(material, { held: true, amount: .7 });
+  made.customProgramCacheKey = () => 'town-prop-1';
+  const worn = weathered(made, { held: true, amount: .7 });
+  if (!own) material = worn;
+  return worn;
+}
+
+/** Sling a role's pack on a body in its rest pose. It joins the body's meshes, so it fades and is disposed with them. */
+export function carryPack(body, role) {
+  const make = PACKS[role], spine = body.sockets.spine2 ?? body.sockets.spine1; if (!make || !spine) return null;
+  const mesh = new Mesh(propGeometry(make), propMaterial(true)), k = body.height / 1.8;
+  body.root.updateWorldMatrix(true, true);
+  mesh.position.copy(body.root.worldToLocal(spine.getWorldPosition(new Vector3()))); mesh.scale.setScalar(k); mesh.receiveShadow = true; mesh.name = 'pack';
+  body.root.add(mesh); mesh.updateWorldMatrix(true, false); spine.attach(mesh); body.meshes.push(mesh);
+  return mesh;
 }

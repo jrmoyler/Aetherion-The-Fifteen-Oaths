@@ -3,26 +3,28 @@
 
 /** givers: oathkeeper, quartermaster, trainer, warden, chronicler, artisan. dye: how far the city's colours reach into cloth. */
 export const CITIES = {
-  'oath-01': { givers: ['sultan', 'wrap', 'poncho', 'guard', 'cane', 'welder'], folk: ['farmer', 'welder', 'poncho', 'goodwife', 'wrap', 'reaper'], dye: .5 },
-  'oath-02': { givers: ['king', 'deel', 'shield', 'jarl', 'shepherd', 'parka'], folk: ['parka', 'deel', 'bunad', 'shepherd', 'goodwife', 'parka'], dye: .4 },
-  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'cane', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
-  'oath-04': { givers: ['philosopher', 'fisher', 'ronin', 'guard', 'stola', 'kimono'], folk: ['fisher', 'stola', 'robe', 'kimono', 'elder', 'silk'], dye: .5 },
-  'oath-05': { givers: ['staffking', 'striped', 'shamma', 'janissary', 'elder', 'reaper'], folk: ['striped', 'shamma', 'reaper', 'sari', 'cane', 'robe'], dye: .3 },
-  'oath-06': { givers: ['hanfu', 'hanbokw', 'ronin', 'guard', 'yukata', 'cane'], folk: ['yukata', 'hanfu', 'ronin', 'hanbokw', 'kimono', 'fisher'], dye: .5 },
-  'oath-07': { givers: ['staffking', 'ankara', 'farmer', 'jarl', 'shepherd', 'gardener'], folk: ['gardener', 'goodwife', 'farmer', 'ankara', 'kaftan', 'shepherd'], dye: .4 },
+  'oath-01': { givers: ['kaftan', 'wrap', 'poncho', 'guard', 'cane', 'welder'], folk: ['farmer', 'welder', 'poncho', 'goodwife', 'wrap', 'reaper'], dye: .5 },
+  'oath-02': { givers: ['hanbokw', 'deel', 'shield', 'jarl', 'clogs', 'parka'], folk: ['parka', 'deel', 'bunad', 'shepherd', 'goodwife', 'parka'], dye: .4 },
+  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'shamma', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
+  'oath-04': { givers: ['stola', 'fisher', 'ronin', 'guard', 'philosopher', 'kimono'], folk: ['fisher', 'stola', 'robe', 'kimono', 'elder', 'silk'], dye: .5 },
+  'oath-05': { givers: ['staffking', 'striped', 'shamma', 'janissary', 'wrap', 'reaper'], folk: ['striped', 'shamma', 'reaper', 'sari', 'cane', 'robe'], dye: .3 },
+  'oath-06': { givers: ['hanfu', 'hanbokw', 'ronin', 'guard', 'kimono', 'cane'], folk: ['yukata', 'hanfu', 'ronin', 'hanbokw', 'kimono', 'fisher'], dye: .5 },
+  'oath-07': { givers: ['silk', 'ankara', 'farmer', 'jarl', 'shepherd', 'gardener'], folk: ['gardener', 'goodwife', 'farmer', 'ankara', 'kaftan', 'shepherd'], dye: .4 },
   'oath-08': { givers: ['doctor', 'tailor', 'tinker', 'guard', 'judge', 'gardener'], folk: ['gardener', 'doctor', 'welder', 'goodwife', 'tailor', 'farmer'], dye: .5 },
-  'oath-09': { givers: ['maharaja', 'agbada', 'stola', 'guard', 'philosopher', 'elder'], folk: ['stola', 'agbada', 'philosopher', 'shamma', 'sari', 'elder'], dye: .55 },
-  'oath-10': { givers: ['sultan', 'silk', 'deel', 'jarl', 'yukata', 'tinker'], folk: ['silk', 'robe', 'yukata', 'kaftan', 'deel', 'kimono'], dye: .5, cloth: '#5a4a9c' },
+  'oath-09': { givers: ['shamma', 'agbada', 'stola', 'guard', 'philosopher', 'elder'], folk: ['stola', 'agbada', 'philosopher', 'shamma', 'sari', 'elder'], dye: .55 },
+  'oath-10': { givers: ['kaftan', 'silk', 'deel', 'jarl', 'yukata', 'tinker'], folk: ['silk', 'robe', 'yukata', 'kaftan', 'deel', 'kimono'], dye: .5, cloth: '#5a4a9c' },
   'oath-11': { givers: ['judge', 'clogs', 'ronin', 'guard', 'yukata', 'tailor'], folk: ['bunad', 'yukata', 'tailor', 'doctor', 'shepherd', 'clogs'], dye: .35 },
-  'oath-12': { givers: ['king', 'kaftan', 'shield', 'janissary', 'cane', 'poncho'], folk: ['poncho', 'hanbokw', 'sari', 'farmer', 'kaftan', 'goodwife'], dye: .6, cloth: '#a01c2a' },
+  'oath-12': { givers: ['hanbokw', 'kaftan', 'shield', 'janissary', 'cane', 'poncho'], folk: ['poncho', 'hanbokw', 'sari', 'farmer', 'kaftan', 'goodwife'], dye: .6, cloth: '#a01c2a' },
   'oath-13': { givers: ['maharaja', 'hanbokw', 'kaftan', 'ronin', 'hanfu', 'tailor'], folk: ['hanfu', 'kaftan', 'yukata', 'silk', 'hanbokw', 'striped'], dye: .5 },
-  'oath-14': { givers: ['robe', 'striped', 'deel', 'janissary', 'tailor', 'tinker'], folk: ['tailor', 'tinker', 'robe', 'striped', 'clogs', 'agbada'], dye: .55 },
-  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'tailor', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
+  'oath-14': { givers: ['robe', 'striped', 'deel', 'janissary', 'goodwife', 'tinker'], folk: ['tailor', 'tinker', 'robe', 'striped', 'clogs', 'agbada'], dye: .55 },
+  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'goodwife', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
 };
 const ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'], home = (oath) => CITIES[oath] ?? CITIES['oath-01'];
 
 /** The two of the company of the road with no desk of their own (shared/sim/services.js): one body and one coat wherever they stand. */
-const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'goodwife', dyes: ['#55663f', '#6a5138', .75] } };
+const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'bunad', dyes: ['#4d6b2f', '#5d6a3c', .95] } };
+/** Roles with something on their back (props.js PACKS). */
+export const PACKED = new Set(['wayfarer']);
 /** The body a quest giver wears. */
 export const castRole = (role, oath) => ROAD[role]?.body ?? home(oath).givers[Math.max(0, ROLES.indexOf(role))];
 /** What is dyed into a quest giver's clothes. */
