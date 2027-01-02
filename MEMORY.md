@@ -249,3 +249,13 @@ Every card and what it became: `docs/upgrades/JUICE_AND_LIGHT.md`. Worth knowing
 - **Sound:** every dip of the music goes through `createDucker` (`audio/adaptive.js`). `ctx.companion.hear(kind)` makes Tarin Esh remark; a new kind needs lines and an `EVENTS` entry. He is PROPOSED in the canon registry.
 - **No `<svg>` in the page** (`three-gameplay.browser.mjs` counts them). A picture in css is fine.
 - **Browser runs here** need `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium` (`CHROMIUM=` for `cast-sheet.mjs`).
+
+## Sixteen more cards, and the effects pass (2 Jan 2027)
+Every card and what it became: `docs/upgrades/SIXTEEN_MORE.md`. Worth knowing before you touch these:
+- **Unlocks:** a new level gate goes in `shared/unlocks.js`; its test holds the table to the systems. Harmless companions need `team: 0`, or they stop bolts. Offline `/level N` exists for checks.
+- **Systems order:** whatever reads records comes after `records` in `SYSTEMS` (`rescue`), and `ladder` after `camp`.
+- **Economy:** run `node server/economy.mjs` after any change to a price or reward. `shared/` has no clock: the day comes from the host.
+- **Grass and trees:** blades, stems and soil share `ground/shade.js`; `bendUniforms` (`ground/bend.js`) is the only source of bending; gusts travel by `wind.travel`. Beyond the shadow maps `keyShadow` is 1, so a glow gated by shadow lights the whole far tree line: look live.
+- **Hits:** bodies are dressed while they fade in (transparent, no depth write), so find veils by additive blending, never by `transparent`.
+- **Effects:** `PALE` (`fx-forms.js`) is 1 on snow, ice and sand by day; a new light effect goes through `fxGlow`. Never patch a material whose cache key contains `|body-kept`. Score moves with `game/qa/fx-score.mjs`.
+- **A live check** must strike first: an idle new hero is not attacked by Vahl. Use Vite's `resolvedUrls`, never a fixed port.
