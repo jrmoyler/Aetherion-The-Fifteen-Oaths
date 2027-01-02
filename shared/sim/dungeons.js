@@ -6,7 +6,7 @@
 // State p.dungeons = {runs: {n: tasks done}, done: Set(n), secrets: Set(n), choices: {n: choice}, v}; p.hall = the hall one is in.
 import { HALL_X, HALL_COL, HALL_COLS, DUNGEONS, DOOR_SITES, WALL, hallOf, originOf, hallAt, standable, roomAt, doorAt, keepIn, clearOf, inward, spot, posts, does, fixtures, puzzleOf, oathOf, tasksOf, openRoom } from '../dungeons.js';
 import { OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
-import { CREATURES, FIGHT } from '../creatures.js';
+import { CREATURE_BY_ID, CREATURES, FIGHT } from '../creatures.js';
 import { makeGear, makeConsumable } from './items.js';
 import { createMob, engage } from './mobs.js';
 import { cancelCast } from './moves.js';
@@ -201,7 +201,7 @@ function wave(S, h, room, ps) {
   say(S, h, { op: 'wave', wave: h.wave, of: DUNGEON.waves }); bump(S, h);
 }
 function rouse(S, h, room, ps) {
-  const D = DUNGEONS[h.n - 1], def = CREATURES.find((c) => c.id === D.mob), n = ps.length;
+  const D = DUNGEONS[h.n - 1], def = CREATURE_BY_ID[D.mob], n = ps.length;
   h.lvl = clamp(Math.round(ps.reduce((a, p) => a + p.lvl, 0) / n), 1, 30); h.mobs = [];
   const m = h.boss = spawn(S, h, def, room, .3, 0, { role: 'boss', name: D.boss, hpMul: DUNGEON.bossHp, scale: .85 });
   // It answers for its whole strength, and then it yields: no blow carries it past that.

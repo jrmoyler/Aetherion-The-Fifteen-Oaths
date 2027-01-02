@@ -24,6 +24,9 @@ function passed(renderer) {
 /** Ordered, but not known to be linked. */
 const ordered = new WeakSet();
 
+// A program its last user has let go is deleted, and the driver may not be asked about it: it is waited for no longer.
+const alive = (p) => !('program' in p) || p.program !== undefined, linked = (p) => !alive(p) || p.isReady();
+
 /** Ask for the programs of one object. What is on screen already keeps the program it has until the new one is linked:
  * a material shared with something newly loaded would otherwise stop the next frame. */
 function ask(renderer, scene, camera, target, object) {
@@ -39,8 +42,8 @@ function ask(renderer, scene, camera, target, object) {
     mine.forEach((p) => ordered.add(p));
     if (old && of.currentProgram && of.currentProgram !== old.of.currentProgram) { fresh = { ...of }; Object.assign(of, old.of); }
     // A material thrown away meanwhile (a summon that leaves) has no programs any more, and is waited for no longer.
-    const ready = () => through() && programsOf(renderer, material).every((p) => p.isReady());
-    const settle = () => { mine.forEach((p) => { ordered.delete(p); if (p.isReady?.()) p.getUniforms?.(); }); if (fresh && renderer.properties.get(material) === of) { fresh.__version = Math.max(fresh.__version ?? 0, of.__version ?? 0); Object.assign(of, fresh); } fresh = null; };
+    const ready = () => through() && programsOf(renderer, material).every(linked);
+    const settle = () => { mine.forEach((p) => { ordered.delete(p); if (alive(p) && p.isReady?.()) p.getUniforms?.(); }); if (fresh && renderer.properties.get(material) === of) { fresh.__version = Math.max(fresh.__version ?? 0, of.__version ?? 0); Object.assign(of, fresh); } fresh = null; };
     return { material, ready, settle };
   });
 }

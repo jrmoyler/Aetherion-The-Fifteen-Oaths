@@ -9,7 +9,7 @@ import { INTEREST_RADIUS } from '../protocol.js';
 import { realmWeather } from '../realm-weather.js';
 import { opens } from '../unlocks.js';
 import {
-  BEASTS, BEAST_OF, SIGHTS, ALL_NOTES, HABITAT_MS, CATCH_UP, freshHabitat, habitatMinute, bandSize, mend, fares, known, mountsOf, shapesOf, mountFor, rideOf,
+  BEASTS, BEAST_OF, SIGHTS, ALL_NOTES, HABITAT_MS, CATCH_UP, freshHabitat, habitatMinute, packHabitat, readHabitat, bandSize, mend, fares, known, mountsOf, shapesOf, mountFor, rideOf,
 } from '../beasts.js';
 import { makeRng } from './util.js';
 import { rideTick } from './motion.js';
@@ -43,10 +43,18 @@ function settle(S, o) {
   return bands;
 }
 
+/** What the world writes down of its country, and what it makes of it again: the minutes nobody was here pass too, CATCH_UP of them at most. */
+export const landsOf = (S) => Object.fromEntries(Object.entries(S.beasts.realms).map(([id, r]) => [id, packHabitat(r.h)]));
+function remembered(saved, id, i) {
+  let h = readHabitat(saved?.of && typeof saved.of === 'object' && Object.hasOwn(saved.of, id) ? saved.of[id] : null); if (!h) return freshHabitat(i);
+  for (let n = Math.min(CATCH_UP, Math.floor((Number(saved.away) || 0) / HABITAT_MS)); n > 0; n--) h = habitatMinute(h, 50);
+  return h;
+}
+
 export function init(S) {
   S.beasts = { made: 0, rng: makeRng(S.seed * 89 + 4111), realms: {}, nextAt: 0, minuteAt: HABITAT_MS, watchAt: 0 };
   for (const o of OATHS) {
-    const bands = settle(S, o), home = bands[0], r = { oath: o.id, biome: o.biome, bands, h: freshHabitat(o.index ?? 0), care: null };
+    const bands = settle(S, o), home = bands[0], r = { oath: o.id, biome: o.biome, bands, h: remembered(S.lands, o.id, o.index ?? 0), care: null };
     if (home) { // the place that wears out is beside the band a traveller meets first
       const s = home.sites[0], rng = makeRng(S.seed * 37 + 11 + (o.index ?? 0)); let at = null; for (let k = 0; !at && k < 40; k++) { const e = rng() * TAU, x = s.x + Math.cos(e) * 13, z = s.z + Math.sin(e) * 13; if (openGround(x, z, 1.6) != null && roadInfo(x, z).d > 7) at = { x, z }; }
       at ??= { x: s.x + 5, z: s.z }; r.care = makeObject(S, { id: ownId(S), name: BEAST_OF[o.id].care.work, oath: o.id, x: at.x, z: at.z, ry: Math.atan2(o.center[0] - at.x, o.center[1] - at.z), pub: { obj: 'care', oath: o.id, stage: r.h.wear > 0 ? 'worn' : 'well' } });
@@ -134,7 +142,7 @@ function tend(S, p, e) {
   if (p.mount) return S.sysTo(p, 'You cannot do this from the saddle.');
   const first = !w.tended[e.oath]; if (!r.h.wear && !first) return S.sysTo(p, 'Nothing needs doing here. The place is looking after itself.');
   const was = known(w, e.oath), worn = r.h.wear > 0; r.h = mend(r.h); show(S, r); w.tended[e.oath] = 1; w.v++; p.youDirty = p.saveDirty = true;
-  S.evTo(p, { type: 'beast-care', id: p.id, oath: e.oath, text: care.done }); learn(S, p, 'hunting', worn ? 20 : 8);
+  S.evTo(p, { type: 'beast-care', id: p.id, oath: e.oath, text: worn ? `${care.done} The changed animals near here are calmer for it.` : care.done }); learn(S, p, 'hunting', worn ? 20 : 8);
   if (worn && S.t >= (w.kindAt ?? 0)) { w.kindAt = S.t + KIND_EVERY; S.deed(p, { kind: 'aid', oath: e.oath, weight: 1, detail: { gift: 'habitat' } }); }
   told(S, p, e.oath, was);
 }

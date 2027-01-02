@@ -68,7 +68,7 @@ try {
       const seen = (s) => [...document.querySelectorAll(s)].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; }), box = (s) => seen(s)[0]?.getBoundingClientRect();
       const shut = (a, b) => a && b && a.x < b.right - 1 && a.right > b.x + 1 && a.y < b.bottom - 1 && a.bottom > b.y + 1, out = [];
       mob('hound', 'Blood Hound', 'minion', 6); ctx.combat.setTarget('hound'); card('Early card'); await wait(300);
-      mob('rite', 'The Crimson Rite', 'boss', 9);
+      mob('rite', 'The First Creditor', 'boss', 9);
       for (let i = 0; i < 40 && !ui.bossUp && !$('.bossbar.is-on'); i++) await wait(100);
       ctx.bus.emit('social:warzone', { name: 'The Reedstem Ford' }); ctx.bus.emit('net:ev', { type: 'riftOpen', id: 'r1', x: me.x + 51, y: 0, z: me.z, tier: 7, oath: 'oath-09', expiresAt: Date.now() + 9e5 });
       card('Late card'); ctx.bus.emit('net:ev', { type: 'system', text: 'A Herald walks.' }); ctx.bus.emit('net:ev', { type: 'cast', src: 'rite', move: 'mob/sweep', label: 'Sanguine Tide', wind: 6, castTime: 6, telegraph: true });

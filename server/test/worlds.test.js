@@ -131,7 +131,7 @@ test('an empty world sleeps, is saved, wakes on its code and survives a restart'
   let srv = await boot({ dataDir, maxWorlds: 2 });
   assert.equal(fs.readFileSync(oldFile, 'utf8'), before, 'old saves are not rewritten at boot');
   const a = await join(srv, 'A', { host: true }), code = a.answer.world.room.code, w = worldOf(srv, code);
-  hero(srv, code, a).gold = 777;
+  hero(srv, code, a).gold = 777; w.sim._S.beasts.realms['oath-03'].h = { moisture: 90, forage: 20, wear: 60, rest: 0, age: 1 };
   const crowded = await join(srv, 'B', { host: true });
   assert.equal(crowded.answer.code, 'server-busy', 'only two simulations may run');
   await a.close();
@@ -146,7 +146,7 @@ test('an empty world sleeps, is saved, wakes on its code and survives a restart'
   srv = await boot({ dataDir });
   try {
     const third = await join(srv, 'A', { world: code, token: a.answer.token });
-    assert.equal(third.answer.you.gold, 777);
+    assert.equal(third.answer.you.gold, 777); assert.ok(worldOf(srv, code).sim._S.beasts.realms['oath-03'].h.wear > 50, 'worn ground is still worn');
     const wrongWorld = await join(srv, 'A', { token: a.answer.token });
     assert.notEqual(wrongWorld.answer.you.gold, 777, 'a character belongs to its world');
     const veteran = await join(srv, 'Veteran', { token: oldToken });

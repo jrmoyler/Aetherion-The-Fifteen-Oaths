@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
 import { OATH_BY_ID, CLASSES, wildXp, WILD_XP } from '../../shared/oaths.js';
-import { CREATURES, FIGHT } from '../../shared/creatures.js';
+import { CREATURES, CREATURE_BY_ID, FIGHT } from '../../shared/creatures.js';
 import { createMob } from '../../shared/sim/mobs.js';
 import { dealDamage, applyStatus, BLOW_MAX } from '../../shared/sim/combat.js';
 import { markedImpact, sting, startMove, WARN_MIN } from '../../shared/sim/moves.js';
@@ -156,7 +156,7 @@ test('second attackers walk wherever the realm has one that does', () => {
   for (const [id, sc] of Object.entries(BOSS_SCRIPTS)) {
     const f = finaleScript(sc);
     assert.ok(f.phases.every((ph) => ph.enter[0] === 'closing-hand') && !sc.moves['closing-hand'], `${id}: the lair's own fight is untouched`);
-    const kin = CREATURES.filter((c) => c.oath === CREATURES.find((x) => x.id === id).oath && c.role !== 'boss');
+    const kin = CREATURES.filter((c) => c.oath === CREATURE_BY_ID[id].oath && c.role !== 'boss');
     assert.ok(kin.length && kin.every((c) => FIGHT[c.archetype]));
   }
 });

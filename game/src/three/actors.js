@@ -29,7 +29,7 @@ import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
 import { soilBody } from './bodySoil.js';
-import { castRole, roleDyes } from './townsfolk/cast.js';
+import { castRole, PACKED, roleDyes } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
 import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
@@ -204,6 +204,7 @@ function createActors(ctx) {
     else url = resident ? assets.folkUrl(castRole(actor.title, actor.oath)) : assets.characterUrl(outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
     const wardrobeReady = actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
+    const pack = resident && PACKED.has(actor.title) ? (await import('./townsfolk/props.js').catch(() => null))?.carryPack : null;
     const container = await assets.load(url);
     if (disposed || actor.disposed || actor.bodyUrl === url) return;
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
@@ -217,8 +218,8 @@ function createActors(ctx) {
       nb = factory.createGltf(container, desc, actor.root);
       const wet = ctx.world?.wetness ?? { value: 0 };
       if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...roleDyes(actor.title, actor.oath, look.palette)); }
-      if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
+      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...roleDyes(actor.title, actor.oath, look.palette)); pack?.(nb, actor.title); }
+      if (actor.kind === 'player' || actor.creature?.person) dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       nb.soil = soilBody(nb, ctx, { floats: ['wraith', 'wisp'].includes(actor.creature?.archetype) }); // mud and snow on boots and hems
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.

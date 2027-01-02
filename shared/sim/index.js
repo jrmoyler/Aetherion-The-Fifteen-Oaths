@@ -10,6 +10,7 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
+import { standIn } from '../own-bodies.js';
 import { basicFor } from '../signatures.js';
 import { HALL_X, OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
@@ -45,6 +46,7 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { landsOf } from './beasts.js';
 import { moved } from './control.js';
 import { fell, tryAgain, tapped } from './rescue.js';
 import { tuned } from './path.js';
@@ -106,6 +108,7 @@ class Sim {
     this.tickTimes = new Ring(1200);
     this.stats = { hits: 0, kills: 0, deaths: 0, corrections: 0, msgs: 0 };
     this.startHour = opts.startHour ?? 10;
+    this.lands = opts.lands ?? null; // how the country fared when this world was last put down (sim/beasts.js)
     this.allowSpawn = !!opts.allowSpawnParam;
     this.corpses = [];
 
@@ -158,12 +161,13 @@ class Sim {
         this.addEnt(n); this.npcs.push(n);
       }
     }
+    const nth = {};
     for (const c of this.camps) {
-      c.mobs = [];
+      c.mobs = []; const n = nth[c.oath] = (nth[c.oath] ?? -1) + 1;
       c.members.forEach((defId, j) => {
         const a = (j / c.members.length) * Math.PI * 2 + this.rng() * 0.6;
         const r = 3 + this.rng() * 5;
-        const m = createMob(this, defId, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, Math.max(1, c.level + (j % 2)), { fields: { camp: c } });
+        const m = createMob(this, standIn(c, defId, j, n), c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, Math.max(1, c.level + (j % 2)), { fields: { camp: c } });
         c.mobs.push(m);
       });
     }
@@ -1320,6 +1324,7 @@ export function createSim(opts = {}) {
     wars: () => warLedger(S),
     halls: () => hallsOf(S),
     timeOfDay: () => S.timeOfDay(),
+    lands: () => landsOf(S),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
   };
