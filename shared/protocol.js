@@ -124,7 +124,7 @@
 //        /duel /forfeit /trade /pvp [on|off] /p <text> /w|/tell <name> <text>
 //
 // EntityState additions (players only; deltas as usual, null/0 when cleared):
-//   pvp: 0|1|2   effective PvP state (1 = flagged, 2 = inside a war zone; always 0 inside a sanctuary)
+//   pvp: 0|1|2   effective PvP state (1 = banner raised, 2 = raised inside a contested border; always 0 inside a sanctuary)
 //   party: id|null   duel: id|null
 // PlayerState additions: pvp (flag), pvpEff, pvpCd (server ms when the flag may change), pvpCombat, honor, pvpKills,
 //   party, duel, trade, war (war zone id|null)
@@ -140,7 +140,7 @@
 //             {..., state:'fight'} | {..., state:'end', winner?, loser?, reason:'defeat'|'fled'|'forfeit'|'death'|'logout'|'timeout'|'cancelled'}
 //             to both duellists and spectators within 120 m. Duels end at 1 HP (no death); leaving the ring (r) forfeits.
 //   'pvp'     {id, on, cd}
-//   'warzone' {id, zone:{id,name,x,z,r}|null}            entered / left a contested border (everyone auto-flagged)
+//   'warzone' {id, zone:{id,name,x,z,r}|null}            entered / left a contested border (flags nobody)
 //   'honor'   {id, victim, name, honor, total, kills}     PvP kill credit (0 honor for repeat kills within 10 min / far lower level)
 //   'trade'   {id, state:'open'|'update', with, name, ver, you:{items:[Item],gold,locked,confirmed}, them:{...}}
 //             {id, state:'done', gave:[item], got:[item], goldGave, goldGot} | {id, state:'cancelled', reason, by?}
@@ -148,7 +148,7 @@
 //
 // RULES (shared/sim/social.js + combat.js): party max 5; XP, personal loot rolls and quest kill credit are shared by party
 // members alive within 110 m of the kill (XP split by recipient count with the group bonus). Players can damage each other only
-// when (a) duelling each other after the countdown, or (b) both are effectively flagged (flag or war zone), neither is inside a
+// when (a) duelling each other after the countdown, or (b) both have raised the banner, neither is inside a
 // sanctuary's 150 m safe radius, and they are not in the same party (pets follow their owner). PvP damage x0.6; stun/root/slow
 // from players diminish x1, x0.5, x0.25 then immune (15 s window). PvP death: normal shrine respawn, no item loss.
 //

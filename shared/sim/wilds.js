@@ -239,7 +239,7 @@ function gather(S, p, e) {
     S.deed(p, { kind: 'restore', oath: e.oath, x: e.x, z: e.z, weight: 0.5, detail: { node: e.pub.sub } });
     return;
   }
-  const extra = (skillLevel(w.xp.gathering) >= 5 ? 1 : 0) + (p.boons?.rested ? 1 : 0);
+  const extra = (skillLevel(w.xp.gathering) >= 5 ? 1 : 0) + (p.boons?.rested ? 1 : 0) + (S.warWork?.('carts', e.x, e.z) ? 1 : 0); // carts lent by whoever holds the ground (wars.js)
   const got = take(S, p, e, Object.fromEntries(Object.entries(nodeGives(e.pub.sub, e.oath)).map(([m, n]) => [m, n + extra])));
   if (!got) return;
   setUses(S, e, e.uses - 1);
