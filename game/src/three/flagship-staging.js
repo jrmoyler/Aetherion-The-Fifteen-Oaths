@@ -36,6 +36,11 @@ export const FLAGSHIP = {
     cyber: { wireWidth: 1.6, wireSolid: .85, wireIntensity: 1.7, facetFill: .3, facetRim: 1.6, facetPower: 2.2, scanDepth: .3, wireHaloGain: .45, colorWire: '#22b8ff', colorFacet: '#0f63c9' }
   },
   'linear-ext': {
+    // The arms stood like glossy magenta pillars. They run to a fine point and curl now, in the wet blue-green of the sea they
+    // come out of, pale along the sucker side; the magenta is left in the cups and at the thin tips.
+    kraken: { taper: .02, swell: 1.12, swellAt: .1, armRoughness: .3, thickness: .46, flatten: .8, twist: .3, idleLean: -1.05, idleCurl: 5.1, rearLean: -1.5, rearCurl: 3.4, waveIdle: .7, waveFreq: 1.35,
+      colorSkin: '#17626f', colorSkinDeep: '#08283a', colorBelly: '#8fc2b8', colorFlush: '#c9327c', colorSucker: '#dcefe2', colorRim: '#6fd3d6', mottle: .9, mottleScale: 4.6, bellyBlend: .6,
+      chroma: .1, specular: .55, gloss: 26, envIntensity: .3, rim: .3, biolume: .35, suckerGlow: .5, translucency: .35, suckerDensity: 21, suckerSize: .86, suckerSpan: 1.35, suckerRows: .66, suckerRelief: .85, suckerStart: .1 },
     // Plate 012: a polished black ball cracked with gold, throwing long arcs down to the platform.
     electrical: { rimIntensity: .75, rimWidth: .5, rimPower: 4, fresnelGlow: .7, fresnelGlowPower: 6, hoverHeight: 3.5, colorPulse: '#5a2608', shellDiffuse: .12, reflectivity: .2, plasmaIntensity: .12,
       surfaceArcScale: 2.1, surfaceArcWidth: .05, surfaceArcGlowWidth: .2, surfaceArcIntensity: 2.2, surfaceArcCharge: .3, surfaceArcRestrike: 3,
@@ -181,11 +186,17 @@ function settleGeode({ shellMaterial: shell, glowMaterial: glow } = {}) {
   shell.userData.settled = true; glow.needsUpdate = true;
 }
 
+/** The cups of the arm: a magenta bowl inside its pale lip. */
+export function krakenCups(fragment) {
+  return swap(fragment, '/* ---- shading ---- */', 'skin = mix(skin, uColorFlush * 0.42, clamp(cup - rim, 0.0, 1.0) * 0.85); skin = mix(skin, uColorSucker, rim * 0.7);');
+}
+
 /** Patch one pooled cast's own materials; safe to call on every cast. `reduced` and `detail` follow the player's settings. */
 export function stageFlagship(id, instance, options) {
   if (id === 'solarlash') return crackQuietly(instance);
   if (id === 'geode') return settleGeode(instance);
   if (id === 'pyre') return lightPyre(instance, options);
+  if (id === 'kraken') once(instance.material, m => { m.fragmentShader = krakenCups(m.fragmentShader); });
   if (id === 'tempest') for (const m of [instance.outerMaterial, instance.innerMaterial, instance.devilMaterial]) once(m, () => { m.fragmentShader = tempestDust(m.fragmentShader); });
   if (id === 'aegis') once(instance.domeMaterial, m => { m.fragmentShader = aegisLattice(m.fragmentShader); });
   if (id === 'graviton') once(instance.wellMaterial, m => { [m.vertexShader, m.fragmentShader] = sinkWell(m.vertexShader, m.fragmentShader); });
