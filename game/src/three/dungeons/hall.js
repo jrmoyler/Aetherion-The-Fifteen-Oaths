@@ -133,7 +133,7 @@ function heroWall(hall, r, walls, fixed) {
  */
 export async function buildHall(n, { low = false, rest = async () => {} } = {}) {
   const realm = (n - 1) % 15, hall = hallOf(n), D = { ...DRESS[realm], ...LOOK[realm] }, M = hallMaterials(D, low), group = new THREE.Group(), fixed = fixtures(n), rule = puzzleOf(n);
-  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, lampC = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffe3bd'), .3), warm = lampC.r > lampC.b, amb = new THREE.Color(warm ? '#717b88' : '#857d73').multiplyScalar(1.15), sky = new THREE.Color(warm ? '#cfe2f5' : '#ffe6c4'), up = (x, z) => floorAt(n, x, z);
+  group.name = `Hall ${n}`; const rooms = [], gates = [], parts = new Map(), posted = new Map(), plates = [], solids = [], drums = [], detail = low ? .5 : 1, lampC = new THREE.Color(D.lamp).lerp(new THREE.Color('#ffe3bd'), .3), warm = lampC.r > lampC.b, amb = new THREE.Color(warm ? '#717b88' : '#857d73').multiplyScalar(.78), sky = new THREE.Color(warm ? '#cfe2f5' : '#ffe6c4'), up = (x, z) => floorAt(n, x, z);
   const own = (i, mesh) => { rooms[i].add(mesh); return mesh; };
   for (const r of hall.rooms) {
     const h = high(r), L = lie(n, r.i), walls = wallsOf(hall, r), here = fixed.filter((f) => f.room === r.i), lamps = [], piers = [], bays = [], boss = does(r, 'boss'), fight = boss || does(r, 'fight');
@@ -163,6 +163,7 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     for (const p of L.pillars) lamps.push({ x: p.x - L.s.x * p.g * .9, y: 3.3, z: p.z - L.s.z * p.g * .9, r: 2.8, c: lampC, k: 1.7, post: p });
     if (big) { const [x, z] = along(big, big.len / 2, 5); lamps.push({ x, y: 5.6, z, r: 6.5, c: sky, k: 1.7 }); }
     lamps.push({ x: r.cx, y: h - .6, z: r.cz, r: Math.max(5, Math.min(r.w, r.d) * .24), c: sky, k: h > 6 ? 1.15 : .7 });
+    for (const l of lamps) l.k *= 1.45; // pools of light, and dusk between them
     const k = new Stage(n * 97 + r.i * 13, detail, lampLight(lamps, amb)), cell = low ? 2.4 : 1.25, C = D.c;
 
     // ---- the shell
@@ -194,6 +195,9 @@ export async function buildHall(n, { low = false, rest = async () => {} } = {}) 
     }
     if (big) { const [x, z] = along(big, big.len / 2, .3); k.at(x, 0, z, big.ry, 1.42); D.hero(k); k.at(); const [cx, cz] = along(big, big.len / 2, 1.2); solids.push([cx, cz, big.ux ? 6.4 : 1.9, big.ux ? 1.9 : 6.4, -1, 8]); }
     furnish(k, { n, r, L, h, C, D, lamps, drums, low, fight, hall });
+    if (n > 15) for (const [x, z, w, d] of here.some((f) => f.kind === 'lectern') ? [[r.cx, r.cz, r.w * .62, r.d * .42]] : here.filter((f) => f.kind === 'bench' || f.kind === 'stores').map((f) => [f.x, f.z, 4.4, 3.4])) { // something underfoot
+      k.at(x, 0, z); k.face('cloth', (u, v) => [(u - .5) * w, .03, (.5 - v) * d], w, d, { cell: .9, color: C.cloth }); k.face('cloth', (u, v) => [(u - .5) * (w - .7), .036, (.5 - v) * (d - .7)], w - .7, d - .7, { cell: .9, color: '#b9a888' }); k.at();
+    }
     // ---- fixtures
     for (const f of here) {
       const face = f.kind === 'part' ? [-inward(n, r.i).x, -inward(n, r.i).z] : toward(walls, f);

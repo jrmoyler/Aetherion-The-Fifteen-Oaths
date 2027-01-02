@@ -67,11 +67,11 @@ export function initDungeons(ctx) {
   }
   function cover() {
     if (hidden) return; hidden = [];
-    for (const o of ctx.scene.children) if (o.visible && !mine.has(o) && !o.isLight && OUTDOOR.test(`${o.name} ${o.type === 'Points' ? 'dust' : ''}`)) hidden.push(o);
+    for (const o of ctx.scene.children) if (!mine.has(o) && !o.isLight && OUTDOOR.test(`${o.name} ${o.type === 'Points' ? 'dust' : ''}`)) hidden.push([o, o.visible]); // what is out of season now may start while the hero is below
     saved = { background: ctx.scene.background, env: ctx.scene.environmentIntensity }; ctx.scene.background = new THREE.Color('#000');
     if (ctx.render) ctx.render.keyOffset = KEY_OFFSET;
   }
-  function uncover() { if (!hidden) return; for (const o of hidden) o.visible = true; hidden = null; ctx.scene.background = saved.background; if (ctx.render) ctx.render.keyOffset = null; }
+  function uncover() { if (!hidden) return; for (const [o, was] of hidden) o.visible = was; hidden = null; ctx.scene.background = saved.background; if (ctx.render) ctx.render.keyOffset = null; }
 
   const check = () => { const h = you(); if (!h) { if (inside) goOut(); return; } if (!inside || inside.n !== h.n || inside.slot !== h.slot) { if (inside) goOut(); goIn(h); } else follow(h); };
   offs.push(ctx.bus.on('net:you', check), ctx.bus.on('net:welcome', check), ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hall' && inside?.ready && e.n === inside.n) hazards?.on(e); }));
@@ -94,7 +94,7 @@ export function initDungeons(ctx) {
     const p = ctx.actors?.player?.position; if (!p) return;
     if (!inside) { clock += dt; if (clock > .5 || !porches.size && clock > .1) { clock = 0; surroundings(p); } return; }
     if (!inside.ready || !hall) return;
-    for (const o of hidden ?? []) o.visible = false;
+    if (hidden) for (let i = 0; i < hidden.length; i++) hidden[i][0].visible = false;
     indoors(hall.dress, env);
     const at = hallAt(p.x, p.z), r = at ? roomAt(hall.n, at.x, at.z) : -1; if (r >= 0 && r !== inside.room) { inside.room = r; hall.show(r); }
     for (const g of hall.gates) if (g.y !== g.want) { g.y += Math.sign(g.want - g.y) * Math.min(Math.abs(g.want - g.y), dt * 1.9); g.node.position.y = g.y; } else g.node.position.y = g.y;

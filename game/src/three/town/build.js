@@ -58,7 +58,7 @@ export function buildStreets(n, spots, [ox, oy, oz], { low = false, materials = 
 /** The practice yard of realm n at the origin, facing +z. ground(x, z): the ground's height there above the middle. */
 export function buildYard(n, { low = false, materials = null, ground = () => 0 } = {}) {
   const D = mix(n), C = D.c, M = materials ?? hallMaterials(D, low), k = new Stage(n * 59, low ? .5 : 1, null), signs = [], drums = [], N = 18, R = YARD_R, on = (a, r = R) => [Math.sin(a) * r, Math.cos(a) * r];
-  k.face('floor', (u, v) => { const [x, z] = on((1 - u) * T, v * (R - 1)); return [x, ground(x, z) + .05, z]; }, low ? 40 : 60, R, { cell: low ? 2 : 1.2, color: C.floor, shade: (x, y, z) => { const d = Math.hypot(x, z); return d < 1.3 ? .72 : Math.abs(d - 5) < .5 ? .8 : 1; } });
+  k.face('floor', (u, v) => { const [x, z] = on(u * T, v * (R - 1)); return [x, ground(x, z) + .05, z]; }, low ? 40 : 60, R, { cell: low ? 2 : 1.2, color: C.floor, shade: (x, y, z) => { const d = Math.hypot(x, z); return d < 1.3 ? .72 : Math.abs(d - 5) < .5 ? .8 : 1; } });
   for (let i = 0; i < N; i++) {
     const a = (i + .5) / N * T, b = (i + 1.5) / N * T, [x, z] = on(a), [x2, z2] = on(b), y = ground(x, z), y2 = ground(x2, z2), gate = i === N - 1; k.at(x, y, z, a); k.block('trim', [.5, .36, .5], { at: [0, -.16, 0], color: C.trim }); k.block('timber', [.16, 1.5, .16], { at: [0, .1, 0], color: '#6b5138' }); k.block('dado', [.24, .12, .24], { at: [0, 1.5, 0], color: C.dado }); k.at(); drums.push([x, z, .3, y - 1, y + 1.6]);
     if (!gate) for (const h of [.72, 1.28]) k.pipe('cloth', [0, .25, .5, .75, 1].map((t) => [x + (x2 - x) * t, y + (y2 - y) * t + h - Math.sin(Math.PI * t) * .14, z + (z2 - z) * t]), .035, { color: h > 1 ? C.cloth : '#cdbb94', seg: 5 });

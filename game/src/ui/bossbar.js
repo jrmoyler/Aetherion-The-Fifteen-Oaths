@@ -55,7 +55,7 @@ export function mount(ui) {
     seal.innerHTML = kilnIcon('seal/' + (a.creature?.oath ?? a.oath)) || kilnIcon('frame/enemy');
     name.replaceChildren(crest, a.name || a.creature?.name || 'Boss');
     S.title = meta.title ?? (kind === 'boss' ? a.kitTitle ?? '' : TITLE[kind]);
-    title.textContent = S.title;
+    title.textContent = S.title === meta.name || S.title === a.name ? '' : S.title; // once is enough
     const oath = OATH_BY_ID[a.creature?.oath ?? a.oath];
     root.style.setProperty('--boss', kind === 'warden' ? '#a98bff' : a.creature?.tint?.glow ?? oath?.palette?.glow ?? '#e5533c');
     // Phase marks on the health track.
