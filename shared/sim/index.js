@@ -963,7 +963,7 @@ class Sim {
 
   onMobDamaged(m, src) {
     if (m.k !== 'm' || m.own || !m.alive) return;
-    if (m.state === 'idle') engage(this, m, src);
+    if (m.state === 'idle' || m.state === 'return') engage(this, m, src);
   }
 
   pushEnt(e, dx, dz) {

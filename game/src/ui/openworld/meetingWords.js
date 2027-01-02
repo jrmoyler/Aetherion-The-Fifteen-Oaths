@@ -1,6 +1,8 @@
 // What a hero reads when two elements meet, one line for every pair of the canon (AETHERION_CANON/07 INTERACTION_RULES).
 // Loaded with the other open-world screens, never with the title. What an answer does is decided in shared/meetings.js; this
 // file only says it. Each line: pair | the earlier element strikes the later one's piece | the other way | what ends it | what people use it for.
+import { MATTER_BY_SUB } from '../../../../shared/meetings.js';
+import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { ELEMENTS } from '../../../../shared/ability-elements.js';
 
 /** One sentence for what an answer does, by its letter. Plain, with the number. */
@@ -8,6 +10,11 @@ export const DOES = Object.freeze({
   S: 'A screen stands for 6 seconds and stops enemy bolts.', L: 'Foes within 4 m are slowed by 30% for 6 seconds.', H: 'Foes within 4 m are held for about a second.', T: 'Foes within 4 m are stopped for a moment.',
   P: 'Foes within 4 m are pushed away from it.', U: 'Foes within 4 m are pulled in to it.', K: 'Foes within 4 m strike 15% weaker for a while.', M: 'You and your friends mend while you stand by it.',
   Q: 'You and your friends move 20% faster.', G: 'You and your friends recover 15% of your power.', C: 'It clears what slows, burns or weakens you.', W: 'You and your friends take a ward worth 12% of your health.', D: 'Your techniques come back 1.5 seconds sooner.',
+});
+/** The same, said over the thing itself in the middle of a fight. */
+export const CRY = Object.freeze({
+  S: 'A screen stands', L: 'Foes slowed', H: 'Foes held', T: 'Foes stopped', P: 'Pushed away', U: 'Pulled in', K: 'Foes weakened',
+  M: 'Mending here', Q: 'You are quick', G: 'Power returns', C: 'Cleansed', W: 'Warded', D: 'Ready sooner',
 });
 const LINES = `
 01-01|More heat keeps the coal bed burning, and no hotter than it was built for.||It burns out by itself.|Keeping a furnace steady
@@ -139,3 +146,16 @@ export const PAIRS = Object.keys(WORDS);
 
 /** An element's name, as the page heads it. */
 export const title = (i) => ELEMENTS[i][0].toUpperCase() + ELEMENTS[i].slice(1);
+
+/** Elements that meet, the first time each pair does; and the welcome of an Oath, however it was come by. */
+export function tellMeetings(ui) {
+  const { ctx, gs } = ui;
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame) return;
+    // What just happened, said where it happened. The open sky is the player's: a far-off answer keeps its words to itself.
+    const cry = e?.type === 'meet' ? (e.op === 'stop' ? 'Stopped' : CRY[e.kind]) : e?.type === 'rite' && gs.isSelf(e.id) ? { raise: 'Break this', break: 'Broken' }[e.op] : null, me = gs.pos();
+    if (cry && Math.hypot(e.x - me.x, e.z - me.z) < 24) ctx.bus.emit('combat:floater', { x: e.x, y: ((e.type === 'meet' ? ctx.net?.entities?.get?.(e.id)?.y : null) ?? me.y ?? 0) + 2.2, z: e.z, text: cry, kind: 'status', own: gs.isSelf(e.by ?? e.id) });
+    if (e?.type === 'meet' && e.first && gs.isSelf(e.by) ) { const m = MATTER_BY_SUB[e.sub]; ui.toast(`${title(e.el)} meets the ${m.name}. ${wordsOf(e.el, m.i).line} ${DOES[e.kind]}`, 'good', 8000); }
+    if (e?.type === 'rite' && e.op === 'received' && gs.isSelf(e.id)) ui.notify?.celebrate?.({ kind: 'chapter', kicker: e.way === 'work' ? 'By work' : 'By trial', title: `Received into ${e.name}`, sub: e.mine ? 'Your own people have seen what you can do.' : 'You have your first footing here. Your own Oath is still your own.', oath: OATH_BY_ID[e.oath] });
+  });
+}

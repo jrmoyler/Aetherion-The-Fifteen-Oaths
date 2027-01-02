@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GROUNDS, GROUND_BY_ID, LIVE, PHASES } from '../../../shared/wars.js';
-import { groundView, phaseWord, trackerView, warAction } from './warsView.js';
+import { bookView, groundView, phaseWord, trackerView, warAction } from './warsView.js';
 import { createSim } from '../../../shared/sim/index.js';
 
 const quiet = { grounds: GROUNDS.map((g) => ({ id: g.id, phase: null, until: null, rest: null, practice: false, seats: [], lease: null })), match: null, full: true };
@@ -31,3 +31,12 @@ test('the tracker and the prompts read a real match, side by side with the realm
   m.pieces.gate.mended = 1; run(20); assert.ok(warAction(e('gate'), you).idle);
 });
 test('no side is told apart by colour alone', () => { for (const g of GROUNDS) assert.equal(new Set(g.sides).size, g.sides.length); assert.equal(Object.keys(GROUND_BY_ID).length, 3); });
+test('looking on, the book and the work are put in plain words', () => {
+  const sim = createSim({ seed: 15015, bots: 0, campsPerRegion: 1, firstEventMs: 1e9, riftFirstMs: 1e9, allowSpawnParam: true, wars: null }), S = sim._S, add = (id) => sim.addPlayer(id, { oath: 'oath-09', cls: 'ninja', name: id === 'h' ? 'Wren' : 'Sable', spawn: { x: 700, z: -700 } }, { oath: 'oath-09', cls: 'ninja', lvl: 12 }); add('h'); add('eye');
+  const you = {}; let book = null; const run = (n) => { for (let i = 0; i < n; i++) for (const { to, msg } of sim.tick(.05)) { if (msg.you) you[to] = { ...you[to], ...msg.you }; if (msg.t === 'ev' && msg.e.op === 'book') book = msg.e; } }, say = (id, m) => { S.t += 1000; sim.handle(id, { t: 'war', ...m }); };
+  say('h', { op: 'join', id: 'fords', n: 0 }); say('h', { op: 'ready' }); run(20); assert.ok(groundView('fords', you.eye.wars, { level: 12 }).canWatch); assert.equal(groundView('fords', you.h.wars, { level: 12 }).canWatch, false);
+  say('eye', { op: 'watch', id: 'fords' }); run(40); const t = trackerView(you.eye.wars, S.serverTime()); assert.match(t.line, /looking on/); assert.equal(t.rows.length, 2); assert.ok(t.rows.every((r) => !r.mine)); assert.equal(groundView('fords', you.eye.wars, { level: 12 }).state, 'watch');
+  const m = S.wars.grounds.get('fords').match; m.until = S.t; run(10); m.seats.forEach((s) => { s.deed = 60; }); m.sides[0].score = m.g.goal; run(20); assert.match(trackerView(you.eye.wars, S.serverTime()).line, /The West road won\.$/);
+  const v = groundView('fords', you.h.wars, { level: 12 }); assert.equal(v.work.pick.length, 3); assert.equal(groundView('fords', you.eye.wars, { level: 12 }).work.pick, null);
+  say('h', { op: 'look' }); run(2); const b = bookView(book, S.serverTime()); assert.equal(b.past.length, 1); assert.match(b.past[0].what, /The West road won: Wren/); assert.deepEqual(b.mine[0][0], 'Standing'); assert.match(b.seasons[0].rows[0][1], /1 match\. Won most by Wren \(1\)/); assert.match(b.season, /nothing is paid/);
+});

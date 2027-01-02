@@ -55,13 +55,16 @@ export function initOpenWorld(ctx) {
 
   // Homes and yards have their own module, fetched when this one starts: no title screen waits for it.
   let homes = null; import('./homes/index.js').then((m) => { if (disposed) return; homes = m.createHomes(ctx, { root, low, reduced }); for (const { e } of seen.values()) if (e.obj === 'home' || e.obj === 'bank') homes.stand(e); }).catch((err) => console.warn('[homes]', err));
+  // What a woken piece of matter does on the ground around it, and an Oath's rite to its anchor: fetched with the first of either in sight.
+  let deeds = null, deedsAsked = false; const stirred = (e) => { if (e.stage === 'met') deeds?.meet(e); else deeds?.end(e.id); };
+  function wake() { if (deedsAsked) return; deedsAsked = true; import('./meeting-fx.js').then((m) => { if (disposed) return; deeds = m.createMeetingFx(ctx, root); deeds.warm(); for (const { e } of seen.values()) if (e.obj === 'matter') stirred(e); }).catch((err) => { deedsAsked = false; console.warn('[openworld] answers', err); }); }
   // A proving ground shows each hero their own work on it, so what it looks like comes from the hero's state and not from the thing.
   let rite = null; on('net:you', (you) => { if (you && 'rites' in you) rite = you.rites?.now ?? null; });
   const mark = (e) => (e.obj === 'rite' && e.sub === 'part' && rite?.oath === e.oath ? rite.parts?.[e.n - 1] ?? 0 : 0);
   const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks, e.rev, e.el, e.kind, mark(e)].join('|');
   function forget(id) {
     const was = seen.get(id); if (!was) return;
-    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home' || was.e.obj === 'bank') homes?.forget(id);
+    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home' || was.e.obj === 'bank') homes?.forget(id); else if (was.e.obj === 'matter') deeds?.end(id);
     fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
   function stand(e) {
@@ -107,7 +110,7 @@ export function initOpenWorld(ctx) {
       put('body', `care:${e.oath}:${e.stage}`, () => careModel(e.oath, e.stage, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: .2, span: .8 }), tint);
       shade(e.id, e.x, e.z, 2.6); placed.push(`${e.id}:shade`);
     } else if (e.obj === 'matter') {
-      const i = MATTER_BY_SUB[e.sub].i, lit = e.stage !== 'spent';
+      const i = MATTER_BY_SUB[e.sub].i, lit = e.stage !== 'spent'; wake(); stirred(e);
       put('body', `matter:${e.sub}:${e.oath}:${lit}`, () => matterModel(e.sub, e.oath, lit, detail), seat(e.x, e.z, e.ry ?? 0, { tilt: .12, span: .8 }));
       shade(e.id, e.x, e.z, MATTER[i].r * 3.4); placed.push(`${e.id}:shade`);
       if (e.stage === 'met') { // solid things, set on the real ground: how far it reaches, and the screen if it raised one
@@ -116,7 +119,7 @@ export function initOpenWorld(ctx) {
       }
       shaken.delete(e.id);
     } else if (e.obj === 'rite') {
-      const m = mark(e), at = (x = e.x, z = e.z, turn = e.ry ?? 0) => seat(x, z, turn, { tilt: .1, span: .7 });
+      wake(); const m = mark(e), at = (x = e.x, z = e.z, turn = e.ry ?? 0) => seat(x, z, turn, { tilt: .1, span: .7 });
       if (e.sub === 'store') {
         const sub = MATTER[Number(e.oath.slice(5)) - 1].sub, [bx, bz] = from(e, [2.1, -.5]);
         put('body', `matter:${sub}:${e.oath}:true`, () => matterModel(sub, e.oath, true, detail), at()); put('bell', `bell:${e.oath}`, () => bellModel(e.oath, detail), at(bx, bz)); shade(`${e.id}:bell`, bx, bz, 2); placed.push(`${e.id}:bell:shade`);
@@ -231,7 +234,8 @@ export function initOpenWorld(ctx) {
     } else if (e?.type === 'meet' || (e?.type === 'rite' && Number.isFinite(e.x))) {
       const p = ctx.actors?.player?.position, far = p ? Math.hypot(e.x - p.x, e.z - p.z) : Infinity; if (far > 70) return;
       const meet = e.type === 'meet', what = meet ? seen.get(e.id)?.e : null, i = meet ? e.el ?? what?.el ?? 0 : Number(e.oath.slice(5)) - 1, loud = meet ? e.op !== 'stop' : e.op === 'done' || e.op === 'break' || e.op === 'won';
-      const at = { x: e.x, y: heightAt(e.x, e.z), z: e.z }; chips.burst(at, `#${hue(i).getHexString()}`, (low ? .6 : 1) * (loud ? 26 : 12));
+      const at = { x: e.x, y: heightAt(e.x, e.z), z: e.z }; wake(); if (!meet) deeds?.rite(e); else if (e.op === 'stop') deeds?.stop(e); else deeds?.meet(e);
+      chips.burst(at, `#${hue(i).getHexString()}`, (low ? .6 : 1) * (loud ? 26 : 12));
       if (what) shake(what, loud ? .9 : .3); if (!meet && (e.op === 'step' || e.op === 'done')) ctx.actors?.get?.(e.id)?.playAnim?.('interact');
       if (far < 45) ctx.ui?.audio?.impact?.(MATTER[i].element, at, loud);
     } else if (e?.type === 'rest') fires.get(e.camp)?.stoke();
@@ -285,7 +289,7 @@ export function initOpenWorld(ctx) {
     cancelPlacing() { if (!ghost) return; ghost.g.removeFromParent(); for (const g of ghost.owned) g.dispose(); ghost.m.dispose(); ghost.rim.material.dispose(); ghost = null; },
     get stats() { return { ...pool.stats, objects: seen.size, fires: fires.size, carcasses: carcasses.size, waiting: waiting.length }; },
     dispose() {
-      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.(); homes?.dispose();
+      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.(); homes?.dispose(); deeds?.dispose();
       for (const id of [...seen.keys()]) forget(id); pool.dispose(); materials.dispose(); chips.dispose(); wreckage.dispose(); lights.dispose(); moteGeo.dispose(); moteMat.dispose(); root.removeFromParent();
     },
   };
@@ -302,7 +306,7 @@ export function initOpenWorld(ctx) {
     homes?.update(dt, time.value, tall, near, p, ctx.render?.dark ?? 0);
     near.sort((a, b) => a.d - b.d); lights.update(near, { dt, night: ctx.render?.dark ?? 0, calm: reduced() });
     for (const c of carcasses.values()) c.update();
-    chips.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }
+    chips.update(dt); deeds?.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }
     pool.flush();
   }, 47);
   return api;

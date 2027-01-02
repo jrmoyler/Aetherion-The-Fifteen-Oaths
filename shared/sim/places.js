@@ -22,7 +22,8 @@ const RING = Array.from({ length: 12 }, (_, k) => [Math.sin(k * Math.PI / 6), Ma
 /** Level, dry, quiet ground near (x, z): the first that will do, loosening what counts as level before giving up. */
 function ground(S, n, x0, z0, clear) {
   const oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center;
-  for (const slope of [2.2, 3.4, 5]) for (let i = 0; i < 620; i++) {
+  // Some worlds have no room near the road: then further off, before giving up.
+  for (const [slope, steps] of [[2.2, 620], [3.4, 620], [5, 620], [3.4, 3200], [5, 3200]]) for (let i = 0; i < steps; i++) {
     const a = i * 2.39996, r = 7.5 * Math.sqrt(i), x = x0 + Math.sin(a) * r, z = z0 + Math.cos(a) * r, y = landOk(x, z);
     if (y == null || S.regionOf(x, z) !== oath || Math.hypot(x - cx, z - cz) < SAFE_RADIUS + 34 || lavaAt(x, z) > .1) continue;
     const at = { x, z };

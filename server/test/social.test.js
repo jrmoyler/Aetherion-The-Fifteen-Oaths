@@ -246,7 +246,7 @@ test('pvp: unflagged players are immune; flag with cooldown; 0.6 damage multipli
   assert.equal(sim.serialize('a').honor, a.honor, 'honor persisted');
 });
 
-test('pvp: never inside a sanctuary, never against party members; war zones auto-flag everyone', () => {
+test('pvp: never inside a sanctuary, never against party members; a contested border flags nobody who did not raise a banner', () => {
   const sim = mkSim(); const S = sim._S; fixRng(S);
   const a = join(sim, 'a', 'Alpha'), b = join(sim, 'b', 'Beta');
   putBoth(sim, a, b, 3);
@@ -273,16 +273,34 @@ test('pvp: never inside a sanctuary, never against party members; war zones auto
   assert.ok(hostile(pet, b));
   party(sim, a, b);
   assert.equal(hostile(pet, b), false);
-  // war zone: two unflagged players become hostile
+  // contested border: travel never flags anyone (canon: no forced PvP)
   const c = join(sim, 'c', 'Gamma'), d = join(sim, 'd', 'Delta');
   const wz = WAR_ZONES[0];
   put(S, c, wz.x, wz.z); put(S, d, wz.x + 3, wz.z);
   let out = run(sim, 0.25);
   assert.equal(c.pvp, false);
+  assert.equal(c.pvpEff, 0, 'walking in flags nobody');
+  assert.equal(hostile(c, d), false);
+  assert.ok(evs(out, 'warzone', 'c').some((e) => e.zone && e.zone.id === wz.id), 'the traveller is told where they are');
+  assert.match(sys(out, 'c'), /You may pass in peace/);
+  assert.equal(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }), 0, 'two travellers cannot strike each other');
+  // one raised banner is not enough, from either side
+  sim.handle('c', { t: 'pvp', on: true }); run(sim, 0.25);
   assert.equal(c.pvpEff, 2);
-  assert.ok(hostile(c, d));
-  assert.ok(evs(out, 'warzone', 'c').some((e) => e.zone && e.zone.id === wz.id), 'war zone banner event');
+  assert.equal(hostile(c, d), false); assert.equal(hostile(d, c), false);
+  const hp = d.hp;
+  assert.equal(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }), 0, 'an unflagged traveller cannot be struck');
+  assert.equal(dealDamage(S, d, c, 100, null, 'test', { noStatus: true }), 0, 'nor strike a raised banner');
+  assert.equal(d.hp, hp);
+  // both raised: they fight, and the border pays as before
+  sim.handle('d', { t: 'pvp', on: true }); run(sim, 0.25);
+  assert.ok(hostile(c, d)); assert.ok(hostile(d, c));
   assert.ok(dealDamage(S, c, d, 100, null, 'test', { noStatus: true }) > 0);
+  // lowered again after a short wait out of combat
+  run(sim, 10.5); sim.handle('d', { t: 'pvp', on: false }); assert.equal(d.pvp, true, 'not in the middle of a fight');
+  run(sim, 15.2); sim.handle('d', { t: 'pvp', on: false }); run(sim, 0.25);
+  assert.equal(d.pvp, false); assert.equal(d.pvpEff, 0); assert.equal(hostile(c, d), false);
+  sim.handle('d', { t: 'pvp', on: true }); run(sim, 0.25); assert.equal(d.pvp, false, 'the same short wait to raise it again');
   put(S, d, wz.x + wz.r + 40, wz.z);
   out = run(sim, 0.25);
   assert.equal(d.pvpEff, 0);

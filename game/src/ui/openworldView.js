@@ -7,7 +7,7 @@ import { UNLOCK_BY_ID, campsFor } from '../../../shared/unlocks.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 import {
   ATTUNE_TIERS, HIGH_STANDING, MAX_ACCORDS, MAX_LEARNED, RANKS, RANK_BY_ID, STANDING_TIERS, accordShare, accordTerms, foreignSlotsFor,
-  learnRequirements, nextTierXp, relation, standingTier, unmetTerms,
+  learnRequirements, nextTierXp, relation, standingTier, unmetTerms, tooManyOaths, TWO_OATHS,
 } from '../../../shared/covenant.js';
 import {
   CAMP_MAX, MATERIALS, RECIPES, SKILL_MAX, STORAGE_MAX, STRUCTURES, skillXpFor, structureCost,
@@ -146,6 +146,7 @@ export function foreignLoadout(you, own) {
     refuse(ids) {
       const held = ids.map((id) => learned.find((t) => t.id === id) ?? null), used = held.filter(Boolean).length;
       if (used > limit) return `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now, and this draft holds ${used}. ${slotGrowth(cov, own, level).split('. ').slice(1).join('. ')}`.trim();
+      if (tooManyOaths(own, ids, you.loadout ?? [])) return TWO_OATHS;
       if (held[4] && !canUlt(held[4].oath)) return `${held[4].name} can be your signature only when you have mastered ${held[4].element} and hold an accord or ${HIGH_STANDING} standing with ${held[4].realm}.`;
       return '';
     },
@@ -289,7 +290,7 @@ export function sagaObjective(saga) {
 /** The rite a hero has taken up, set among the quests. They asked for it a moment ago, so it leads until it is done or put down. */
 export function riteObjective(now) {
   if (!now || !Number.isFinite(now.at?.x) || !Number.isFinite(now.at?.z)) return null;
-  return { id: 'rite:now', title: now.title, saga: true, follow: true, marker: questMarker({ kind: now.way === 'trial' ? 'kill' : 'visit' }), chapter: now.title, objective: now.line, text: now.line, progress: 0, goal: 1, done: false, kind: now.way === 'trial' ? 'kill' : 'visit', waypoint: { label: 'The proving ground', ...now.at } };
+  return { id: 'rite:now', title: now.title, saga: true, follow: true, marker: questMarker({ kind: now.way === 'trial' ? 'kill' : 'visit' }), chapter: now.title, objective: now.line, text: now.line, progress: 0, goal: 1, done: false, kind: now.way === 'trial' ? 'kill' : 'interact', waypoint: { label: 'The proving ground', ...now.at } };
 }
 
 // ---------------------------------------------------------------------------------------------- notices
@@ -343,7 +344,7 @@ export function objectAction(e, you, now = 0) {
   if (e.obj === 'care') return e.stage === 'worn' || !you?.beasts?.tended?.[e.oath] ? { label: e.name || 'Tend this place', send: { t: 'beasts', op: 'tend', id: e.id } } : { label: 'This place is doing well', idle: true };
   if (e.obj === 'matter') return { label: `Study the ${e.name}`, open: 'elements', about: e.sub };
   if (e.obj === 'rite') {
-    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return null;
+    const now = you?.rites?.now, label = now?.oath === e.oath ? now.labels?.[e.n] : null; if (e.sub === 'anchor') return { label: `Strike the ${e.name}`, send: { t: 'interact', id: e.id } };
     return label ? { label, send: { t: 'interact', id: e.id } } : now?.oath === e.oath || e.sub !== 'store' ? null : { label: 'Look over the proving ground', send: { t: 'interact', id: e.id } };
   }
   if (e.obj === 'war') return warAction(e, you);
