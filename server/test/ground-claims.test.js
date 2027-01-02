@@ -12,7 +12,8 @@ import { propertyOf } from '../../shared/property.js';
 import { GIFTS, piecesOf } from '../../shared/gifts.js';
 import { choosePosts } from '../../shared/post-ground.js';
 
-for (const seed of [15015, 7, 20260]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
+// In worlds 15030 and 15241 a watch house once found no ground at all, and the world could not be made.
+for (const seed of [15015, 7, 20260, 15030, 15241]) test(`nothing stands on anything else's ground (world ${seed})`, () => {
   const sim = createSim({ seed, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }), S = sim._S, claims = [];
   const claim = (what, x, z, r) => { assert.ok(Number.isFinite(x) && Number.isFinite(z), what); claims.push({ what, x, z, r }); };
   for (const o of OATHS) {

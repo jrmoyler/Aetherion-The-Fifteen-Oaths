@@ -7,7 +7,7 @@ import { OATH_BY_ID } from './oaths.js';
 const KEEP = { x: 0, z: -18, r: 24 }; // the keep: eight equal walls, r metres from its middle to each
 /** What everyone is told before they sign up, and the realm holds itself to. */
 export const STAKES = Object.freeze({
-  win: 'The winners hold the ground for two days: their banner flies over it, and both towns beside it sell to them a twentieth cheaper.',
+  win: 'The winners hold the ground for two days: their banner flies over it, and both towns beside it sell to them a twentieth cheaper. Whoever did most for them picks one work that helps everybody.',
   lose: 'Nobody loses gold, gear, a home, a road or an Oath. What you pledge and do not use comes back.',
   leave: 'You may walk away at any time. A friendly blade takes your place.',
 });
@@ -17,7 +17,26 @@ export const WARS = Object.freeze({
   seatMs: 60000, emptyMs: 45000, farOut: 120,
   leaseMs: 48 * 3600e3, discount: .95, pledgeMax: 6, perPledge: 3, // three pledged pieces make one load
   level: 9, fullPay: 3, latePay: .3, minDeed: 12,
+  seasonMs: 28 * 864e5, // a season is only a page in the book: it takes nothing away when it turns, and it pays nothing
 });
+export const seasonOf = (wallMs) => Math.floor(wallMs / WARS.seasonMs);
+/**
+ * What a lease does for everybody, whoever they are: the holder who did most picks one, once. Until then it is the first.
+ * None of them closes, taxes or withholds anything where the ground is not held.
+ */
+export const WORKS = Object.freeze([
+  { id: 'stalls', name: 'Open stalls', what: 'Everybody buys a fortieth cheaper in the towns beside it.' },
+  { id: 'carts', name: 'Lent carts', what: 'Everybody who gathers within 900 m of it takes home one piece more.' },
+  { id: 'watch', name: 'A watch on the roads', what: 'Nobody lies in wait for travellers within 900 m of it.' },
+]);
+export const WORK = Object.freeze({ reach: 900, stalls: .975 });
+/** A hero's standing: a number to read and nothing else. It opens no door and pays nothing. */
+export const STANDING = Object.freeze({ start: 1000, k: 24, min: 600, max: 2000 });
+/** How far one result moves it. `means`: each side's average, adventurers counted at the start value. */
+export function standingShift(mine, means, side, winner) {
+  let d = 0; for (let j = 0; j < means.length; j++) if (j !== side) d += (winner === side ? 1 : winner === j ? 0 : .5) - 1 / (1 + 10 ** ((means[j] - mine) / 400));
+  return Math.round(STANDING.k * d / (means.length - 1));
+}
 
 export const GROUNDS = Object.freeze([
   {
@@ -26,7 +45,7 @@ export const GROUNDS = Object.freeze([
     what: 'The besiegers break a way in, then hold the courtyard until the glass runs out. The wardens keep them from it.',
     tie: 'If time runs out the keep stands, unless the besiegers are in the courtyard at that moment: then the glass runs on, up to 45 seconds.',
     rallies: [[[0, 62], [46, 48]], [[0, -36], [38, -46]]], rallyR: [13, 7.5],
-    heart: { x: KEEP.x, z: KEEP.z, r: 8, needS: 30 },
+    heart: { x: KEEP.x, z: KEEP.z, r: 8, needS: 26 },
     pieces: { gate: { hp: 300, name: 'the gate' }, wall: { hp: 240, name: 'the cracked wall' } },
     engine: [-15, 42], stores: [[13, 47], [9, -33]], stock: [8, 6], depots: [[-60, 2], [60, -2]], depotLoads: 6, loadGives: [2, 2],
   },

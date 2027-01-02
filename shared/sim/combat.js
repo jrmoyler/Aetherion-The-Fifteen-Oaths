@@ -16,6 +16,8 @@ import { blast, sweep, fan, forceOf } from './property.js'; // what else the blo
 import { knock } from './combat-knock.js'; // a blow moves what it hits
 import { screened } from './meetings.js'; // a screen of steam or stone stops a bolt
 import { controlled } from './control.js'; // the shared ceiling on being held
+import { atWork } from './arts.js'; // a technique put to work
+import { exposed } from './upkeep.js'; // an Oath run dry
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
@@ -211,6 +213,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (dst.mo && dodgeBlocks(S, src, dst, opts)) return 0; // motion: a dodge's i-frames ignore strikes
   let mul = 1;
   let rx = null, matrix = null;
+  if (dst.cost && src) mul *= exposed(S, dst);
   const direct = src?.alive && !opts.dot && !opts.followup;
   const guard = direct && hasStatus(dst, 'counter');
   if (guard && guard.until > S.t) {
@@ -540,6 +543,7 @@ export function areaDamage(S, src, it, x, z, r) {
 export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const shape = ab.shape;
   const el = elementOf(ab, c); // ultimates: one resolver for element (shared/ability-elements.js)
+  if (slot && c.k === 'p' && !artAt(S, c, el, aim, target)) atWork(S, c, el, aim, target); // a yard in trouble first (regional.js); before the blow lands: work it was meant for is not also struck
   const cast = identityCast(S, c, ab, slot); // the hero's rule: stored force, answers, coats of crystal
   const base = ab.damage * (cast?.mul ?? 1), first = cast ? { cast } : undefined;
   let d = dir;
@@ -551,7 +555,6 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   if (!d) d = forward(c);
   if (Math.abs(d.x) + Math.abs(d.z) > 0.01) c.ry = Math.atan2(d.x, d.z);
   const ult = slot === 5;
-  if (slot && c.k === 'p') artAt(S, c, el, aim, target); // one job in a regional yard, for a technique of its element
   const range = ab.range ?? 10;
 
   const stance = hasStatus(c, 'stance');

@@ -21,6 +21,7 @@ import { riftFailed, riftWon } from './rescue.js';
 import { wardenScript, wardenAffixes } from './bosses.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
+import { GROUNDS } from '../wars.js';
 import { masteryBonuses, masteryView } from './mastery.js';
 import { clamp, q2, makeRng } from './util.js';
 import { recordRift, riftLost, difficultyOf } from './records.js'; // connect
@@ -89,6 +90,7 @@ function spotClear(S, x, z, y0) {
   for (const s of S.storyEncounters) if (!s.resolved && (s.x - x) ** 2 + (s.z - z) ** 2 < 45 * 45) return null;
   for (const l of S.lairs) if ((l.x - x) ** 2 + (l.z - z) ** 2 < 70 * 70) return null;
   for (const c of S.camps) if ((c.x - x) ** 2 + (c.z - z) ** 2 < 26 * 26) return null;
+  for (const g of GROUNDS) if ((g.x - x) ** 2 + (g.z - z) ** 2 < (g.r + 20) ** 2) return null; // no rift tears open in the middle of a match
   for (const r of S.rifts.list) if ((r.x - x) ** 2 + (r.z - z) ** 2 < 80 * 80) return null;
   return { x, y, z, oath: nc.oath.id };
 }
