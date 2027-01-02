@@ -233,7 +233,7 @@ function useJob(S, p, ev, j) {
   if (j.act === 'carry') {
     if (R.load.length >= REGIONAL.carry) return S.sysTo(p, `Your hands are full. Take them to ${def.refuge}.`);
     j.state = 'held'; j.by = p.id; j.e.pub.stage = 'held'; j.e.pub.by = p.id; S.republish(j.e); R.load.push(j.e.id); p.youDirty = true; gesture(S, p, j.e);
-    return S.sysTo(p, g.look === 'folk' ? `They will follow you. ${def.refuge.replace(/^t/, 'T')} is by ${deputy(def)}.` : `Taken up. ${def.refuge.replace(/^t/, 'T')} is by ${deputy(def)}.`);
+    return S.sysTo(p, g.look === 'folk' ? `They will follow you. Lead them to ${def.refuge}, by ${deputy(def)}.` : `Taken up. Carry it to ${def.refuge}, by ${deputy(def)}.`);
   }
   if (j.act === 'judge' && !R.read.includes(j.e.id)) { R.read.push(j.e.id); p.youDirty = true; gesture(S, p, j.e); return S.sysTo(p, `${j.opt[0]}: ${j.opt[1]}`); }
   if (S.t < (R.hush ?? 0)) return S.sysTo(p, `${deputy(def)} is still shaking their head. A moment.`);
