@@ -120,7 +120,7 @@ function lay(S, ev) {
   }
   // The one who published the warning stands at the post, and goes back to the capital when it is over.
   const y = S.groundY(ev.post.x, ev.post.z), [nx, nz] = [ev.post.x + (s.x - ev.post.x) * .18, ev.post.z + (s.z - ev.post.z) * .18];
-  const n = { id: `n-reg-${def.n}`, k: 'n', team: 0, name: def.lead, oath: ev.region, cls: null, model: 'npc-quartermaster', role: 'steward', lvl: 30, x: nx, y: S.groundY(nx, nz) || y, z: nz, ry: Math.atan2(s.road.x - nx, s.road.z - nz), anim: 'idle', hp: 1000, mhp: 1000, alive: true, st: [], fxVer: 0, tgt: null, radius: 0.5 };
+  const n = { id: `n-reg-${def.n}`, k: 'n', team: 0, name: deputy(def), oath: ev.region, cls: null, model: 'npc-quartermaster', role: 'steward', lvl: 30, x: nx, y: S.groundY(nx, nz) || y, z: nz, ry: Math.atan2(s.road.x - nx, s.road.z - nz), anim: 'idle', hp: 1000, mhp: 1000, alive: true, st: [], fxVer: 0, tgt: null, radius: 0.5 };
   S.ents.delete(n.id); S.addEnt(n); ev.lead = n;
 }
 function clear(S, ev) {
@@ -137,10 +137,12 @@ function clear(S, ev) {
 const done = (ev) => REGIONAL_BY_OATH[ev.region].goals.map((_, g) => ev.jobs.filter((j) => j.goal === g && j.state === 'done').length);
 /** What a client needs of a running event beyond the fields every world event has. */
 export const facts = (S, ev) => (ev.phase ? { phase: ev.phase, name: REGIONAL_BY_OATH[ev.region].name, done: ev.tally, todo: todo(ev) } : {});
+/** The one a yard belongs to stays at their own post in town, where stories look for them: a deputy runs the work. */
+const deputy = (def) => `${def.lead}'s deputy`;
 /** What is wanted now, in a line or two: the sign, the call, or the jobs still open. */
 function todo(ev) {
   const def = REGIONAL_BY_OATH[ev.region];
-  return ev.phase === 'forecast' ? [def.sign] : ev.phase === 'ready' ? [`${def.lead} is asking for hands`] : goalLines(def, ev.tally).filter((_, i) => ev.tally[i] < def.goals[i].n);
+  return ev.phase === 'forecast' ? [def.sign] : ev.phase === 'ready' ? [`${deputy(def)} is asking for hands`] : goalLines(def, ev.tally).filter((_, i) => ev.tally[i] < def.goals[i].n);
 }
 const tell = (S, ev, state) => S.ev({ type: 'world', kind: 'surge', region: ev.region, state, id: ev.id, until: wall(S, ev.until), x: Math.round(ev.x), z: Math.round(ev.z), mob: null, text: ev.text, ...facts(S, ev) }, 0, 0, true);
 
@@ -155,7 +157,7 @@ export function begin(S, ev) {
 function setPhase(S, ev, phase) {
   ev.phase = phase; ev.until = S.t + PHASE_MS[phase];
   const def = REGIONAL_BY_OATH[ev.region];
-  if (phase === 'ready') { lay(S, ev); S.system(`${def.name}: ${def.lead} is at the roadside and wants hands. Any kind.`); }
+  if (phase === 'ready') { lay(S, ev); S.system(`${def.name}: ${deputy(def)} is at the roadside and wants hands. Any kind.`); }
   if (phase === 'response') { ev.helpAt = S.t + REGIONAL.help; ev.waveAt = S.t + 20000; S.system(`${def.name} is under way. There is work, there are posts to read in the country round it, and something is watching the crew.`); }
   tell(S, ev, 'phase');
 }
@@ -231,10 +233,10 @@ function useJob(S, p, ev, j) {
   if (j.act === 'carry') {
     if (R.load.length >= REGIONAL.carry) return S.sysTo(p, `Your hands are full. Take them to ${def.refuge}.`);
     j.state = 'held'; j.by = p.id; j.e.pub.stage = 'held'; j.e.pub.by = p.id; S.republish(j.e); R.load.push(j.e.id); p.youDirty = true; gesture(S, p, j.e);
-    return S.sysTo(p, g.look === 'folk' ? `They will follow you. ${def.refuge.replace(/^t/, 'T')} is by ${def.lead}.` : `Taken up. ${def.refuge.replace(/^t/, 'T')} is by ${def.lead}.`);
+    return S.sysTo(p, g.look === 'folk' ? `They will follow you. ${def.refuge.replace(/^t/, 'T')} is by ${deputy(def)}.` : `Taken up. ${def.refuge.replace(/^t/, 'T')} is by ${deputy(def)}.`);
   }
   if (j.act === 'judge' && !R.read.includes(j.e.id)) { R.read.push(j.e.id); p.youDirty = true; gesture(S, p, j.e); return S.sysTo(p, `${j.opt[0]}: ${j.opt[1]}`); }
-  if (S.t < (R.hush ?? 0)) return S.sysTo(p, `${def.lead} is still shaking their head. A moment.`);
+  if (S.t < (R.hush ?? 0)) return S.sysTo(p, `${deputy(def)} is still shaking their head. A moment.`);
   R.work = { id: j.e.id, until: S.t + REGIONAL.work }; p.youDirty = true; gesture(S, p, j.e);
 }
 function endWork(S, p) {
@@ -243,7 +245,7 @@ function endWork(S, p) {
   if (!j || j.state !== 'open') return;
   const def = REGIONAL_BY_OATH[ev.region], g = def.goals[j.goal];
   if (j.act === 'judge' && !j.opt[2]) { // a wrong answer costs a little time and nothing else
-    p.regional.hush = S.t + 8000; return S.sysTo(p, `${def.lead}: "Read it again with me. Not that one."`);
+    p.regional.hush = S.t + 8000; return S.sysTo(p, `${deputy(def)}: "Read it again with me. Not that one."`);
   }
   finish(S, ev, j, p); S.sysTo(p, `${g.say}: ${ev.tally[j.goal]} of ${g.n}.`);
 }
@@ -276,7 +278,7 @@ export function interact(S, p, eid) {
   if (sub.startsWith('heart')) { if (ev) brief(S, p, ev); else mend(S, p, e.oath); return true; }
   if (!ev) return true;
   if (sub === 'post') { if (p.regional.load.length && ev.phase === 'response') put(S, p, ev); else brief(S, p, ev); return true; }
-  if (ev.phase !== 'response') { S.sysTo(p, `${REGIONAL_BY_OATH[ev.region].lead} will give the word.`); return true; }
+  if (ev.phase !== 'response') { S.sysTo(p, `${deputy(REGIONAL_BY_OATH[ev.region])} will give the word.`); return true; }
   const r = ev.read.find((x) => x.e === e);
   if (r) {
     if (r.done) { S.sysTo(p, 'Already read, and written down.'); return true; }
@@ -291,7 +293,7 @@ export function interact(S, p, eid) {
 }
 function brief(S, p, ev) {
   const def = REGIONAL_BY_OATH[ev.region], open = ev.read.filter((r) => !r.done);
-  S.sysTo(p, ev.phase === 'response' ? `${def.lead}: "${goalLines(def, ev.tally).join('. ')}.${open.length ? ` Or find ${open[0].e.name}, out in the country, and read it for us.` : ''}"` : `${def.lead}: "${def.sign} We start soon. Look round while it is quiet."`);
+  S.sysTo(p, ev.phase === 'response' ? `${deputy(def)}: "${goalLines(def, ev.tally).join('. ')}.${open.length ? ` Or find ${open[0].e.name}, out in the country, and read it for us.` : ''}"` : `${deputy(def)}: "${def.sign} We start soon. Look round while it is quiet."`);
 }
 /** Speaking to the one who posted the warning. */
 export function talk(S, p, n) {
@@ -315,7 +317,7 @@ function thank(S, p, oath, h, ok) {
   p.regional.helped[def.n] = Math.min(9999, (p.regional.helped[def.n] ?? 0) + 1);
   S.evTo(p, { type: 'loot', id: p.id, gold, items: n ? [{ id: mat, name: MATERIALS[mat].name, rarity: 'common', qty: n }] : [] });
   const ways = [[h.job, 'the work'], [h.post, 'the posts'], [h.raider, 'the raiders']].filter(([n]) => n).map(([, w]) => w);
-  S.sysTo(p, `${def.lead} has you down for ${ways.join(' and ') || 'turning out'}. ${ok ? 'Thank you.' : 'It did not hold, and that is not on you.'}`);
+  S.sysTo(p, `${deputy(def)} has you down for ${ways.join(' and ') || 'turning out'}. ${ok ? 'Thank you.' : 'It did not hold, and that is not on you.'}`);
   S.deed(p, { kind: ok ? 'aid' : 'defend', oath, x: p.x, z: p.z, weight: ok ? .5 + h.units / 20 : 1 });
   p.youDirty = true; p.saveDirty = true;
 }

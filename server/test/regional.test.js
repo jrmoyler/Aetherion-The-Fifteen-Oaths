@@ -168,3 +168,15 @@ test('a cart can be met on the road, and cannot be reached from anywhere else', 
   p.wildsBucket = null; S.onInteract(p, { id, option: 'cart:mend' }); S.onInteract(p, { id, option: 'cart:mend' }); assert.equal(p.wilds.materials[f.mat], 5, 'one thanks a journey');
   for (const bad of ['car-99-0', 'car-1-7', 'car-', 'car-1-0x']) S.onInteract(p, { id: bad, option: 'cart:1' });
 });
+
+test('nobody stands in two places: a deputy runs the yard while the named one keeps to town', () => {
+  const S = createSim({ seed: 15015, bots: 0 })._S;
+  for (const def of REGIONAL_EVENTS) {
+    const ev = startEvent(S, 'surge', def.oath);
+    for (let i = 0; i < 20 * 200 && ev.phase !== 'response'; i++) S.tick(1 / 20);
+    const names = [...S.npcs.values?.() ?? S.npcs].map((n) => n.name);
+    assert.ok(ev.lead, def.name); assert.ok(!names.includes(ev.lead.name) || names.filter((n) => n === ev.lead.name).length === 1, ev.lead.name);
+    assert.notEqual(ev.lead.name, def.lead); ev.until = S.t;
+    for (let i = 0; i < 40; i++) S.tick(1 / 20);
+  }
+});

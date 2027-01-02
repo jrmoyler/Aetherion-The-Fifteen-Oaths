@@ -8,25 +8,25 @@ States: IN (was there before), BUILT NOW, PART (some of it, the note says what i
 
 Each id below stands for both of its records: 13_WORLD_EVENTS/WORLD_EVENT_REGISTRY.json and its refinement of the same id in 21_WORLD_CONSTRUCTION_PHASE_II.
 Words and goals are in `shared/regional.js`, the rules in `shared/sim/regional.js`, the scheduler in `shared/sim/events.js`, the yards in `game/src/three/openworld/regional.js`.
-All fifteen keep the canon's phases and times, its three goals and their counts, its lead, its setback (a road closes, a signed detour opens), a rebuild that ends by itself, and a mark that players can mend.
+All fifteen keep the canon's phases and times, its three goals and their counts, its setback (a road closes, a signed detour opens), a rebuild that ends by itself, and a mark that players can mend.
 
 | id | state | where | note |
 | --- | --- | --- | --- |
-| world-event-01 | BUILT NOW | shared/regional.js (oath-01) | "contain or redirect an eruption": The Ashbridge Vents, led by Mara Venn; Brace the vents 3, Lead families to the cool court 6, Choose the spillway 1 |
-| world-event-02 | BUILT NOW | shared/regional.js (oath-02) | "recover a failing preservation chamber": The Meltgate Chamber, led by Nemi Or; Seal the coolant joints 3, Move the crates to the dry store 4, Match labels to the index 4 |
-| world-event-03 | BUILT NOW | shared/regional.js (oath-03) | "restore a contested relay link": The Grounding Reach Relay, led by Oda Kesh; Ground the conductors 3, Bring the repair teams in 2, Carry the message queue across 1 |
-| world-event-04 | BUILT NOW | shared/regional.js (oath-04) | "restore an overloaded aqueduct": The Brackensluice Gate, led by Kavi Sen; Clear the screens 3, Choose the gate order 1, Move the nursery baskets 4 |
-| world-event-05 | BUILT NOW | shared/regional.js (oath-05) | "stabilize a resonant fault crossing": The Talus Steps Crossing, led by Pella Ust; Read the fault gauges 3, Fit the bracing 2, Walk people round the fault 4 |
-| world-event-06 | BUILT NOW | shared/regional.js (oath-06) | "restore a disrupted public performance": The Hush Vale Festival, led by Amri Fell; Tune the stations 3, Move the baffles 2, Post the ground route 1 |
-| world-event-07 | BUILT NOW | shared/regional.js (oath-07) | "contain an expanding overgrowth": The Gleaning Margin Overgrowth, led by Tovin Hale; Prune the tagged growth 3, Move the habitat plugs 4, Mark the seed refuges, and leave them be 2 |
-| world-event-08 | BUILT NOW | shared/regional.js (oath-08) | "contain a chemical-wetland spill": The Clearfen Spill, led by Bram Ilex; Shut the valves 2, Bring the filter cartridges 3, Take clean samples downstream 2 |
-| world-event-09 | BUILT NOW | shared/regional.js (oath-09) | "maintain a shelter during ward failure": The Lantern Ward, led by Sorin Kes; Bring the power modules 3, Answer requests, the coldest first 4, Check the shelter lamps 2 |
-| world-event-10 | BUILT NOW | shared/regional.js (oath-10) | "recover a bounded meteor fall": The Ballast Haven Fall, led by Cal Ro; Confirm the boundary 3, Bring the roost watchers in 2, Catalogue the cooled pieces 4 |
-| world-event-11 | BUILT NOW | shared/regional.js (oath-11) | "stabilize a phasing civic passage": The Witness Ford Passage, led by Rell An; Find the door that is where it says 1, Set the anchors 2, Walk people out by the fixed exit 4 |
-| world-event-12 | BUILT NOW | shared/regional.js (oath-12) | "support an exhausted voluntary rite": The Open Hearth Vigil, led by Oren Sol; Bring food and water 4, Take a turn at the watch 3, Witness the choice to stop 1 |
-| world-event-13 | BUILT NOW | shared/regional.js (oath-13) | "resolve a rearranged public stage": The Plainmarket Stage, led by Seli Dorn; Find the plan that is true 1, Lock the room modules 2, Post the way out 1 |
-| world-event-14 | BUILT NOW | shared/regional.js (oath-14) | "resynchronize a temporal transport corridor": The Restmile Corridor, led by Tessa Wren; Set the brakes 3, Find the two clocks that agree 2, Open the wildlife crossing 1 |
-| world-event-15 | BUILT NOW | shared/regional.js (oath-15) | "rebuild a disabled infrastructure engine": The Handshift Engine, led by Una Brin; Inspect the modules 3, Bring the new parts 2, Run it dry behind the barriers 1 |
+| world-event-01 | BUILT NOW | shared/regional.js (oath-01) | "contain or redirect an eruption": The Ashbridge Vents, run by Mara Venn's deputy; Brace the vents 3, Lead families to the cool court 6, Choose the spillway 1 |
+| world-event-02 | BUILT NOW | shared/regional.js (oath-02) | "recover a failing preservation chamber": The Meltgate Chamber, run by Nemi Or's deputy; Seal the coolant joints 3, Move the crates to the dry store 4, Match labels to the index 4 |
+| world-event-03 | BUILT NOW | shared/regional.js (oath-03) | "restore a contested relay link": The Grounding Reach Relay, run by Oda Kesh's deputy; Ground the conductors 3, Bring the repair teams in 2, Carry the message queue across 1 |
+| world-event-04 | BUILT NOW | shared/regional.js (oath-04) | "restore an overloaded aqueduct": The Brackensluice Gate, run by Kavi Sen's deputy; Clear the screens 3, Choose the gate order 1, Move the nursery baskets 4 |
+| world-event-05 | BUILT NOW | shared/regional.js (oath-05) | "stabilize a resonant fault crossing": The Talus Steps Crossing, run by Pella Ust's deputy; Read the fault gauges 3, Fit the bracing 2, Walk people round the fault 4 |
+| world-event-06 | BUILT NOW | shared/regional.js (oath-06) | "restore a disrupted public performance": The Hush Vale Festival, run by Amri Fell's deputy; Tune the stations 3, Move the baffles 2, Post the ground route 1 |
+| world-event-07 | BUILT NOW | shared/regional.js (oath-07) | "contain an expanding overgrowth": The Gleaning Margin Overgrowth, run by Tovin Hale's deputy; Prune the tagged growth 3, Move the habitat plugs 4, Mark the seed refuges, and leave them be 2 |
+| world-event-08 | BUILT NOW | shared/regional.js (oath-08) | "contain a chemical-wetland spill": The Clearfen Spill, run by Bram Ilex's deputy; Shut the valves 2, Bring the filter cartridges 3, Take clean samples downstream 2 |
+| world-event-09 | BUILT NOW | shared/regional.js (oath-09) | "maintain a shelter during ward failure": The Lantern Ward, run by Sorin Kes's deputy; Bring the power modules 3, Answer requests, the coldest first 4, Check the shelter lamps 2 |
+| world-event-10 | BUILT NOW | shared/regional.js (oath-10) | "recover a bounded meteor fall": The Ballast Haven Fall, run by Cal Ro's deputy; Confirm the boundary 3, Bring the roost watchers in 2, Catalogue the cooled pieces 4 |
+| world-event-11 | BUILT NOW | shared/regional.js (oath-11) | "stabilize a phasing civic passage": The Witness Ford Passage, run by Rell An's deputy; Find the door that is where it says 1, Set the anchors 2, Walk people out by the fixed exit 4 |
+| world-event-12 | BUILT NOW | shared/regional.js (oath-12) | "support an exhausted voluntary rite": The Open Hearth Vigil, run by Oren Sol's deputy; Bring food and water 4, Take a turn at the watch 3, Witness the choice to stop 1 |
+| world-event-13 | BUILT NOW | shared/regional.js (oath-13) | "resolve a rearranged public stage": The Plainmarket Stage, run by Seli Dorn's deputy; Find the plan that is true 1, Lock the room modules 2, Post the way out 1 |
+| world-event-14 | BUILT NOW | shared/regional.js (oath-14) | "resynchronize a temporal transport corridor": The Restmile Corridor, run by Tessa Wren's deputy; Set the brakes 3, Find the two clocks that agree 2, Open the wildlife crossing 1 |
+| world-event-15 | BUILT NOW | shared/regional.js (oath-15) | "rebuild a disabled infrastructure engine": The Handshift Engine, run by Una Brin's deputy; Inspect the modules 3, Bring the new parts 2, Run it dry behind the barriers 1 |
 
 What is left or differs, the same for all fifteen:
 
@@ -39,6 +39,7 @@ What is left or differs, the same for all fifteen:
 | ecology_effect | MISSING | no change to beasts or plants |
 | housing_effect | IN | homes are never touched, which is what the records ask; there is no exterior overlay |
 | rewards | DIFFERS | ordinary coin and experience with a cap of ten units a hero; the records' "civic credit" is only a bookkeeping unit |
+| npc_roles | DIFFERS | the two named people keep their posts in town, where stories look for them; a deputy, clearly named as one, runs the yard, which is the stand-in the civilization document asks for |
 | server restart | DIFFERS | a running event is not stored; the realm opens without it and without danger, and personal progress already paid is kept |
 
 ## Trade routes
