@@ -193,13 +193,37 @@ test('a flurry never holds a body still for good', () => {
   try { let frozen = 0; for (let t = 0; t < 2000; t += 20) { if (t % 100 === 0) s.juice.onHit({ src: 'me', dst: 'w', amount: 10, ability: 'basic/swords' }, s.wolf); if (s.juice.animScale(s.wolf) < 1) frozen += 20; s.go(20); } assert.ok(frozen > 200 && frozen < 1100, `${frozen} ms of 2000`); } finally { s.done(); }
 });
 
-test('slivers are solid and lit, wait out the freeze, and are gone within 0.4 s', () => {
+test('no freeze outlasts 120 ms, however many blows or falls feed it, and sparks never wait for a kill', () => {
+  const s = pair();
+  try {
+    s.juice.freeze(['w'], 160); let held = 0; for (; s.juice.animScale(s.wolf) < 1 && held < 400; held += 5) { if (held % 40 === 0) s.juice.freeze(['w'], 110); s.go(5); }
+    assert.ok(held <= 125, `${held} ms`);
+    s.go(500); s.wolf.role = 'boss'; s.juice.onDeath({ id: 'w', killer: 'me' }); let t = 0; for (; s.juice.animScale(s.me) < 1 && t < 400; t += 5) s.go(5); assert.ok(t >= 100 && t <= 125, `a boss's fall: ${t} ms`);
+    s.go(500); const other = { id: 'x', alive: false }; s.juice.onDeath({ id: 'w', killer: 'me' }); assert.equal(s.juice.animScale(other), 1, 'only the two bodies of the blow are held');
+  } finally { s.done(); }
+});
+
+test('the struck body shivers along the blow while it is held, and comes back to exactly where it stood', () => {
+  const s = pair();
+  try {
+    s.me.lastMove = 'attack_4'; s.juice.onHit({ src: 'me', dst: 'w', amount: 40, ability: 'basic/swords' }, s.wolf);
+    const j = s.wolf._jolt; assert.ok(j && j.dz === 1 && j.dur <= .121 && j.amp >= .008 && j.amp <= .03); assert.equal(s.me._jolt, undefined, 'never the one who strikes');
+    const root = new Group(), body = { root: new Group() }; body.root.position.set(.1, .2, .3); root.add(body.root);
+    const held = { kind: 'mob', alive: true, root, body, _jolt: { ...j } }; let far = 0, turns = 0, was = 0;
+    for (let t = 0; t < .2; t += .008) { applyReaction(held, .008, .04); const d = body.root.position.z - .3; assert.equal(body.root.position.x, .1); far = Math.max(far, Math.abs(d)); if (d * was < 0) turns++; if (d) was = d; }
+    assert.ok(far > j.amp * .6 && far <= j.amp + 1e-9 && turns >= 2, `${far} ${turns}`); assert.deepEqual(body.root.position.toArray(), [.1, .2, .3]);
+    held._jolt = { ...j }; for (let t = 0; t < .1; t += .01) { applyReaction(held, .01, .04, true); assert.equal(body.root.position.z, .3, 'still under reduced motion'); }
+    s.go(600); s.wolf._jolt = null; s.wolf.role = 'boss'; s.juice.onHit({ src: 'me', dst: 'w', amount: 40, ability: 'basic/swords' }, s.wolf); assert.ok(s.wolf._jolt.amp < j.amp * .4);
+  } finally { s.done(); }
+});
+
+test('slivers are solid and lit, fly on through the freeze, and are gone within 0.4 s', () => {
   const scene = new Group(), b = createJuiceBursts(scene, 'high'), m = b.mesh.material;
   assert.ok(m.isMeshStandardMaterial && !m.transparent && scene.children.length === 1);
-  b.spray(0, 1, 0, 0, 1, '#ff9a4a', '#b9ab95', 34, 2, 0.11); b.update(0.016); const z = () => { let most = 0; for (let i = 0; i < b.mesh.count; i++) most = Math.max(most, b.mesh.instanceMatrix.array[i * 16 + 14]); return most; };
-  for (let t = 0.016; t < 0.1; t += 0.016) b.update(0.016); const held = z(); for (let i = 0; i < 6; i++) b.update(0.016);
-  assert.ok(held < 0.12 && z() > 0.25, `${held} then ${z()}`);
-  for (let t = 0.2; t < SPRAY_LIFE; t += 0.016) b.update(0.016); b.update(0.016); b.update(0.016); assert.equal(b.active, 0); assert.equal(b.mesh.visible, false);
+  b.spray(0, 1, 0, 0, 1, '#ff9a4a', '#b9ab95', 34, 2); b.update(0.016); const z = () => { let most = 0; for (let i = 0; i < b.mesh.count; i++) most = Math.max(most, b.mesh.instanceMatrix.array[i * 16 + 14]); return most; };
+  for (let t = 0.016; t < 0.1; t += 0.016) b.update(0.016);
+  assert.ok(z() > 0.25, `${z()} m out while the two bodies are still held`);
+  for (let t = 0.1; t < SPRAY_LIFE; t += 0.016) b.update(0.016); b.update(0.016); b.update(0.016); assert.equal(b.active, 0); assert.equal(b.mesh.visible, false);
   const low = createJuiceBursts(scene, 'low'); assert.equal(low.spray(0, 1, 0, 0, 1, '#fff', null, 34, 2), 19); b.dispose(); low.dispose();
 });
 

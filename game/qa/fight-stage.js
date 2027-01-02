@@ -16,6 +16,12 @@ import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { wearArmor } from '../src/three/arsenal-armor.js';
 import { heightAt } from '@shared/terrain.js';
+import { Actor } from '../src/three/actor.js';
+import { applyReaction } from '../src/three/juice-react.js';
+import { HitFlashes, WARDED, bindFlash } from '../src/three/hit-flash.js';
+import { carryArsenal, loadoutParts } from '../src/three/arsenal.js';
+import { gloom } from '../src/three/postprocessing.js';
+import { strikeClips } from '@shared/signatures.js';
 
 let ctx, assets, factory, kit, orbit, cutaway, director, rule, now = 0, env; const steps = [], actors = new Map(), DT = 1 / 30;
 export async function open(o) {
@@ -41,7 +47,7 @@ async function stand(id, { hero, creature, wear, x, z, ry = 0 }) {
     a = { id, want, kind: desc.kind, root, position: root.position, body, creature: c, name: c?.name, oath: desc.oath, model: creature, alive: true, visible: true, fade: 1, dist: 6, rank: 0, state: {}, radius: body.radius, element: c?.element, hp: 1, mhp: 1, facing: 0, playAnim: (n, o) => body.animator.playAnim?.(n, o) };
     if (c) { root.scale.setScalar(c.scale ?? 1); await creatures.adoptBody(a, env, { url }); }
     if (wear) await wearArmor(body, wear.split('|'), { oath: a.oath, cls: desc.cls });
-    actors.set(id, a);
+    bindFlash(a); actors.set(id, a);
   }
   a.root.visible = true; a.root.position.set(x, heightAt(x, z), z); a.root.rotation.y = ry; a.facing = ry; return a;
 }
@@ -54,10 +60,24 @@ function pair() {
 function step() {
   now += DT; ctx.clock.time = now; ctx.clock.dt = DT;
   for (const a of actors.values()) if (a.root.visible) { if (a.kind === 'mob') creatures.creatureFrame(a, DT, now, env); a.body.animator.update(DT); }
-  orbit.update(DT); for (const s of [...steps]) s.fn(DT);
+  for (const a of actors.values()) if (a.root.visible) applyReaction(a, DT);
+  flashes.update(DT); orbit.update(DT); for (const s of [...steps]) s.fn(DT);
 }
 const white = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 205) n++; return +(n / (d.length / 4) * 100).toFixed(1); };
-/** job: { oath, at: [x, z], hour, yaw, pitch, hero, foes: [[creature, dx, dz, ry]], ult?, spell?, strike?, times: [s] } → rows of [off, on] canvases */
+// The Attack button with the hero's own weapon in hand: clip, cut, signature and the foe's flash, each where the game puts it.
+const flashes = new HitFlashes({ dark: () => gloom(ctx.scene.fog?.color) });
+async function arm(hero) {
+  if (hero.armed) return; hero.armed = true;
+  const parts = loadoutParts({ gear: null, oath: hero.oath, cls: hero.cls }), got = await Promise.all(parts.map((p) => carryArsenal(hero.body, p.id, { lod: 1, actorRoot: hero.root, rarity: p.rarity, element: p.element, stowed: p.stowed })));
+  hero.body.arsenalHandles = got; hero.body.arsenalHandle = got[0]; hero.actionTime = () => now; hero.lungeFor = Actor.prototype.lungeFor; bindFlash(hero);
+}
+async function swing(hero, foe, beat, { ward, yaw }) {
+  ctx.vfx ??= await initVFX(ctx); const ability = { id: 'basic/stage', kind: 'basic', shape: 'melee', slot: 0, element: OATH_BY_ID[hero.oath].element, clips: strikeClips(hero.oath, 1) };
+  hero.strikeStep = 0; hero.body.animator.nextCombo = () => beat; Actor.prototype.playAnim.call(hero, 'attack_1', { ability, slot: 0, target: foe });
+  ctx.vfx.castEffect(ability, { caster: hero, element: ability.element, local: true, target: foe?.position.clone(), targetActor: foe, combo: beat, dir: { x: Math.sin(yaw), z: Math.cos(yaw) } });
+  return now + hero.strikeContact;
+}
+/** job: { oath, at: [x, z], hour, yaw, pitch, hero, foes: [[creature, dx, dz, ry]], ult?, spell?, strike?, swing?: beat 1..3, ward?, times: [s] } → rows of [off, on] canvases */
 export async function run(job) {
   const [x, z] = job.at, yaw = job.yaw ?? 0, rel = (dx, dz) => [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), z - dx * Math.sin(yaw) + dz * Math.cos(yaw)];
   for (const a of actors.values()) a.root.visible = false;
@@ -72,10 +92,13 @@ export async function run(job) {
   if (rec) { await director.preload(rec.id); }
   const cast = async (id, self) => { ctx.vfx ??= await initVFX(ctx); const { ABILITY_BY_ID } = await import('@shared/abilities.js'), ab = ABILITY_BY_ID[id]; await ctx.vfx.prepare([ab]); const foe = actors.get('m1'); const h = ctx.vfx.castEffect({ ...ab }, { caster: hero, element: ab.element, local: true, target: (self ? hero : foe).position.clone(), targetActor: self ? hero : foe, dir: { x: Math.sin(yaw), z: Math.cos(yaw) }, castTime: ab.castTime ?? .3 }); await Promise.race([h?.ready, new Promise((r) => setTimeout(r, 4000))]); hero.playAnim('cast_release'); };
   if (job.spell) await cast(job.spell);
+  let lands = Infinity; if (job.swing) { await arm(hero); for (let k = 0; k < 4; k++) step(); lands = await swing(hero, actors.get('m1'), job.swing, { ward: job.ward, yaw }) - start; }
+  const begun = now; if (job.swing) lands += start - begun;
   if (job.phase) creatures.bossEvent(actors.get('m1'), { op: 'phase', phase: job.phase }, env, now);
   for (const t of job.times) {
-    while (now - start < t) {
-      const s = now - start;
+    while (now - begun < t - 1e-6) {
+      const s = now - begun;
+      if (s >= lands) { lands = Infinity; flashes.flash(actors.get('m1'), job.ward ? WARDED : undefined); }
       if (job.strike && !job.struck && s >= (job.strikeAt ?? 0)) { job.struck = true; creatures.beginStrike(actors.get('m1'), { type: 'cast', move: job.strike, wind: job.wind ?? 1.2, castTime: job.wind ?? 1.2 }, now, env); }
       for (const c of job.spells ?? []) if (!c.done && s >= c.at) { c.done = true; await cast(c.id, c.self); }
       if (rec) {

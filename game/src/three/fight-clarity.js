@@ -68,16 +68,18 @@ const TAILS = {
   ground: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= mix(1., g.x, .25);',
   // A thrown or swung solid is there for a third of a second and is the thing to look at: it opens a little, not away.
   brief: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= mix(.62, 1., g.z)) discard;',
+  // So is the cut of a blade: torn sheet, over in a quarter of a second, and it is at the bodies or nowhere.
+  cut: 'gl_FragColor.rgb *= min(1., max(g.y, 1.1) / max(l, 1e-4)); gl_FragColor.a *= mix(.58, 1., g.x);',
   solid: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= g.z) discard; gl_FragColor.rgb *= min(1., max(g.y, .8) / max(l, 1e-4));',
 };
-/** Which of the six a material is, or null when the rule has no business with it. */
+/** Which of the seven a material is, or null when the rule has no business with it. */
 export function tailOf(material) {
   if (!material || material.isShadowMaterial || material.isMeshDepthMaterial || material.colorWrite === false) return null;
   if (material.userData?.fightGround && material.transparent) return 'ground';
   if (material.blending === AdditiveBlending) return material.premultipliedAlpha ? 'glow' : 'add';
   if (material.blending === CustomBlending) return material.blendSrc === OneFactor ? 'glow' : 'veil';
   if (material.blending !== NormalBlending) return null;
-  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
+  return material.transparent ? (material.premultipliedAlpha ? 'glow' : material.userData?.fightBrief ? 'cut' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
 }
 const MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/;
 /** Pure: the guarded fragment shader, or null when it cannot be one (no main, a second render target, already guarded). */
