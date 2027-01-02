@@ -78,6 +78,7 @@ const GROW = /* glsl */`
     // Its own green: brighter and a little warmer than the earth, every sixth tuft gone to straw.
     float plain = max(far, .8 * (1. - uGrassReach.z)), dry = smoothstep(.72, 1., blade.z + (n1 - .5) * .5) * (1. - .7 * far);
     vec3 tip = soil * mix(vec3(1.62, 1.55, 1.12), vec3(1.14, 1.12, 1.02), plain) * (1. + (blade.y - .5) * .3); tip = mix(tip, vec3(dot(soil, vec3(.36, .56, .08))) * vec3(2.05, 1.72, .84), dry * .5);
+    tip *= 1. - .34 * pressed; // laid flat it lies in its neighbours' shade: what makes a trail show from above
     vec3 wet = vec3(1. - .36 * state.r * (1. - snow)); soil *= wet; tip *= wet;
     soil = mix(soil, vec3(.05, .045, .04), burnt * .92); tip = mix(tip, vec3(.075, .062, .05), burnt * .92); soil = mix(soil, vec3(.87, .9, .94), snow); tip = mix(tip, vec3(.8, .84, .88), snow * .6);
     vRoot = soil; vLit = tip; vShade = shadeDepth(g.y, away) * (1. - snow);
@@ -122,7 +123,7 @@ export function createGrass(ctx, atlas, wind) {
       for (const { ring, mesh, capacity } of layers) {
         const E = ring.edge, R = ring.to[1], x0 = Math.floor((eye.value.x - R) / E), x1 = Math.floor((eye.value.x + R) / E), z0 = Math.floor((eye.value.z - R) / E), z1 = Math.floor((eye.value.z + R) / E); let n = 0;
         for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1 && n < capacity; i++) {
-          const cx = (i + .5) * E, cz = (j + .5) * E, y = atlas.heightAt(cx, cz), d = Math.hypot(cx - eye.value.x, eye.value.y - y, cz - eye.value.z), half = E * .72 + E * .25; if (d - half > R || d + half < ring.from[0]) continue;
+          const cx = (i + .5) * E, cz = (j + .5) * E, y = atlas.heightAt(cx, cz), d = Math.hypot(cx - eye.value.x, eye.value.y - y, cz - eye.value.z), half = E * .72; if (d - half > R || d + half < ring.from[0]) continue;
           if (y < -1) { if (atlas.heightAt(cx - E / 2, cz) < 0 && atlas.heightAt(cx + E / 2, cz) < 0 && atlas.heightAt(cx, cz - E / 2) < 0 && atlas.heightAt(cx, cz + E / 2) < 0) continue; }
           ball.center.set(cx, y + .3, cz); ball.radius = half + E * .5; if (!frustum.intersectsSphere(ball)) continue;
           mesh.setMatrixAt(n++, at.makeTranslation(i * E, 0, j * E));
