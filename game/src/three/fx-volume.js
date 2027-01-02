@@ -115,6 +115,10 @@ const FRAGMENT = /* glsl */`
       vec3 lit = vLook.rgb * (uSunColor * shade * ahead + mix(uSoil, uSky, high));
       // Its own light sits deep inside and goes out as it cools; what it lights is the underside of its own smoke.
       float heart = d * d * (1. - smoothstep(.1, 1., length(p) + vHot.a * .5));
+      #if STEPS < 4
+      // One look finds the middle full, so the fire in it would be a plain glowing ball: it shows through the folds instead.
+      float fold = textureLod(uNoise, p * vec3(1., .6, 1.) * vHow.y * 1.5 + vWay.x * 1.7 + vec3(0., -uClock * .35, 0.), 0.).r; heart *= 1.5 * smoothstep(.42, .72, fold);
+      #endif
       lit += vHot.rgb * (heart * 1.25 + .16 * d * (1. - high));
       light += left * cut * lit; left *= 1. - cut; if (left < .03) break;
     }
