@@ -153,6 +153,7 @@
 .ae-ow-strike { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule-faint); display: grid; gap: 12px; justify-items: start; }
 .ae-ow__pane.is-blank { display: grid; align-content: safe center; justify-items: center; gap: 16px; }
 .ae-ow-steps { counter-reset: s; display: grid; gap: 12px; max-width: 46ch; color: var(--text-2); }
+.ae-ow-steps + .ae-ow-acts { margin-top: 16px; }
 .ae-ow-steps li { counter-increment: s; padding-left: 28px; position: relative; }
 .ae-ow-steps li::before { content: counter(s); position: absolute; left: 0; color: var(--gold); font: 500 18px/1.2 var(--serif); }
 
@@ -305,17 +306,17 @@
 .ae-home-piece .tx { flex: 1 1 260px; }
 .ae-home-piece .tx strong b { color: #ecd195; }
 .ae-home-piece.is-locked .tx strong { color: var(--text-2); }
-.ae-trade + .ae-trade { margin-top: 12px; }
-.ae-trade-steps { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px !important; counter-reset: t; color: var(--text-2); }
-.ae-trade-steps li { counter-increment: t; padding-bottom: 4px; border-bottom: 2px solid transparent; }
-.ae-trade-steps li::before { content: counter(t) '. '; }
-.ae-trade-steps .is-now { color: var(--text); border-bottom-color: var(--gold); }
-.ae-trade-steps .is-done { color: #a9c48f; }
-.ae-ow p.ae-trade-sign { margin-bottom: 8px; font: 500 20px/1.35 var(--serif); color: var(--text); }
-.ae-ow p.ae-trade-said { margin: 8px 0 12px; padding-left: 12px; border-left: 2px solid #c9a866; color: var(--text); }
-.ae-trade-gauge { margin-bottom: 12px; }
+.ae-wright + .ae-wright { margin-top: 12px; }
+.ae-wright-steps { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px !important; counter-reset: t; color: var(--text-2); }
+.ae-wright-steps li { counter-increment: t; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+.ae-wright-steps li::before { content: counter(t) '. '; }
+.ae-wright-steps .is-now { color: var(--text); border-bottom-color: var(--gold); }
+.ae-wright-steps .is-done { color: #a9c48f; }
+.ae-ow p.ae-wright-sign { margin-bottom: 8px; font: 500 20px/1.35 var(--serif); color: var(--text); }
+.ae-ow p.ae-wright-said { margin: 8px 0 12px; padding-left: 12px; border-left: 2px solid #c9a866; color: var(--text); }
+.ae-wright-gauge { margin-bottom: 12px; }
 .ae-ow__pane.is-main > p + .ae-home-choices { margin-top: 12px; }
-.ae-trade-leave { margin-top: 20px; }
+.ae-wright-leave { margin-top: 20px; }
 .ae-home-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(176px + var(--sab)); width: max-content; max-width: min(720px, calc(100vw - 32px)); padding: 10px 14px; display: grid; gap: 8px; pointer-events: auto; z-index: 6; }
 .ae-home-bar[hidden] { display: none; }
 #ui .ae-home-bar p { margin: 0; text-align: center; font: 500 14px/1.35 var(--sans); color: var(--text); }
