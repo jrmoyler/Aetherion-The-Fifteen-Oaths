@@ -5,7 +5,7 @@
 export const CITIES = {
   'oath-01': { givers: ['sultan', 'wrap', 'poncho', 'guard', 'cane', 'welder'], folk: ['farmer', 'welder', 'poncho', 'goodwife', 'wrap', 'reaper'], dye: .5 },
   'oath-02': { givers: ['king', 'deel', 'shield', 'jarl', 'shepherd', 'parka'], folk: ['parka', 'deel', 'bunad', 'shepherd', 'goodwife', 'parka'], dye: .4 },
-  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'cane', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
+  'oath-03': { givers: ['shepherd', 'clogs', 'poncho', 'shield', 'shamma', 'tinker'], folk: ['deel', 'bunad', 'poncho', 'clogs', 'shepherd', 'farmer'], dye: .55 },
   'oath-04': { givers: ['philosopher', 'fisher', 'ronin', 'guard', 'stola', 'kimono'], folk: ['fisher', 'stola', 'robe', 'kimono', 'elder', 'silk'], dye: .5 },
   'oath-05': { givers: ['staffking', 'striped', 'shamma', 'janissary', 'elder', 'reaper'], folk: ['striped', 'shamma', 'reaper', 'sari', 'cane', 'robe'], dye: .3 },
   'oath-06': { givers: ['hanfu', 'hanbokw', 'ronin', 'guard', 'yukata', 'cane'], folk: ['yukata', 'hanfu', 'ronin', 'hanbokw', 'kimono', 'fisher'], dye: .5 },
@@ -17,12 +17,14 @@ export const CITIES = {
   'oath-12': { givers: ['king', 'kaftan', 'shield', 'janissary', 'cane', 'poncho'], folk: ['poncho', 'hanbokw', 'sari', 'farmer', 'kaftan', 'goodwife'], dye: .6, cloth: '#a01c2a' },
   'oath-13': { givers: ['maharaja', 'hanbokw', 'kaftan', 'ronin', 'hanfu', 'tailor'], folk: ['hanfu', 'kaftan', 'yukata', 'silk', 'hanbokw', 'striped'], dye: .5 },
   'oath-14': { givers: ['robe', 'striped', 'deel', 'janissary', 'tailor', 'tinker'], folk: ['tailor', 'tinker', 'robe', 'striped', 'clogs', 'agbada'], dye: .55 },
-  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'tailor', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
+  'oath-15': { givers: ['sultan', 'farmer', 'tinker', 'guard', 'goodwife', 'welder'], folk: ['welder', 'tinker', 'farmer', 'tailor', 'clogs', 'poncho'], dye: .5 },
 };
 const ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'], home = (oath) => CITIES[oath] ?? CITIES['oath-01'];
 
 /** The two of the company of the road with no desk of their own (shared/sim/services.js): one body and one coat wherever they stand. */
-const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'goodwife', dyes: ['#55663f', '#6a5138', .75] } };
+const ROAD = { wayfarer: { body: 'deel', dyes: ['#b8b3a6', '#565c63', .8] }, handler: { body: 'bunad', dyes: ['#4d6b2f', '#5d6a3c', .95] } };
+/** Roles with something on their back (props.js PACKS). */
+export const PACKED = new Set(['wayfarer']);
 /** The body a quest giver wears. */
 export const castRole = (role, oath) => ROAD[role]?.body ?? home(oath).givers[Math.max(0, ROLES.indexOf(role))];
 /** What is dyed into a quest giver's clothes. */

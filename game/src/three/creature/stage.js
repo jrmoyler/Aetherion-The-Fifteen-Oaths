@@ -5,6 +5,7 @@
 //   node game/qa/creature-stage.mjs            (writes the sheets under docs/upgrades/evidence/connect-and-play/creatures)
 //   spec: { id, role?, pose: 'idle'|'strike'|'air'|'roar', move, wind, at, phase, afx, sc, yaw, pet, label, sub,
 //     event: 'intro'|'phase'|'down' (seen `at` seconds after it), silhouette: true, zoom }
+import { dressCharacter } from '../character/dress.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../models.js';
@@ -65,6 +66,7 @@ export async function tile(spec, quality = 'high', size2 = 512) {
   const root = new T.Group(); scene.add(root);
   const sc = (creature.scale ?? 1) * (spec.sc ?? 1); root.scale.setScalar(sc);
   const body = factory.createGltf(gltf, desc, root);
+  if (creature.person) dressCharacter(body, url, { compact: quality === 'low', local: false, wet: { value: 0 } });
   dressDenizen(body, desc, kit, { value: 0 }, quality === 'low');
   const graph = installAnimGraph(body, gltf, { kind: 'mob', creature, quality, ground: () => 0 });
   const actor = { name: spec.warden ? 'Rift Warden' : spec.herald ? 'Herald of the Oath' : creature.name, sc: spec.sc != null ? sc : undefined, id: 'stage', kind: 'mob', root, body, creature, oath: desc.oath, model: desc.model, alive: true, visible: true, fade: 1, dist: 6, rank: 0,
