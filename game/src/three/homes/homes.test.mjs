@@ -1,0 +1,43 @@
+// The fifteen homes, their stations and furnishing, drawn without a screen: whole shapes, a budget, and a clear way in.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+registerHooks({ resolve: (s, c, next) => next(s.startsWith('@shared/') ? new URL(`../../../../shared/${s.slice(8)}`, import.meta.url).href : s, c) });
+const { FOOT, HOMES, HOME_PLOTS, PIECES, frontOf, outOf } = await import('../../../../shared/homes.js');
+const { computeMetas } = await import('../architecture/gen.js');
+const { Builder, Frame } = await import('../architecture/builder.js');
+const { CollisionWorld } = await import('../../core/collision.js');
+const { drawHome, drawYard, siteContext } = await import('./index.js');
+const { DRAWN, raisePiece, raiseStation } = await import('./stations.js');
+const metas = new Map(computeMetas().map((m) => [m.id, m])), plot = (oath, n = 0) => { const [x, z, ry, y, run] = HOME_PLOTS[oath].plots[n]; return { id: 'e1', obj: 'home', oath, x, z, ry, y, run }; };
+/** Every mesh of a builder: triangles, bounds, and no broken number. */
+async function weigh(b) { const THREE = await import('three'), g = new THREE.Group(); let mats = 0, tris = 0; b.build(g, 'x', () => new THREE.MeshBasicMaterial()); const box = new THREE.Box3(); g.traverse((o) => { if (!o.isMesh) return; mats++; const p = o.geometry.attributes.position; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) throw new Error('broken corner'); tris += (o.geometry.index?.count ?? p.count) / 3; }); box.setFromObject(g); return { tris, mats, box }; }
+
+test('fifteen homes: whole, within budget, each with its moving answer, and open from the road to the hearth', async () => {
+  const sizes = [];
+  for (const [oath, h] of Object.entries(HOMES)) {
+    const e = plot(oath), col = new CollisionWorld(), S = siteContext(metas.get(oath), e, col), made = drawHome(S, e), w = await weigh(S.b); sizes.push(`${oath.slice(5)} ${Math.round(w.tris / 1000)}k/${w.mats}`);
+    assert.ok(w.tris > 3000 && w.tris < 60000, `${oath} ${w.tris}`); assert.ok(w.mats <= 22, `${oath} ${w.mats} materials`);
+    assert.ok(w.box.min.x > -13 && w.box.max.x < 13 && w.box.max.y > h.h + .4 && w.box.max.y < 16, `${oath} ${JSON.stringify(w.box)}`);
+    assert.ok(made.parts.length >= 2, `${oath} answers with something that moves`); assert.ok(made.flue.every(Number.isFinite)); for (const l of made.lights) assert.ok(l.length === 3 && l.every(Number.isFinite), oath);
+    for (const p of made.parts) { const b = new Builder(new Frame()); p.build(b); const q = await weigh(b); assert.ok(q.tris > 4, oath); assert.ok(p.off && p.on); }
+    // Walk in: from the foot of the ramp to the middle of the room, in steps, with a body's width to spare.
+    for (let z = FOOT.hd + e.run - .3; z > frontOf(h) - 1.4; z -= .25) { const [x, wz] = outOf([e.x, e.z, e.ry], h.door, z);
+      for (const s of S.solidsOf) assert.ok(!blocks(s, x, wz, e.y + .7, .38), `${oath} blocked at ${z.toFixed(1)} by ${JSON.stringify(s)}`); }
+    assert.ok(S.solidsOf.length > 8); const n = S.solidsOf.length; for (const s of S.solidsOf) col.remove(s); assert.ok(n);
+  }
+  console.log(sizes.join('  '));
+});
+/** Does this solid stand in the way of a body of radius r at knee height? */
+function blocks(s, x, z, y, r) {
+  if (s.walkable || y < s.yMin || y > s.yMax) return false; const dx = x - s.cx, dz = z - s.cz;
+  return s.type === 'circle' ? Math.hypot(dx, dz) < s.r + r : Math.abs(dx * s.c + dz * s.s) < s.hw + r && Math.abs(dz * s.c - dx * s.s) < s.hd + r;
+}
+test('every station and every piece is drawn, near the size it claims', async () => {
+  assert.equal(DRAWN.stations, 15); assert.deepEqual([...DRAWN.pieces].sort(), Object.keys(PIECES).sort());
+  for (const [oath, h] of Object.entries(HOMES)) {
+    const S = siteContext(metas.get(oath), plot(oath), null); raiseStation(S, h.realm); const w = await weigh(S.b); assert.ok(w.tris > 300 && w.tris < 24000, `${oath} station ${w.tris}`); assert.ok(w.box.max.x < 1.7 && w.box.min.x > -1.7 && w.box.min.y > -.1, `${oath} station ${JSON.stringify(w.box)}`);
+    const Y = siteContext(metas.get(oath), { ...plot(oath), run: 4.5 }, null); drawYard(Y, { ...plot(oath), run: 4.5 }); assert.ok((await weigh(Y.b)).tris < 40000);
+  }
+  for (const [kind, d] of Object.entries(PIECES)) { const oath = d.oath ?? 'oath-04', S = siteContext(metas.get(oath), plot(oath), null); raisePiece(S, [kind, 0, 0, 0]); const w = await weigh(S.b); assert.ok(w.tris > 10 && w.tris < 9000, `${kind} ${w.tris}`); assert.ok(w.box.max.x - w.box.min.x < d.w + .3 && w.box.max.z - w.box.min.z < d.d + .45, `${kind} ${JSON.stringify(w.box)}`); assert.ok(w.box.min.y > -.05, kind); }
+});

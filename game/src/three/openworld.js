@@ -16,7 +16,7 @@ import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9, home: 15, yard: 7 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
 const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
@@ -50,10 +50,12 @@ export function initOpenWorld(ctx) {
   const from = (e, [x, z]) => { const s = Math.sin(e.ry), c = Math.cos(e.ry); return [e.x + x * c + z * s, e.z - x * s + z * c]; };
   const tints = new Map(), tintOf = (oath) => { if (!tints.has(oath)) tints.set(oath, realmTint(oath)); return tints.get(oath); };
 
-  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks].join('|');
+  // Homes and yards have their own module, fetched when this one starts: no title screen waits for it.
+  let homes = null; import('./homes/index.js').then((m) => { if (disposed) return; homes = m.createHomes(ctx, { root, low, reduced }); for (const { e } of seen.values()) if (e.obj === 'home') homes.stand(e); }).catch((err) => console.warn('[homes]', err));
+  const signature = (e) => [e.obj, e.sub, e.stage, e.x, e.z, e.ry, (e.parts ?? []).join(), e.marks, e.rev].join('|');
   function forget(id) {
     const was = seen.get(id); if (!was) return;
-    for (const k of was.placed) pool.remove(k);
+    for (const k of was.placed) pool.remove(k); if (was.e.obj === 'home') homes?.forget(id);
     fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
   function stand(e) {
@@ -89,6 +91,7 @@ export function initOpenWorld(ctx) {
       pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
       shaken.delete(e.id); if (!first) shake(e, .5);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
+    else if (e.obj === 'home') homes?.stand(e);
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
     seen.set(e.id, { sig, e, placed });
@@ -226,6 +229,7 @@ export function initOpenWorld(ctx) {
       for (const { e } of seen.values()) { const d = Math.hypot(e.x - p.x, e.z - p.z), r = REACH[e.obj] ?? 4; if (d <= r && d / r < bd && Math.abs((e.y ?? p.y) - p.y) < 6 && useful(e)) { best = e; bd = d / r; } }
       return best;
     },
+    get homes() { return homes; },
     forEach(fn) { for (const { e } of seen.values()) fn(e); },
     get placing() { return ghost ? { x: ghost.x, z: ghost.z, why: ghost.why, ok: !ghost.why } : null; },
     beginPlacing() {
@@ -238,7 +242,7 @@ export function initOpenWorld(ctx) {
     cancelPlacing() { if (!ghost) return; ghost.g.removeFromParent(); for (const g of ghost.owned) g.dispose(); ghost.m.dispose(); ghost.rim.material.dispose(); ghost = null; },
     get stats() { return { ...pool.stats, objects: seen.size, fires: fires.size, carcasses: carcasses.size, waiting: waiting.length }; },
     dispose() {
-      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.();
+      if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.(); homes?.dispose();
       for (const id of [...seen.keys()]) forget(id); pool.dispose(); materials.dispose(); chips.dispose(); wreckage.dispose(); lights.dispose(); moteGeo.dispose(); moteMat.dispose(); root.removeFromParent();
     },
   };
@@ -252,6 +256,7 @@ export function initOpenWorld(ctx) {
     const tall = ctx.postprocessing?.field.y ?? ctx.renderer?.getDrawingBufferSize?.(size).y ?? 900; moteMat.uniforms.uScale.value = tall;
     if ((moteClock += dt) > .4) { moteClock = 0; scatterMotes(p); }
     const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ id, at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
+    homes?.update(dt, time.value, tall, near, p, ctx.render?.dark ?? 0);
     near.sort((a, b) => a.d - b.d); lights.update(near, { dt, night: ctx.render?.dark ?? 0, calm: reduced() });
     for (const c of carcasses.values()) c.update();
     chips.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }

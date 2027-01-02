@@ -192,7 +192,7 @@ function outcome(r) {
 export function wildsView(wilds, camp, { now = 0, region = null } = {}) {
   if (!wilds) return null;
   const have = wilds.materials ?? {}, hand = new Set(camp?.stations ?? []), skill = wilds.skills?.crafting ?? 1;
-  const atOath = camp?.camps?.find((c) => c.id === camp.nearCamp)?.oath ?? null;
+  const atOath = camp?.roof ?? camp?.camps?.find((c) => c.id === camp.nearCamp)?.oath ?? null;
   const recipes = Object.entries(RECIPES).map(([id, r]) => {
     const inputs = Object.entries(r.in).map(([m, n]) => ({ id: m, name: materialName(m), need: n, have: num(have[m]), ok: num(have[m]) >= n }));
     const max = Math.min(20, ...inputs.map((i) => Math.floor(i.have / i.need)));
@@ -321,6 +321,8 @@ export function objectAction(e, you, now = 0) {
   }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
+  if (e.obj === 'home') return { label: Object.values(you?.home?.homes ?? {}).some((h) => h.id === e.id) ? 'Your home' : e.name, open: 'home' };
+  if (e.obj === 'yard') return { label: `The ${e.name}`, open: 'trades' };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };
   return null;
 }

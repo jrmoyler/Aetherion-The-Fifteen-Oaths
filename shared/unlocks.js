@@ -19,6 +19,7 @@ export const UNLOCKS = Object.freeze([
   U(2, 'familiar', 'companion', 'A familiar', 'A young creature of your element falls in beside you.', 'It keeps out of fights and comes back by itself. Send it home or call it under The road ahead.', LADDER),
   U(3, 'ultimate', 'power', 'Oath Ultimate', 'The greatest thing your Oath can do, once its meter is full.', 'Fight to fill the meter, then press the Ultimate key or its button.', { label: 'See your techniques', window: 'character' }),
   U(3, 'cantrips', 'power', 'Eteru Cantrips', 'Small castings that take a technique slot.', 'Put one in a slot from the Spellbook.', { label: 'Open the Spellbook', window: 'spellbook' }),
+  U(3, 'home', 'space', 'A home of your own', 'Ground in any realm that is yours for good: a house in that realm\'s own form, with its workshop.', 'Ask at the steward\'s board in the realm\'s yard, a short walk past the ward. The first is given.', { label: 'Open Home', window: 'home' }),
   U(4, 'banner', 'space', 'Camp: Oath Banner', 'Your colours over your own ground.', 'Raise it at any camp of yours: timber and fibre.', CAMP),
   U(5, 'lanterns', 'space', 'Camp: Lantern Posts', 'Three lamps, so the camp can be seen from the road.', 'Raise them at a camp with a fire.', CAMP),
   U(6, 'garden', 'space', 'Camp: Herb Bed', 'Herbs that grow while you are away.', 'Raise it at a camp with a shelter, then rest there to pick what has come up.', CAMP),

@@ -1,12 +1,15 @@
 import { kilnCommand } from '../kilnCommand.js';
-// The open world's share of the interface: four screens, the saga in the journal, the prompt at a node or a camp, the
+// The open world's share of the interface: six screens, the saga in the journal, the prompt at a node or a camp, the
 // words that come once, and the notices that say a clan has changed its mind. Contract: docs/upgrades/OPEN_WORLD.md.
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
+import { HOMES, realmName } from '@shared/homes.js';
+import { TRADES, TRADE_RANKS } from '@shared/trades.js';
 import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
+import { createFurnishBar } from './furnishBar.js';
 import './openworld.css';
 
 const FOLLOW_KEY = 'aetherion.sagaFollow.v1';
@@ -15,7 +18,7 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 export function createOpenWorldUI(ui) {
   const { ctx, gs } = ui, screens = {};
   function write(k, v) { if (ctx.fieldTrial) return; try { localStorage.setItem(k, v); } catch { /* private browsing */ } }
-  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null;
+  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null, yardPin = null;
   const api = ui.openworld = {
     screens,
     get following() { return !gs.districtTarget && (follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done)); },
@@ -27,6 +30,10 @@ export function createOpenWorldUI(ui) {
       sync(); ui.emit('quests');
     },
     sync, action, pitch, cancelPitch,
+    /** Arrange the home you stand in, with a piece in hand or none. */
+    furnish: (kind) => arranging.start(kind),
+    /** Mark a realm's yard on the map: {realm, station, x, z}. */
+    showGround: (g) => { yardPin = g.oath; ui.roads?.follow({ id: `yard:${g.oath}`, name: `The yard of ${g.realm}`, title: 'A home and a trade', text: 'The steward\'s board and the realm\'s own work station.', x: g.x, z: g.z }); ui.openWindow('map'); },
     get pitching() { return !!ctx.openworld?.placing; },
     /** Foreign techniques the grimoire may offer, or null. */
     foreign: () => foreignLoadout({ level: gs.level, ...gs.you }, gs.character?.oath),
@@ -35,7 +42,7 @@ export function createOpenWorldUI(ui) {
   api.load = async (place) => {
     const make = await import('./screens.js');
     if (screens.covenant) return;
-    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui);
+    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui); screens.home = make.createHomeScreen(ui); screens.trades = make.createTradesScreen(ui);
     for (const [id, s] of Object.entries(screens)) place(id, s);
   };
   api.journal = createSagaJournal(ui);
@@ -66,6 +73,7 @@ export function createOpenWorldUI(ui) {
       }
       sagaLast = you.saga;
     }
+    if (yardPin && you.home?.here?.yard === yardPin) { yardPin = null; ui.roads?.clearPin(); } // arrived
     for (const s of Object.values(screens)) if (!s.win.hidden) s.refresh();
     api.journal.refresh();
   };
@@ -97,11 +105,26 @@ export function createOpenWorldUI(ui) {
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
+    if (arranging.on) { const s = ctx.openworld?.homes?.furnish?.state; return { d: -1, label: s ? s.why || 'Set it down' : 'Take it up', idle: !!s?.why, placing: true, run: () => arranging.confirm() }; }
     if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
     const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
-    return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) ui.openWindow(a.open); else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
+    return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) { if (a.shelf) api.homeShelf = a.shelf; ui.openWindow(a.open); } else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
   }
+
+  // ---------- a home of one's own
+  const arranging = createFurnishBar(ui);
+  ctx.addUpdate?.(() => arranging.on && arranging.tick(), 59);
+  addEventListener('keydown', (e) => {
+    if (!arranging.on || ui.anyWindow() || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) return;
+    if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (ctx.openworld?.homes?.furnish?.state) ctx.openworld.homes.furnish.cancel(); else arranging.stop(); }
+    else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { e.preventDefault(); arranging.turn(e.code === 'BracketLeft' ? -1 : 1); }
+  }, true);
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame || !gs.isSelf(e?.id)) return;
+    if (e.type === 'trade-rank') ui.notify?.celebrate?.({ kind: 'quest', kicker: TRADES[e.trade]?.name ?? 'Your trade', title: TRADE_RANKS[e.rank]?.name ?? '', sub: TRADE_RANKS[e.rank]?.gives ?? '' });
+    else if (e.type === 'home' && e.op === 'claim') ui.notify?.celebrate?.({ kind: 'chapter', kicker: 'A home of your own', title: HOMES[e.oath].form, sub: `In ${realmName(e.oath)}. It is yours for good.`, oath: OATH_BY_ID[e.oath] });
+  });
 
   // ---------- pitching
   const give = h('button', { type: 'button', class: 'ae-ow-cancel ae-panel', hidden: true }, 'Not here');
@@ -128,6 +151,7 @@ export function createOpenWorldUI(ui) {
     if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
     const home = OATH_BY_ID[here]?.center;
     return { ...state, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
+      yard: you.home?.here?.yard ?? null, homes: Object.keys(you.home?.homes ?? {}).length, level: gs.level, lessons: you.home?.lessons?.length ?? 0, atHome: !!you.home?.here?.site?.mine, pieces: you.home?.homes?.[you.home?.here?.site?.oath]?.pieces ?? 0,
       suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0, named: Object.values(you.renown?.towns ?? {}).some((t) => t.clear) };
   }
   let clock = 0;
@@ -147,11 +171,11 @@ export function createOpenWorldUI(ui) {
 
   // ---------- ways in
   function dock(nav) {
-    // All four pages share this entry. Their tabs and direct keys stay available.
+    // All six pages share this entry. Their tabs and direct keys stay available.
     const b = kilnCommand('covenant', 'Covenant', 'O');
     b.onclick = () => ui.toggleWindow('covenant');
     nav.insertBefore(b, nav.querySelector('[data-action="spellbook"]') ?? nav.lastElementChild);
   }
-  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); (hudEl.querySelector('.ae-notes') ?? hudEl).append(hint); hudEl.append(give); };
+  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); (hudEl.querySelector('.ae-notes') ?? hudEl).append(hint); hudEl.append(give, arranging.el); };
   return api;
 }

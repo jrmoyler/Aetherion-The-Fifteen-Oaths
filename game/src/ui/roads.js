@@ -305,6 +305,8 @@ export function createRoads(ui) {
   });
   return {
     win, journal, action, open, refresh, dispose: clock.dispose,
+    /** Follow any place on the map: {id, name, title, text, x, z}; given null, it lets go. */
+    follow(place) { gs.districtTarget = null; trailStart = place?.id ?? null; trackTrailStart(gs.quests, { name: place?.title ?? '', text: place?.text ?? '' }, { id: place?.id, label: place?.name, x: place?.x, z: place?.z }); ui.emit('quests'); },
     clearPin() { if (gs.districtTarget || trailStart) pin(null); },
     onOpen() { showPage(); body.scrollTop = 0; },
   };
