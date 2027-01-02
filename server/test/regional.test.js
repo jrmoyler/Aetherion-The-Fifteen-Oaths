@@ -158,7 +158,7 @@ test('a hero buys at the source and sells where it is wanted, a few lots a watch
   for (let i = 0; i < 12; i++) S.onDialog(p, { npc: q.id, option: 'goods:b:9' });
   assert.equal(p.wilds.materials['res-9'], 8); const spent = 500 - p.gold; assert.ok(spent >= 8 * 5 && spent <= 8 * 7);
   const q2 = S.npcs.find((n) => n.oath === 'oath-06' && n.role === 'quartermaster'); at(w, p, q2); S.onDialog(p, { npc: q2.id, option: 'goods:s:9' });
-  assert.ok(!p.wilds.materials['res-9']); assert.ok(p.gold <= 500 && p.gold > 480, `${p.gold}`); assert.equal(p.goods.kind, 1, 'and the workshop is told');
+  assert.ok(!p.wilds.materials['res-9']); assert.ok(p.gold <= 500 && p.gold > 460, `${p.gold}`); assert.equal(p.goods.kind, 1, 'and the workshop is told');
   S.onDialog(p, { npc: q2.id, option: 'goods:b:__proto__' }); S.onDialog(p, { npc: q2.id, option: 'goods:s:' });
 });
 

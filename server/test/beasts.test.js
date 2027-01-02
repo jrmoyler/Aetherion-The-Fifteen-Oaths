@@ -15,7 +15,8 @@ import { SAFE_RADIUS } from '../../shared/sim/world.js';
 import { validate } from '../lib/validate.js';
 
 const DT = 1 / 20, HEX = 'cd'.repeat(16);
-const make = (opts = {}) => createSim({ seed: 15015, bots: 0, firstEventMs: 1e12, ...opts });
+// The sky follows the server's clock, so the clock is set: the start of a dry spell over oath-09, where most of these tests go.
+const make = (opts = {}) => createSim({ seed: 15015, bots: 0, firstEventMs: 1e12, now: () => 1790000550000, ...opts });
 const run = (sim, s) => { const out = []; for (let i = 0; i < Math.round(s / DT); i++) out.push(...sim.tick(DT)); return out; };
 function join(sim, oath = 'oath-09', saved = null, id = 'p1') { sim.addPlayer(id, { t: 'hello', name: 'Tester', oath, cls: 'ninja', token: HEX }, saved); const p = sim._S.players.get(id); p.invuln = true; p.invulnUntil = Infinity; return p; }
 const send = (sim, p, m) => { const v = validate(m); assert.ok(v, `validator rejects ${JSON.stringify(m)}`); sim.handle(p.id, v); };
