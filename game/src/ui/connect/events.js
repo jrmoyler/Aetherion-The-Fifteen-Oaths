@@ -41,7 +41,7 @@ export function createEvents(ui) {
   ctx.bus.on('net:ev', (p) => {
     const e = p?.e ?? p; if (e?.type !== 'world') return;
     list = applyWorldEvent(list, e);
-    if (e.state === 'start' && gs.inGame && EVENT_KINDS[e.kind]) {
+    if (e.state === 'start' && gs.inGame && EVENT_KINDS[e.kind] && !ui.root.classList.contains('has-war')) { // not over a running match; the card is there after it
       const m = markers().find((x) => x.kind === e.kind && (e.id == null || x.id === e.id));
       if (m?.distance != null) ui.toast(`${m.title}: ${Math.round(m.distance)} m ${compass(m.bearing)}. It is marked on your map.`, 'info', undefined, () => markers().some((x) => x.id === m.id));
     }

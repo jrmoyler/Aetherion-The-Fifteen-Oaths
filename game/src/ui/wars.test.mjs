@@ -40,3 +40,9 @@ test('looking on, the book and the work are put in plain words', () => {
   const v = groundView('fords', you.h.wars, { level: 12 }); assert.equal(v.work.pick.length, 3); assert.equal(groundView('fords', you.eye.wars, { level: 12 }).work.pick, null);
   say('h', { op: 'look' }); run(2); const b = bookView(book, S.serverTime()); assert.equal(b.past.length, 1); assert.match(b.past[0].what, /The West road won: Wren/); assert.deepEqual(b.mine[0][0], 'Standing'); assert.match(b.seasons[0].rows[0][1], /1 match\. Won most by Wren \(1\)/); assert.match(b.season, /nothing is paid/);
 });
+test('only the match is on screen while it runs, and every card that steps aside is a real one', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs'), here = new URL('./', import.meta.url), css = readFileSync(new URL('wars.css', here), 'utf8'), rule = css.match(/#ui\.has-war :is\(([^)]+)\) \{ display: none; \}/)[1];
+  const code = ['', 'connect/', 'openworld/', 'social/'].flatMap((d) => readdirSync(new URL(d, here)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(new URL(d + f, here), 'utf8'))).join('\n'), names = rule.split(',').map((s) => s.trim().slice(1));
+  for (const n of ['ae-quests', 'rf-tracker', 'cn-cta', 'ae-story-objective', 'ae-guide']) assert.ok(names.includes(n), n);
+  for (const n of names) assert.match(code, new RegExp(`['" ]${n}['" ]`), n);
+});

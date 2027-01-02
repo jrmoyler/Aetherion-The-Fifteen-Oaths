@@ -255,3 +255,24 @@ test('no rift tears open on a war ground', () => {
     if (spot) assert.ok(Math.hypot(spot.x - g.x, spot.z - g.z) >= g.r + 20, `${g.id}: ${spot.x}, ${spot.z}`);
   }
 });
+
+test('the numbers the balance was measured with stand, and no side starts nearer to anything', () => {
+  // Changing one of these moves who wins: play a hundred sieges again and write the result into docs/canon/wars.md.
+  const k = GROUND_BY_ID.keep, wait = (w, m, side) => { const s = m.sides[side], p = w.S.players.get(m.bots.find((b) => w.S.players.get(b).match.side === side)), at = []; s.wave = w.S.t; for (let n = 0; n < 2; n++) { p.alive = false; p.hp = 0; w.run(20 * 40, () => p.alive); at.push(w.S.t); } return (at[1] - at[0]) / 1000; };
+  assert.deepEqual([k.pieces.gate.hp, k.pieces.wall.hp, k.heart.needS, k.contestMs, k.occupyMs, k.overtimeMs, ...k.stock, k.team, WARS.waveMs, WARS.lateWave], [300, 240, 26, 360000, 120000, 45000, 8, 6, 6, 12000, 1.6]);
+  const w = world(); w.add('hero'); const m = begin(w, 'keep', [['hero', 0]]); still(w, m);
+  assert.ok(Math.abs(wait(w, m, 1) - 12) < .6, 'the wardens rise like anybody else while the walls stand');
+  w.S.warBlow(w.S.players.get('hero'), m.g.x, m.g.z + 6, 3, 1e6, () => true, new Set()); assert.equal(m.phase, 'occupation');
+  assert.ok(Math.abs(wait(w, m, 1) - 12 * WARS.lateWave) < .6, 'and later once the courtyard is fought over'); assert.ok(Math.abs(wait(w, m, 0) - 12) < .6);
+  // The open grounds look the same from every camp: what one side has at some distance, each other side has too.
+  for (const id of ['fords', 'cairns']) {
+    const g = GROUND_BY_ID[id], all = g.rallies.map((r, side) => { const from = ([x, z]) => Math.hypot(x - r[0][0], z - r[0][1]); return [r[1], g.depots?.[g.depotOf.indexOf(side)], ...(g.exits?.[side] ?? []), ...g.nodes.map((n) => [n.x, n.z])].filter(Boolean).map(from).sort((a, b) => a - b).concat(g.nodes.filter((n) => n.own === side).map((n) => from([n.x, n.z]))); });
+    for (const d of all) { assert.equal(d.length, all[0].length); d.forEach((v, i) => assert.ok(Math.abs(v - all[0][i]) < 4, `${id}: ${v.toFixed(1)} m against ${all[0][i].toFixed(1)} m`)); }
+  }
+});
+
+test('a side with a hero on it has a carrier too, so nobody is made to fetch loads', () => {
+  const w = world(); w.add('hero'); const m = begin(w, 'fords', [['hero', 0]]), team = (side) => m.bots.map((b) => w.S.players.get(b)).filter((b) => b.match.side === side);
+  for (const side of [0, 1]) { assert.equal(team(side).length, side ? 5 : 4); m.nodes[side].side = side; }
+  const carried = new Set(); w.run(20 * 40, () => { for (const side of [0, 1]) if (team(side).some((b) => b.warLoad)) carried.add(side); return carried.size === 2; }); assert.equal(carried.size, 2);
+});
