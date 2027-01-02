@@ -58,7 +58,7 @@ test('tries one and two say nothing, the third gives one hint, the fifth one fre
 test('the hint follows the blow that fell, whatever it was', () => {
   const w = world(), p = hero(w), foe = lair(w.S, 'furnace-wyrm-vahl');
   for (let i = 0; i < 3; i++) { fallTo(w, p, foe, foe.script.moves['cinder-sweep']); rise(w, p); }
-  assert.equal(w.of('hint')[0].text, 'Cinder Sweep: it keeps to the ground. Leap it.');
+  assert.equal(w.of('hint')[0].text, 'Slag Rake: it keeps to the ground. Leap it.');
 });
 
 test('a retry costs nothing: from the third fall the hero wakes whole at the edge of the fight, or at the shrine if they ask', () => {
@@ -89,7 +89,7 @@ test('while a companion still holds the fight nobody is set down beside it; once
 
 test('every lair leaves room to wake beside it', () => {
   const w = world(), p = hero(w);
-  for (const id of Object.keys(BOSS_SCRIPTS)) {
+  for (const { id } of CREATURES.filter((c) => c.role === 'boss')) {
     const foe = lair(w.S, id); let e;
     for (let i = 0; i < 3; i++) { fallTo(w, p, foe); e = w.seen.filter((x) => x.type === 'death' && x.id === p.id).at(-1); rise(w, p); }
     assert.ok(e.wake, `${id}: no ground to wake on`);
@@ -301,5 +301,7 @@ test('each written mechanic still has the answer it points at', () => {
   assert.ok(Math.abs(m('the-unfolded', 'fold-cross').rot - Math.PI / 4) < .01 && m('the-unfolded', 'fold-plus').then === 'fold-cross');
   assert.ok(m('escapement-engine', 'rewind').break && m('escapement-engine', 'tick').then === 'tock' && Math.abs(m('escapement-engine', 'tock').rot - Math.PI) < .01);
   assert.ok(m('bulwark-prime', 'bombardment').every > 0);
+  assert.ok(m('audience-of-one', 'likenesses').op === 'mirror' && m('audience-of-one', 'likenesses').break && m('audience-of-one', 'curtain').then === 'bow');
+  assert.ok(m('final-schedule', 'two-convoys').summon.clear.stagger > 0 && m('final-schedule', 'near-gate').r === m('final-schedule', 'far-gate').inner);
   assert.ok(finaleScript(BOSS_SCRIPTS['geode-titan']).moves['closing-hand'].clean > 0);
 });

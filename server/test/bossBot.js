@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { CLASSES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { createSim } from '../../shared/sim/index.js';
+import { createMob } from '../../shared/sim/mobs.js';
+import { CREATURE_BY_ID } from '../../shared/creatures.js';
 import { computeStats } from '../../shared/sim/items.js';
 import { teleOf, teleHits, teleEscape } from '../../shared/sim/moves.js';
 import { validate } from '../lib/validate.js';
@@ -19,7 +21,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 15015, limit = 520, level, oath, support = false } = {}) {
   const sim = createSim({ seed, bots: 0, firstEventMs: 1e9 });
   const S = sim._S;
-  const boss = S.mobs.find((m) => m.model === bossId && m.lair);
+  let boss = S.mobs.find((m) => m.model === bossId && m.lair);
+  if (!boss && CREATURE_BY_ID[bossId]) { // a person of the story has no lair: they stand in for their realm's boss, at its level
+    const host = S.mobs.find((m) => m.lair && m.oath === CREATURE_BY_ID[bossId].oath);
+    S.despawnMob(host); boss = createMob(S, bossId, host.home.x, host.home.z, host.lvl, { fields: { lair: host.lair } });
+  }
   assert.ok(boss, `no lair boss ${bossId}`);
   const id = 'h1';
   sim.addPlayer(id, { name: 'Hero', oath: oath ?? boss.oath, cls });
@@ -57,7 +63,7 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
       if (e.type !== 'cast' || !e.move) continue;
       lastMove[e.ability] = e.move;
       const mine = e.src === boss.id;
-      if (mine) { moves.add(e.move); casts.push(e); if (e.move.startsWith('recess')) recess = true; }
+      if (mine) { moves.add(e.move); casts.push(e); if (/^(recess|likenesses)/.test(e.move)) recess = true; }
       // a strike aimed at me paints its arc on the ground too: step out of it
       if (e.strike && e.target === id) { dangers.push({ tele: { shape: 'cone', x: e.strike.x, z: e.strike.z, dx: e.dir.x, dz: e.dir.z, r: e.strike.reach, angle: e.strike.halfAngle }, src: e.src, until: S.t + e.wind * 1000 + 100 }); continue; }
       const tele = teleOf(e);

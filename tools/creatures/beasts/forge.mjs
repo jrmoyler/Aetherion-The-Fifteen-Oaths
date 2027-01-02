@@ -235,8 +235,8 @@ function solve(spec, ask) {
   }
   return L;
 }
-function clip(spec, name, seconds, keys, ask) {
-  const times = Array.from({ length: keys + 1 }, (_, i) => i / keys * seconds), frames = times.map((_, i) => solve(spec, (p) => ask(p, i === keys ? 0 : i / keys))), tracks = [];
+function clip(spec, name, seconds, keys, ask, end = false) {
+  const times = Array.from({ length: keys + 1 }, (_, i) => i / keys * seconds), frames = times.map((_, i) => solve(spec, (p) => ask(p, i === keys && !end ? 0 : i / keys))), tracks = [];
   for (const b of Object.keys(spec.bones)) {
     const q = frames.map((f) => f[b].q); for (let i = 1; i < q.length; i++) if (q[i].dot(q[i - 1]) < 0) q[i].set(-q[i].x, -q[i].y, -q[i].z, -q[i].w);
     tracks.push({ bone: b, path: 'rotation', v: q.map((k) => [k.x, k.y, k.z, k.w]) });
@@ -267,9 +267,9 @@ function write(spec, levels, clips, extras) {
 
 /** Make one body. Resolves to {glb, near, far, clips, extras}. */
 export async function forge(spec, { near = 6200, far = 900 } = {}) {
-  const levels = { near: build(spec, { tris: spec.tris ?? near, cell: spec.cell ?? spec.size / 62, fine: true }), far: build(spec, { tris: far, cell: spec.size / 40, fine: false }) };
-  const clips = Object.entries(spec.clips).map(([n, c]) => clip(spec, n, c.seconds, c.keys ?? 12, c.pose));
+  const levels = { near: build(spec, { tris: spec.tris ?? near, cell: spec.cell ?? spec.size / 62, fine: true }), ...(far && { far: build(spec, { tris: far, cell: spec.size / 40, fine: false }) }) }; // no far body when something else thins it
+  const clips = Object.entries(spec.clips).map(([n, c]) => clip(spec, n, c.seconds, c.keys ?? 12, c.pose, c.end));
   const extras = { id: spec.id, size: spec.size, walk: spec.clips.walk?.speed ?? 1, run: spec.clips.run?.speed ?? 4, ...spec.extras };
   const raw = write(spec, levels, clips, extras), packed = await pack(raw);
-  return { glb: packed?.glb ?? packed ?? raw, raw, near: levels.near.tri.length, far: levels.far.tri.length, clips: clips.map((c) => c.name), extras };
+  return { glb: packed?.glb ?? packed ?? raw, raw, near: levels.near.tri.length, far: levels.far?.tri.length ?? 0, clips: clips.map((c) => c.name), extras };
 }

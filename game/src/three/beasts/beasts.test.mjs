@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gait } from './body.js';
+import { OWN_BODIES } from '../../../../shared/own-bodies.js';
 import { BEASTS, MOUNTS, SHAPES } from '../../../../shared/beasts.js';
 
 const dir = new URL('../../../public/assets/creatures/beasts/', import.meta.url);
@@ -23,4 +24,14 @@ test('every body is two meshes on one small skeleton, and the far one is cheap',
     total += statSync(new URL(`${id}.glb`, dir)).size;
   }
   assert.ok(total < 8e6, `${total}`);
+});
+
+test('the changed animals and the tending machines carry every take a fight asks for, and stay small', () => {
+  const at = new URL('../altered/', dir); assert.equal(readdirSync(at).length, OWN_BODIES.length); let total = 0;
+  for (const { id, tall } of OWN_BODIES) {
+    const b = readFileSync(new URL(`${id}.glb`, at)), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), tris = g.meshes.reduce((n, m) => n + m.primitives.reduce((k, q) => k + g.accessors[q.indices].count / 3, 0), 0), info = g.scenes[0].extras?.beast; total += b.length;
+    assert.ok(g.meshes.length === 1 && g.meshes[0].primitives.length === 1 && tris <= 10000, `${id} ${tris}`); assert.ok(g.skins[0].joints.length <= 40, `${id} ${g.skins[0].joints.length}`); assert.ok(info.walk > .3 && info.run > info.walk && tall > .5, id);
+    const acts = g.animations.map((a) => a.name); for (const need of ['idle', 'walk', 'run', 'attack', 'hit', 'death', 'roar']) assert.ok(acts.includes(need), `${id} ${need}`);
+  }
+  assert.ok(total < 6e6, `${total}`);
 });

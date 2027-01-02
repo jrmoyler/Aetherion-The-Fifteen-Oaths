@@ -103,7 +103,7 @@ test('a boss fight opens with an intro beat and a wind-up before the first blow'
   start();
   const intro = events.find((e) => e.type === 'boss' && e.op === 'intro');
   assert.ok(intro.enrageIn > 60 && intro.enrageIn <= 600, 'the intro says when the enrage comes');
-  assert.deepEqual([intro.id, intro.title, intro.phase, intro.phases], [boss.id, 'The Unmoored Atlas', 1, 3]);
+  assert.deepEqual([intro.id, intro.title, intro.phase, intro.phases], [boss.id, 'A Colony Passing Over', 1, 3]);
   assert.ok(intro.text);
   const first = events.find((e) => e.type === 'cast' && e.src === boss.id);
   assert.equal(first.move, 'intro');
@@ -126,7 +126,7 @@ test('Escapement Engine: an unbroken Rewind heals it; breaking the winding stagg
   assert.ok(ok.boss.hp < ok.boss.mhp * 0.58, 'no health came back');
 });
 
-test('Thunderhead Colossus: the charge earths through the boss when carried to it, and feeds it when not', () => {
+test('The Unanswered Circuit: the charge earths through the boss when carried to it, and feeds it when not', () => {
   const far = arena('thunderhead-colossus'); far.start();
   far.p.x = far.boss.x + 16; far.p.hp = far.p.mhp;
   startMove(far.S, far.boss, far.boss.script.moves.polarity, far.p); far.run(5);
@@ -140,7 +140,7 @@ test('Thunderhead Colossus: the charge earths through the boss when carried to i
   assert.ok(hasStatus(far.boss, 'empower'));
 });
 
-test('Abyssal Maw: the ripple follows, locks a second out, and a breach on empty ground beaches it', () => {
+test('The Debt Leviathan: the ripple follows, locks a second out, and a breach on empty ground beaches it', () => {
   const hit = arena('abyssal-maw'); hit.start();
   startMove(hit.S, hit.boss, hit.boss.script.moves.undertow, hit.p); hit.run(0.5);
   assert.ok(hit.boss.invuln, 'under the surface it cannot be struck');
@@ -158,7 +158,7 @@ test('Abyssal Maw: the ripple follows, locks a second out, and a breach on empty
   assert.ok(!dodge.boss.invuln);
 });
 
-test('Absent Magistrate: only the real one answers a blow; a struck image bursts and weakens its attacker', () => {
+test('The Nameless Bailiff: only the real one answers a blow; a struck image bursts and weakens its attacker', () => {
   const a = arena('absent-magistrate'); a.start();
   startMove(a.S, a.boss, a.boss.script.moves.recess, a.p); a.run(0.5);
   const images = a.S.mobs.filter((m) => m.alive && m.image);
@@ -171,7 +171,7 @@ test('Absent Magistrate: only the real one answers a blow; a struck image bursts
   assert.equal(a.S.mobs.filter((m) => m.alive && m.image).length, 0);
 });
 
-test('Crimson Rite: aloft on its anchors blades cannot reach it; breaking them brings it down', () => {
+test('The First Creditor: aloft on its anchors blades cannot reach it; breaking them brings it down', () => {
   const a = arena('crimson-rite'); a.start();
   startMove(a.S, a.boss, a.boss.script.moves['the-tithe-ascends'], a.p); a.run(5);
   assert.equal(a.boss.air, true);

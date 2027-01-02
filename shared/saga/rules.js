@@ -9,6 +9,7 @@
 //   chose: choiceKey (any option)
 //   standing: [oath, min]         rank: min index     rankBelow: index      suspicion: min
 //   foreign: min tier             accords: min        ward: value           finished: true
+//   vow: min step of the covenant road reached by a hero who has not been asked to swear (never for older saves)
 //   settled: min count            lean: [kind, min]   any: [conds]          not: cond
 import { xpForLevel } from '../oaths.js';
 
@@ -39,6 +40,7 @@ const CHECKS = {
   accords: (v, c) => c.accords >= v,
   ward: (v, c) => c.ward === v,
   own: (v, c) => (c.oath === v),
+  vow: (v, c) => (c.vow ?? 99) >= v,
   finished: (v, c) => c.finished === v,
   settled: (v, c) => c.settled >= v,
   lean: ([kind, min], c) => c.leans[kind] >= min,

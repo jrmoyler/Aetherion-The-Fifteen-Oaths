@@ -5,15 +5,15 @@
 
 /** By move id: signatures and the few marks whose shape does not tell the way out. Keep each under 110 characters. */
 export const MECHANICS = Object.freeze({
-  'caldera-burst': 'The burst has an eye, close to the wyrm. Go in.',
+  'caldera-burst': 'The burst has an eye, close against its legs. Go in.',
   'absolute-zero': 'That cold is fed by the stones it raises. Break them.',
   polarity: 'The charge goes where you go. Do not flee with it. Carry it.',
   undertow: 'The ripple follows until the water settles. Step off it then.',
   'second-breach': 'The ripple follows until the water settles. Step off it then.',
   'fault-slab': 'The slab never lifts all of the ground. Find the gap and stand in it.',
   canon: 'The voices sound in turn. Wait by the last one, then step to where the first has been.',
-  graft: 'The pods feed it. Cut them before they bloom.',
-  'egg-sacs': 'The sacs are waiting to hatch. Burst them first.',
+  graft: 'The seed chambers feed it. Cut them before they bloom.',
+  'egg-sacs': 'The flasks are about to boil over. Break them first.',
   'lens-sweep': 'The light turns one way only. Keep close and run ahead of it.',
   collapse: 'Collapse crushes what stands far off. Run in.',
   'collapse-inverting': 'Collapse crushes what stands far off. Run in, and be ready to leave.',
@@ -28,6 +28,11 @@ export const MECHANICS = Object.freeze({
   rewind: 'When it winds back it is not resting. Strike.',
   'deploy-sentries': 'The shield is not its own. Bring down the sentries.',
   bombardment: 'The marks fall in the order they were painted. Leave the first one first.',
+  likenesses: 'Paint does not turn its feet. Strike the one that follows you.',
+  curtain: 'The curtain runs straight. Step aside, and strike while she bows.',
+  'two-convoys': 'The harness is carrying him. Free the jammed signals.',
+  'near-gate': 'The gates work by turns. Step out, then straight back in.',
+  'far-gate': 'The gates work by turns. Step out, then straight back in.',
   'closing-hand': 'The hand closes where you stand. Walk out of it, then strike.',
 });
 
@@ -44,6 +49,7 @@ export function verbOf(mv) {
   if (mv.shape === 'strike') return PLAIN;
   if (mv.shape === 'bolt') return `${n}: it flies at your chest. Dodge as it reaches you.`;
   if (mv.h === 'low' && mv.shape !== 'self' && mv.shape !== 'summon') return `${n}: it keeps to the ground. Leap it.`;
+  if (mv.shape === 'ring' && mv.grow < 0) return `${n}: it closes inward, ring by ring. Cross to where it has already fired.`;
   if (mv.shape === 'ring') return (mv.inner ?? 0) >= 2 ? `${n}: it spares what stands close. Step in.` : `${n}: it spreads from its feet. Step back.`;
   if (mv.shape === 'cone') return back ? `${n}: it strikes behind. Stay off its back.` : `${n}: it reaches only what stands in front. Circle around.`;
   if (mv.shape === 'line') return (mv.repeat ?? 1) > 1 && mv.fan ? `${n}: there is room between the lines. Stand there.` : `${n}: it runs straight. Step aside.`;
