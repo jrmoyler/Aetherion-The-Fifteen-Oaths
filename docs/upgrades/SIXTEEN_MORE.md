@@ -43,11 +43,14 @@ Every move was drawn on dark, pale and green ground and scored from its pixels (
 |---|---|---|---|
 | Techniques | 607 | 98 | 14 |
 | Kit casts | 150 | 1 | 0 |
-| Strikes, hits, statuses, reactions, creature attacks | 197 | 84 | 26 to 29 |
-| Finales and ultimates | 45 | 2 | 2 |
+| Strikes, hits, statuses, reactions, creature attacks | 197 | 84 | 3 |
+| Ultimates | 30 | 2 | 1 |
+
+The last two rows use the second version of the score, which draws the real hit and counts how much of the foe is lost to sight; the first two rows still use the first version.
 
 - `fx-volume.js`: smoke, dust, steam and fire with a body, lit by the sun, 9, 7, 3 or 1 steps by tier.
 - `fx-status.js`: a solid mark for every status; five drew nothing before.
+- Spray is thrown sheets, not puffs. A newer zone of the same caster fades the older one (`zone-overlap.js`). Worn kits are warmed at loading, so a first cast does not hitch.
 - `fx-pace.js`, `fx-facts.js`: the picture against the simulation. About 91 spells ran over .3 s late; of 394 checked none is now more than .2 s out.
 
 ## Known limits
