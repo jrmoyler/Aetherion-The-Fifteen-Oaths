@@ -152,7 +152,7 @@ export function initOpenWorld(ctx) {
     const state = { holder, body: null, gone: false, settled: false }, assets = ctx.actors?.assets;
     holder.position.set(e.x, heightAt(e.x, e.z), e.z); holder.rotation.y = e.ry ?? 0; holder.scale.setScalar(e.scale ?? 1);
     shade(e.id, e.x, e.z, 2.4);
-    const creature = (e.who && CREATURE_BY_ID[e.who]) || [...WILDLIFE, ...CREATURES].find((c) => c.archetype === e.sub && c.oath === e.oath) ?? { id: null, archetype: e.sub, role: 'game', oath: e.oath };
+    const creature = CREATURE_BY_ID[e.who] ?? [...WILDLIFE, ...CREATURES].find((c) => c.archetype === e.sub && c.oath === e.oath) ?? { id: null, archetype: e.sub, role: 'game', oath: e.oath };
     if (assets) assets.creatureUrl(e.sub, e.oath, creature.id).then((url) => url && assets.load(url)).then((gltf) => {
       if (!gltf || state.gone || disposed) return;
       state.body = createModelBody(gltf, holder); state.body.setVisible?.(true); state.body.setFade?.(1);
