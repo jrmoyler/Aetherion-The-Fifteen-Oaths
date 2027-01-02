@@ -67,11 +67,11 @@ export function initDungeons(ctx) {
   }
   function cover() {
     if (hidden) return; hidden = [];
-    for (const o of ctx.scene.children) if (!mine.has(o) && !o.isLight && OUTDOOR.test(`${o.name} ${o.type === 'Points' ? 'dust' : ''}`)) hidden.push([o, o.visible]); // what is out of season now may start while the hero is below
+    for (const o of ctx.scene.children) if (!mine.has(o) && !o.isLight && OUTDOOR.test(`${o.name} ${o.type === 'Points' ? 'dust' : ''}`)) { hidden.push([o, o.visible, o.layers.mask]); o.layers.mask = 0; } // off the camera's layers too, since some turn themselves on again each frame; what is out of season now may start while the hero is below
     saved = { background: ctx.scene.background, env: ctx.scene.environmentIntensity }; ctx.scene.background = new THREE.Color('#000');
     if (ctx.render) ctx.render.keyOffset = KEY_OFFSET;
   }
-  function uncover() { if (!hidden) return; for (const [o, was] of hidden) o.visible = was; hidden = null; ctx.scene.background = saved.background; if (ctx.render) ctx.render.keyOffset = null; }
+  function uncover() { if (!hidden) return; for (const [o, was, mask] of hidden) { o.visible = was; o.layers.mask = mask; } hidden = null; ctx.scene.background = saved.background; if (ctx.render) ctx.render.keyOffset = null; }
 
   const check = () => { const h = you(); if (!h) { if (inside) goOut(); return; } if (!inside || inside.n !== h.n || inside.slot !== h.slot) { if (inside) goOut(); goIn(h); } else follow(h); };
   offs.push(ctx.bus.on('net:you', check), ctx.bus.on('net:welcome', check), ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hall' && inside?.ready && e.n === inside.n) hazards?.on(e); }));
