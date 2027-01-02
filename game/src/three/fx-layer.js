@@ -19,6 +19,7 @@ import { createSignatures } from './signature-fx.js';
 import { flightAt } from './signature-flight.js';
 import { signatureOf } from '../../../shared/signatures.js';
 import { createFxSystems } from './fx-systems.js';
+import { createStatusMark } from './fx-status.js';
 import { createVolumes } from './fx-volume.js';
 import { moveFacts } from './fx-facts.js';
 import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
@@ -67,6 +68,14 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const p = ctx.actors?.player ?? null; airs.sun = ctx.render?.sun ?? null; airs.hemi = ctx.render?.hemi ?? null; airs.motion = calm() ? .4 : 1; airs.flash = flashOf();
     people[0] = p; people[1] = ctx.combat?.target ? ctx.actors?.get?.(ctx.combat.target) ?? null : null;
     if (p?.position) windAt(p.position.x, p.position.z, ctx.clock?.time ?? clock, airs.flow); return airs;
+  }
+  /** 0 over dark or green ground, 1 over snow or dry sand in daylight: the forms choose deep colours there (fx-forms.js). */
+  let paleAt = -9, pale = 0;
+  function paleness() {
+    if (clock - paleAt < .4 && clock >= paleAt) return pale; paleAt = clock;
+    const p = ctx.actors?.player?.position, c = p && ctx.surface?.under?.(p.x, p.z)?.colour; if (!c) return pale = 0;
+    const r = Array.isArray(c) ? c : [c.r, c.g, c.b], ground = .21 * r[0] + .72 * r[1] + .07 * r[2], day = (ctx.render?.sun?.intensity ?? 2) * .55 + (ctx.render?.hemi?.intensity ?? 1) * .5;
+    return pale = clamp01((ground * Math.min(1.3, day) - .22) / .3);
   }
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
   const pixelHeight = () => ctx.postprocessing?.field?.y ?? ctx.renderer?.domElement?.height ?? 720;
@@ -263,7 +272,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     // 4. what it leaves behind: the feet layer first, then the decal.
     if (lv.flash && lead) flash(c, at.x, at.y, at.z, { life: 0.06 + 0.04 * S, s0: 0.4 * S, s1: .8 * S, rays: c.pal.sigil[0], rayAmt: crit ? 0.9 : 0.35, intensity: lv.level === 'light' ? 0.4 : .6 });
     if (lv.ring && lead) ring(c, gx, gy + 0.06, gz, (lv.level === 'heavy' ? 1.3 : 0.95) * S, 0.26 + 0.05 * S, 0.035, n, crit ? .07 : 0);
-    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? .72 : lv.level === 'medium' ? .95 : Math.min(1.45, S), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
+    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? .9 : lv.level === 'medium' ? 1.1 : Math.min(1.5, S), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
     if (crit) critMark(c, body, S, lead);
     if (lv.sparks) {
       if (kind === 'droplet') debris(c, 'droplet', at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir);
@@ -423,7 +432,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const gy = combatFloor(ctx.world, x, z, y) ?? y, S = big * k, n = groundNormal(ctx.world, { x, y: gy, z });
       shapes(c, { x, y: gy + 1, z, gy }, { size: 1.05 * S, amount: 1.1, residue: true });
       debris(c, 'rock', x, gy + .2, z, tierCount(12, tier), S); debris(c, c.pal.debris, x, gy + .5, z, tierCount(14, tier), S);
-      smoke(c, x, gy + .03, z, 5, S, { spread: Math.min(1.6, reach * .3), rank: 2 }); decal(c, x, gy, z, Math.min(3.2, .9 * S), 8, n);
+      smoke(c, x, gy + .03, z, 5, Math.min(1.15, S * .7), { spread: Math.min(1.6, reach * .3), rank: 2 }); decal(c, x, gy, z, Math.min(3.2, .9 * S), 8, n);
     }
     const g = groundNormal(ctx.world, at);
     if (kind !== 'line' && half > 2) { ring(c, w.x, y + .08, w.z, reach, .34, .07, g, 0); ring(c, w.x, y + .1, w.z, reach * .62, .24, .05, g, 0); }
@@ -892,7 +901,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (shell) { shell.u.uColor.value.set(...c.mid); shell.u.uCore.value.set(...c.core); shell.u.uMode.value = SHELL_MODE[cfg.shell] ?? 5; }
     const glyph = cfg.ring ? sys.sigils.claim(owner) : null;
     if (glyph) { glyph.mesh.quaternion.setFromUnitVectors(UP, groundNormal(ctx.world, target.position)); glyph.u.uCore.value.set(...c.mid); glyph.u.uMid.value.set(...c.rim); glyph.u.uSides.value = c.pal.sigil[0]; glyph.u.uRunes.value = c.pal.sigil[1]; glyph.u.uProgress.value = 1; }
-    const emit = new Emission(), arcs = new Emission();
+    const emit = new Emission(), arcs = new Emission(), mark = createStatusMark(sys.forms, kind, c, (tier.name === 'low' ? 2 : 1) * (calm() ? 1.6 : 1));
     const life = Math.max(0.3, Math.min(60, duration));
     let age = 0, alive = true;
     owner.evicted = () => {
@@ -915,6 +924,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           glyph.mesh.position.set(p.x, p.y + 0.05, p.z); glyph.mesh.scale.setScalar(r * 2.1);
           glyph.u.uTime.value += dt * (kind === 'slowed' ? 0.25 : 0.7); glyph.u.uOpacity.value = 0.5 * fade;
         }
+        if (life - age > .3 && near(p, 45)) mark.update(dt, p, h, r);
         const n = emit.take(cfg.rate * tier.particles, dt);
         for (let i = 0; i < n; i++) statusParticle(cfg.emit, c, p, h, r);
         if (cfg.arcs) { const a = arcs.take(14 * tier.particles, dt); for (let i = 0; i < a; i++) arcBolt(c, p, h, r); }
@@ -964,7 +974,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   function update(dt) {
     clock += dt; bodies.update(clock); traces.update(dt); signs.update(dt, camera());
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
-    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf());
+    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf()); sys.forms.material.uniforms.uPale.value = paleness();
     volumes.update(dt, camera(), volumes.alive ? breathe() : undefined);
   }
   function stopAll() { traces.clear(); signs.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); volumes.clear(); others = 0; pending = lastBlow = null; packAt = popAt = -1; }

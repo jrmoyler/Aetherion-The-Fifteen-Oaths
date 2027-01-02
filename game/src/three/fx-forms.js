@@ -45,7 +45,7 @@ const VERTEX = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAGMENT = /* glsl */`
-  uniform float uFlash, uMotion;
+  uniform float uFlash, uMotion, uPale;
   varying vec2 vP; varying vec3 vMid; varying vec3 vCore; varying vec4 vS; varying float vLens;
   float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
   float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
@@ -170,6 +170,8 @@ const FRAGMENT = /* glsl */`
     }
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;
+    // On snow or sand at noon a light shape has nothing to stand against: there its colour goes deep and only the core stays lit.
+    c = mix(c, c * c * .42, uPale); e *= 1. - .8 * uPale; a = mix(a, min(1., a * 1.5), uPale);
     gl_FragColor = vec4(min(c * a + vMid * e, vec3(2.0)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -182,7 +184,7 @@ export function createFormField(root, tierName = 'high') {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); geometry.setIndex([0, 1, 2, 0, 2, 3]);
   ['iA', 'iB', 'iC', 'iD', 'iE', 'iF', 'iG'].forEach((name, i) => geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, 4, i * 4)));
   geometry.instanceCount = 0;
-  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
+  const material = new ShaderMaterial({ name: 'FxForms', uniforms: { uTime: { value: 0 }, uMotion: { value: 1 }, uFlash: { value: 1 }, uPale: { value: 0 } }, vertexShader: VERTEX, fragmentShader: FRAGMENT,
     transparent: true, premultipliedAlpha: true, blending: NormalBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true });
   const mesh = new Mesh(geometry, material); mesh.name = 'FxForms'; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 6; root.add(mesh);
   const ends = new Float32Array(max); let cursor = 0, high = 0, time = 0, until = 0, lo = max, hi = 0;

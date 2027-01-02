@@ -20,17 +20,17 @@ export const VOLUME_TIERS = Object.freeze({
 export const STUFF = Object.freeze({
   flame: { albedo: [.07, .055, .05], thick: 9, ragged: 1.15, grain: .75, flat: 1.5, rise: 2.5, out: 1.1, grow: 2.1, life: .75, wind: .55, fall: -.6, heat: 1, spin: .8, lift: .35 },
   soot: { albedo: [.085, .075, .07], thick: 7, ragged: .95, grain: .6, flat: 1.05, rise: 1.7, out: .7, grow: 2.3, life: 1.35, wind: .8, fall: 0, heat: .12, spin: .5, lift: .6 },
-  cold: { albedo: [.72, .86, .95], thick: 4.2, ragged: .85, grain: .5, flat: .34, rise: .05, out: 2.4, grow: 2.3, life: 1.5, wind: .25, fall: .25, heat: 0, spin: .15, lift: .15 },
-  steam: { albedo: [.86, .87, .88], thick: 4, ragged: 1, grain: .8, flat: 1.25, rise: 2.9, out: .45, grow: 2.6, life: .95, wind: .9, fall: 0, heat: 0, spin: .9, lift: .3 },
+  cold: { albedo: [.72, .86, .95], thick: 1.9, ragged: 1.45, grain: .9, flat: .4, rise: .05, out: 2.4, grow: 2.3, life: 1.5, wind: .25, fall: .25, heat: 0, spin: .15, lift: .15 },
+  steam: { albedo: [.86, .87, .88], thick: 2.2, ragged: 1.35, grain: .8, flat: 1.25, rise: 2.9, out: .45, grow: 2.6, life: .95, wind: .9, fall: 0, heat: 0, spin: .9, lift: .3 },
   spray: { albedo: [.62, .8, .88], thick: 5, ragged: 1.35, grain: 1.5, flat: 1.1, rise: 4.4, out: 2.3, grow: 1.9, life: .7, wind: .35, fall: 9, heat: 0, spin: 0, lift: .2 },
-  dust: { albedo: [.42, .32, .21], thick: 6.5, ragged: .95, grain: .62, flat: .68, rise: .75, out: 2.6, grow: 2.3, life: 1.25, wind: .6, fall: .5, heat: 0, spin: .35, lift: .2 },
+  dust: { albedo: [.42, .32, .21], thick: 3.6, ragged: 1.3, grain: .85, flat: .68, rise: .75, out: 2.6, grow: 2.3, life: 1.25, wind: .6, fall: .5, heat: 0, spin: .35, lift: .2 },
   sand: { albedo: [.66, .5, .27], thick: 5, ragged: 1.3, grain: 1.1, flat: .42, rise: .7, out: 1.3, grow: 2.2, life: 1.15, wind: 1.1, fall: .6, heat: 0, spin: 3.4, lift: .5 },
   gale: { albedo: [.7, .76, .74], thick: 2.6, ragged: 1.45, grain: 1, flat: .3, rise: 1.5, out: 1.2, grow: 2.2, life: .8, wind: 1, fall: 0, heat: 0, spin: 5.5, lift: .5 },
-  miasma: { albedo: [.16, .25, .07], thick: 6, ragged: .8, grain: .55, flat: .6, rise: .35, out: 1, grow: 1.9, life: 1.9, wind: .35, fall: 0, heat: .05, spin: .25, lift: .3 },
+  miasma: { albedo: [.16, .25, .07], thick: 3.6, ragged: 1.25, grain: .8, flat: .6, rise: .35, out: 1, grow: 1.9, life: 1.9, wind: .35, fall: 0, heat: .05, spin: .25, lift: .3 },
   cloud: { albedo: [.16, .18, .24], thick: 7, ragged: 1, grain: .6, flat: .5, rise: .9, out: 1.7, grow: 1.8, life: .9, wind: .5, fall: 0, heat: .1, spin: .7, lift: 1 },
-  dark: { albedo: [.022, .016, .034], thick: 10, ragged: 1.1, grain: .7, flat: .85, rise: .35, out: -1.9, grow: .55, life: .95, wind: .05, fall: 0, heat: .22, spin: 2.6, lift: .7 },
+  dark: { albedo: [.022, .016, .034], thick: 5.5, ragged: 2, grain: 1.7, flat: .8, rise: .35, out: -1.9, grow: .55, life: .95, wind: .05, fall: 0, heat: .22, spin: 2.6, lift: .7 },
   gore: { albedo: [.2, .012, .016], thick: 8, ragged: 1.35, grain: 1.4, flat: .9, rise: 1.9, out: 2, grow: 1.8, life: .6, wind: .25, fall: 7, heat: 0, spin: 0, lift: .6 },
-  haze: { albedo: [.6, .56, .48], thick: 2.2, ragged: 1.2, grain: .9, flat: 1.7, rise: 1.6, out: .35, grow: 1.7, life: .8, wind: .4, fall: 0, heat: .16, spin: 1.4, lift: .5 },
+  haze: { albedo: [.6, .56, .48], thick: 1.5, ragged: 1.45, grain: .9, flat: 1.7, rise: 1.6, out: .35, grow: 1.7, life: .8, wind: .4, fall: 0, heat: .16, spin: 1.4, lift: .5 },
 });
 /** The body of each school's blow: [stuff, share of the puffs, size]. Two of them where one alone would look like another school's. */
 export const BODY = Object.freeze({

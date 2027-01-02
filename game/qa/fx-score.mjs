@@ -50,7 +50,7 @@ if (process.argv[1]?.endsWith('fx-score.mjs')) {
     await page.goto(`${server.resolvedUrls.local[0]}score.html?${new URLSearchParams({ q: env.Q ?? 'high', w: env.W ?? 240, calm: env.CALM ?? '' })}`); await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
     for (const j of list) {
       const r = await page.evaluate((x) => Promise.race([window.__play(x), new Promise((n) => setTimeout(() => n({ key: x.key, stuck: true }), 90000))]), { ...j, keep: env.SHEET ? env.KEEP ?? 'best' : '', other: env.OTHER === '1' }).catch((e) => ({ key: j.key, error: String(e).slice(0, 200) }));
-      if (!r.rows) { console.log('FAILED', JSON.stringify(r)); continue; } done[j.key] = r; fresh.push(r);
+      if (!r.rows) { console.log('FAILED', JSON.stringify(r)); continue; } done[j.key] = r; fresh.push(r); if (fresh.length % 20 === 0) writeFileSync(outFile, JSON.stringify(done));
     }
     writeFileSync(outFile, JSON.stringify(done));
     if (env.SHEET) { const cols = env.KEEP === 'all' ? 1 : +(env.COLS ?? 2), grounds = (env.GROUNDS ?? 'dark,pale,green').split(','), per = +(env.PER ?? 24); for (let i = 0; i < fresh.length; i += per) { const url = await page.evaluate(([k, c, g]) => window.__sheet(k, c, g), [fresh.slice(i, i + per).map((r) => r.key), cols, grounds]), f = env.SHEET.replace(/(\.jpg)?$/, `${fresh.length > per ? `-${1 + i / per}` : ''}.jpg`); writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log(f); } }

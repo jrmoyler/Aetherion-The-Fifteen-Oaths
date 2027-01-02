@@ -26,7 +26,7 @@ const GROUNDS = {
   green: { map: blotch('#5f7441', () => `rgb(${50 + rnd() * 90},${75 + rnd() * 95},${28 + rnd() * 50})`, 2600, 7), sky: '#8fa6ba', hemi: 1.1, sun: 1.6 },
 };
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: GROUNDS.pale.map, roughness: 1 })); scene.add(floor);
-function dress(g) { const s = GROUNDS[g]; floor.material.map = s.map; scene.background.set(s.sky); hemi.intensity = s.hemi; sun.intensity = s.sun; }
+function dress(g) { const s = GROUNDS[g]; floor.material.map = s.map; scene.background.set(s.sky); hemi.intensity = s.hemi; sun.intensity = s.sun; const u = scene.getObjectByName('FxForms')?.material.uniforms.uPale; if (u) u.value = g === 'pale' ? 1 : 0; }
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .26, .12, 1.9)); composer.addPass(new OutputPass());
 
@@ -73,7 +73,7 @@ const lastOf = {};
 async function play(job) {
   const ab = ABILITY_BY_ID[job.id], t0 = performance.now(); let times = job.times, go, strike = job.strike ?? 0, late = 0, cast = 0, tail = 1.2;
   if (job.kind === 'tech') {
-    cast = ab.castTime ?? job.cast ?? .35; const d = ab.shape === 'self' ? 2.6 : Math.min(7, (ab.range ?? 10) * .7); stand({ foes: [d] }); await vfx.prepare([ab]);
+    cast = ab.castTime ?? job.cast ?? .35; const d = ab.shape === 'self' ? 2.6 : Math.min(7, (ab.range ?? 10) * .7); stand({ foes: [d] }); await Promise.race([vfx.prepare([ab]), new Promise((n) => setTimeout(n, 6000))]);
     strike = cast + (ab.shape === 'self' ? .1 : ab.speed ? Math.min(1, d / ab.speed) : ab.shape === 'line' ? 0 : .25); go = () => vfx.castEffect({ ...ab, castTime: cast }, { caster: me, element: ab.element, local: !job.other, target: at(foe), targetActor: foe, dir: { x: 0, z: 1 }, castTime: cast }); tail = 2.4;
   } else if (job.kind === 'finale') { cast = .9; stand({ foes: [8] }); const { createFinales } = await import('../src/three/finales.js'); const f = window.__fin ??= createFinales(ctx); steps.includes(f.update) || steps.push(f.update); f.stopAll(); strike = .9 + Math.min(1, 8 / 30); go = () => f.cast({ element: job.el, shape: 'zone', radius: 4, range: 18, speed: 30, castTime: .9 }, { caster: me, local: true, target: at(foe), dir: { x: 0, z: 1 }, castTime: .9 }); tail = 2; }
   else if (job.kind === 'ult') { stand({ foes: [5, [7, 2.2], [8, -2.4]] }); await director.preload(job.rec.id); strike = job.rec.peak; tail = 1.4; }
@@ -102,7 +102,7 @@ async function play(job) {
     for (const g in GROUNDS) { dress(g); renderer.info.reset(); row.g[g] = measure(g); calls = Math.max(calls, renderer.info.render.calls); tris = Math.max(tris, renderer.info.render.triangles);
       if (g === 'pale') { const s = Math.sqrt(row.g[g].area) * row.g[g].con; if (s > best) { best = s; peak = { t: row.t, shade: shadowOf(g) }; frames.length = 0; frames.push(k); } }
       if (job.keep) { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(flat, 0, 0); (row.pic ??= {})[g] = c; } }
-    const st = vfx.fxStats; parts = Math.max(parts, st.glow + st.soft + st.sparks + st.forms); rows.push(row); k++;
+    const st = vfx.fxStats; parts = Math.max(parts, st.glow + st.soft + st.sparks + st.forms + (st.volumes ?? 0)); rows.push(row); k++;
   }
   if (job.rec) { director.handle({ type: 'ult', op: 'end', src: 'c1', id: job.rec.id }); for (let i = 0; i < 90; i++) director.update(1 / 15); }
   if (job.keep) { const r = rows.reduce((a, b) => { const s = (x) => ['dark', 'pale', 'green'].reduce((n, g) => n + Math.sqrt(x.g[g].area) * x.g[g].con, 0); return s(b) > s(a) ? b : a; }); lastOf[job.key] = job.keep === 'all' ? rows.map((x) => x.pic) : [r.pic]; for (const x of rows) delete x.pic; }
