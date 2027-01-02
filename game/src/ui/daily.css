@@ -4,12 +4,11 @@
 .dl[hidden] { display: none; }
 .dl .ae-x { margin-left: auto; }
 .dl-x { width: 16px; height: 16px; background: linear-gradient(45deg, #0000 44%, currentColor 44% 56%, #0000 56%), linear-gradient(-45deg, #0000 44%, currentColor 44% 56%, #0000 56%); }
-.dl-body { overflow: auto; min-height: 0; padding: 20px; display: grid; gap: 16px; grid-template-columns: 1.05fr 1fr 1fr; align-items: start; font: 14px/1.45 var(--sans); }
-.dl-week { grid-column: 1; grid-row: 1 / span 2; }
-.dl-tasks { grid-column: 2 / -1; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.dl-back { grid-column: 1 / -1; }
+.dl-body { overflow: auto; min-height: 0; padding: 20px; display: grid; gap: 16px; grid-template-columns: 1.05fr 2fr; align-items: start; font: 14px/1.45 var(--sans); }
+.dl-side, .dl-main { display: grid; gap: inherit; min-width: 0; }
+.dl-tasks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .dl-note { position: relative; padding: 18px 16px 14px; color: #2a1a0c; background: var(--paper) 0 0 / var(--grain), #e6d8b2; box-shadow: 0 1px 0 #fff6, 0 4px 9px #000a;
-  clip-path: none; }
+ }
 .dl-note::before { content: ''; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -4px; background: var(--nail) 50% / 9px 9px no-repeat; }
 #ui .dl-note :is(h3, h4, p) { margin: 0; color: inherit; text-shadow: none; letter-spacing: 0; text-transform: none; }
 #ui .dl-note h3 { font: 600 27px/1.15 var(--serif); }
@@ -27,11 +26,12 @@
 .dl-days .is-rest i::after { content: ''; position: absolute; left: 18%; right: 18%; top: calc(50% - 1.5px); height: 3px; background: #6b5230; }
 #ui .dl-under { min-height: 3em; }
 #ui .dl-take { width: 100%; min-height: 48px; margin-top: 12px; white-space: normal; }
-#ui .dl-taken { margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid #8a6f4888; font: 600 17px/1.3 var(--serif); }
+#ui .dl-note .dl-taken { margin-top: 12px; padding: 12px 0 2px; border-top: 1px solid #8a6f4888; font: 600 17px/1.3 var(--serif); }
 .dl-task { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; padding: 15px 14px 10px; }
 .dl-task strong { font: 600 15px/1.3 var(--sans); } #ui .dl-task p { font-size: 13px; color: #5a4226; }
 .dl-box { position: relative; width: 22px; height: 22px; border: 1.5px solid #6b5230; }
-.dl-count { font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dl-count { display: grid; gap: 4px; justify-items: end; font: 13px/1 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dl-count b { font-weight: 600; } .dl-count small { font-size: 13px; color: #5a4226; }
 .dl-task.is-done { background-blend-mode: multiply; background-color: #cfc19c; }
 .dl-back.is-read { background-color: #ddcda2; }
 
@@ -40,9 +40,10 @@
 #ui .dl-tag span { position: relative; display: block; padding: 11px 10px 5px; font: 600 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: #2a1a0c; background: var(--nail) 50% 2px / 8px 8px no-repeat, var(--paper) 0 0 / var(--grain), #e6d8b2; box-shadow: 0 2px 5px #0009; rotate: -2deg; }
 #ui .dl-tag:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 #ui .dl-tag[hidden], #ui.in-combat .dl-tag, #ui:has(.ae-moments > *) .dl-tag, #ui:has(.bossbar.is-on) .dl-tag { display: none; }
-
-@media (max-width: 720px) { .dl-body { grid-template-columns: 1fr 1fr; padding: 12px; gap: 12px; } .dl-week, .dl-tasks, .dl-back { grid-column: 1 / -1; grid-row: auto; } }
-@media (max-width: 420px) { .dl-body { grid-template-columns: 1fr; } .dl-note { grid-column: 1 !important; } }
+/* on a phone every lower corner is a control: the tag hangs at the top, left of Map and More */
+#ui.is-touch .dl-tag { top: calc(var(--touch-top) + var(--touch-map-height) + 15px); bottom: auto; right: calc(var(--touch-right) + 100px); }
+@media (orientation: landscape) { #ui.is-touch .dl-tag { top: var(--touch-top); right: calc(var(--touch-right) + var(--touch-map-width) + 106px); } }
+@media (max-width: 720px) { .dl-body { grid-template-columns: 1fr; padding: 12px; gap: 12px; } }
 /* a phone on its side: the week and the tasks side by side in one look, the rest a short scroll below */
 @media (max-height: 480px) and (min-width: 600px) {
   .dl { width: calc(100vw - 24px - var(--sal) - var(--sar)); max-height: calc(100dvh - 16px); }

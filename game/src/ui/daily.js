@@ -38,18 +38,19 @@ export function mount(ui) {
     if (d.taken) took = false;
     const turnOver = d.page && !d.page.text ? h('button', { type: 'button', class: 'ae-btn ae-btn--sm', 'data-key': 'read' }, 'Turn it over') : null;
     if (turnOver) turnOver.onclick = () => send('read');
-    body.replaceChildren(
+    body.replaceChildren(h('div', { class: 'dl-side' },
       note('dl-week',
         h('h3', null, runText(d.streak)),
         h('ol', { class: 'dl-days' }, d.week.map((w, i) => h('li', { class: `is-${w.state}`, 'aria-label': `${DAYS[i]}: ${SAY[w.state]}` }, h('b', { 'aria-hidden': 'true' }, DAYS[i].slice(0, 2)), h('i', { 'aria-hidden': 'true' })))),
         h('p', { class: 'dl-under' }, underWeek(d)),
         d.taken ? h('p', { class: 'dl-taken', role: 'status' }, 'Today’s gift is yours.') : take),
+      note('dl-tomorrow', h('h4', null, 'Tomorrow'), h('p', null, `${d.tomorrow.gift[0].toUpperCase()}${d.tomorrow.gift.slice(1)}. ${d.tomorrow.offer}`), h('p', { class: 'dl-small' }, `On the back: a page about ${d.tomorrow.page.replace(/^The /, 'the ')}.`))),
+      h('div', { class: 'dl-main' },
       h('ol', { class: 'dl-tasks', 'aria-label': 'Today’s three tasks' }, d.tasks.map((t) => h('li', { class: `dl-note dl-task${t.n >= t.of ? ' is-done' : ''}` },
         h('i', { class: 'dl-box', 'aria-hidden': 'true' }), h('div', null, h('strong', null, t.text), h('p', null, t.n >= t.of ? 'Done, and paid.' : t.why)),
-        h('span', { class: 'dl-count' }, t.n >= t.of ? '' : t.of > 1 ? `${t.n} of ${t.of}` : `${d.pay} coins`)))),
-      note('dl-today', h('h4', null, 'Today'), h('p', null, d.offer.text, d.taken ? ' They know you have been by.' : ' Take the gift first, and they will honour it.'), h('p', { class: 'dl-small' }, `Each task pays ${d.pay} coins. The offer comes round every third day.`), !left || !d.hint ? null : h('p', { class: 'dl-small' }, d.hint)),
-      note('dl-tomorrow', h('h4', null, 'Tomorrow'), h('p', null, `${d.tomorrow.gift[0].toUpperCase()}${d.tomorrow.gift.slice(1)}. ${d.tomorrow.offer}`), h('p', { class: 'dl-small' }, `On the back: a page about ${d.tomorrow.page.replace(/^The /, 'the ')}.`)),
-      note(`dl-back${d.page?.text ? ' is-read' : ''}`, h('h4', null, d.page ? d.page.title : 'On the back'), d.page?.text ? h('p', null, d.page.text) : d.page ? turnOver : h('p', null, 'There is writing on the other side. Finish the three and turn it over.')),
+        h('span', { class: 'dl-count' }, t.n >= t.of ? null : t.of > 1 ? h('b', null, `${t.n} of ${t.of}`) : null, t.n >= t.of ? null : h('small', null, `${d.pay} coins`))))),
+      note('dl-today', h('h4', null, 'Today'), h('p', null, d.offer.text, d.taken ? ' They know you have been by.' : ' Take the gift first, and they will honour it.'), h('p', { class: 'dl-small' }, 'The offer comes round every third day.'), !left || !d.hint ? null : h('p', { class: 'dl-small' }, d.hint)),
+      note(`dl-back${d.page?.text ? ' is-read' : ''}`, h('h4', null, d.page ? d.page.title : 'On the back'), d.page?.text ? h('p', null, d.page.text) : d.page ? turnOver : h('p', null, 'There is writing on the other side. Finish the three and turn it over.'))),
     );
     body.scrollTop = at;
     if (focus) ([...body.querySelectorAll('[data-key]')].find((b) => b.dataset.key === focus) ?? win).focus({ preventScroll: true });
