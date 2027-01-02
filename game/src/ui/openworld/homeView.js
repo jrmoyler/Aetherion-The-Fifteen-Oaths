@@ -46,3 +46,5 @@ export function tradesView(you, { chosen = null, pos = null } = {}) {
     teacher: h.here?.teacher ?? null, whose: post?.by ?? null,
   };
 }
+/** What is said when a trade is risen in, or ground is given. */
+export const homeNews = (e) => (e.type === 'trade-rank' ? { kind: 'quest', kicker: TRADES[e.trade]?.name ?? 'Your trade', title: TRADE_RANKS[e.rank]?.name ?? '', sub: TRADE_RANKS[e.rank]?.gives ?? '' } : { kind: 'chapter', kicker: 'A home of your own', title: HOMES[e.oath].form, sub: `In ${realmName(e.oath)}. It is yours for good.` });

@@ -7,7 +7,7 @@ import * as home from '../../../../shared/sim/home.js';
 import { WORK, batchPlan } from '../../../../shared/trades.js';
 import { objectAction } from '../openworldView.js';
 import { HINTS, nextHint } from './hints.js';
-import { furnishingView, homeView, tradesView } from './homeView.js';
+import { furnishingView, homeNews, homeView, tradesView } from './homeView.js';
 
 function world(lvl = 5) {
   const sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e12, clock: () => 1.7e12 }); sim.addPlayer('p1', { t: 'hello', name: 'Rowan', oath: 'oath-04', cls: 'ninja' });
@@ -37,3 +37,4 @@ test('the prompt at a yard and at a home, and the words that come once', () => {
   const calm = { materials: {}, kits: 0, camps: 0, suspicion: 0, foreign: 0, level: 5, homes: 0, lessons: 0, yard: 'oath-04' }, told = new Set(); assert.equal(nextHint(calm, told).id, 'yard-home'); told.add('yard-home'); assert.equal(nextHint(calm, told).id, 'yard-work'); assert.equal(nextHint({ ...calm, yard: null, homes: 1, atHome: true, pieces: 0 }, told).id, 'furnish'); assert.ok(HINTS.length);
 });
 test('no home, no word from the realm: nothing breaks', () => { for (const y of [null, {}, { home: { homes: {} } }]) { homeView(y); furnishingView(y); tradesView(y); } });
+test('good news is told in whole words', () => { for (const e of [{ type: 'trade-rank', trade: '04-a', rank: 1, oath: 'oath-04' }, { type: 'home', op: 'claim', oath: 'oath-09' }]) { const n = homeNews(e); assert.ok(n.title && n.sub && n.kicker); assert.doesNotMatch(JSON.stringify(n), /undefined/); } });

@@ -4,8 +4,6 @@ import { kilnCommand } from '../kilnCommand.js';
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
-import { HOMES, realmName } from '@shared/homes.js';
-import { TRADES, TRADE_RANKS } from '@shared/trades.js';
 import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
@@ -122,8 +120,7 @@ export function createOpenWorldUI(ui) {
   }, true);
   ctx.bus.on('net:ev', (payload) => {
     const e = payload?.e ?? payload; if (!gs.inGame || !gs.isSelf(e?.id)) return;
-    if (e.type === 'trade-rank') ui.notify?.celebrate?.({ kind: 'quest', kicker: TRADES[e.trade]?.name ?? 'Your trade', title: TRADE_RANKS[e.rank]?.name ?? '', sub: TRADE_RANKS[e.rank]?.gives ?? '' });
-    else if (e.type === 'home' && e.op === 'claim') ui.notify?.celebrate?.({ kind: 'chapter', kicker: 'A home of your own', title: HOMES[e.oath].form, sub: `In ${realmName(e.oath)}. It is yours for good.`, oath: OATH_BY_ID[e.oath] });
+    if (e.type === 'trade-rank' || (e.type === 'home' && e.op === 'claim')) import('./screens.js').then((m) => ui.notify?.celebrate?.({ ...m.homeNews(e), oath: OATH_BY_ID[e.oath] })); // its words wait with the screens, out of the title
   });
 
   // ---------- pitching

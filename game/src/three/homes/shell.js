@@ -5,7 +5,11 @@ import { M, rosette } from '../architecture/kit.js';
 
 export const PI = Math.PI, H = PI / 2;
 export const GLASS = M('glass.tinted', { tint: '#a9bcc0' }), WOOD = M('wood.weathered', { tint: '#7a5c3e' }), LINEN = M('cloth.banner', { tint: '#e6dac2' }), LEAF = M('foliage.leaves', { tint: '#5f7c3c' }), IRON = M('metal.iron', { tint: '#4a4a4c' }), SOOT = M('stone.basalt', { tint: '#1a1817' });
-export const woodOf = (S) => S.M.wood ?? WOOD, leafOf = (S) => S.M.leaves ?? LEAF, houseOf = (S) => S.M.house ?? S.M.wall, foundOf = (S) => S.M.found ?? S.M.border ?? S.M.wall, linenOf = (S) => S.M.linen ?? LINEN;
+// Rooms are limewashed in a tint of their own realm, and furniture is never as dark as the timber of a dark town: a home reads warm by its own fire.
+const LIME = ['#c8a488', '#cdd3d4', '#c4c0cc', '#ddd4c0', '#d3b690', '#e0d1b2', '#c09a6e', '#c0c3ae', '#e4dbc8', '#babbd0', '#cfccc5', '#d8b398', '#dccfba', '#bac0be', '#bab6ae'].map((tint) => M('plaster.lime', { tint }));
+const limeOf = (S) => LIME[+S.meta.id.slice(5) - 1];
+const pale = (S) => { const t = /#(..)(..)(..)/.exec(S.M.wood ?? ''); return t && parseInt(t[1], 16) + parseInt(t[2], 16) + parseInt(t[3], 16) > 225; };
+export const woodOf = (S) => (pale(S) ? S.M.wood : WOOD), leafOf = (S) => S.M.leaves ?? LEAF, houseOf = (S) => S.M.house ?? S.M.wall, foundOf = (S) => S.M.found ?? S.M.border ?? S.M.wall, linenOf = (S) => S.M.linen ?? LINEN;
 /** Work in a frame set down at (x, y, z) and turned. */
 export function at(S, x, y, z, ry, fn) { S.F.push(x, y, z, ry); fn(); S.F.pop(); }
 /** Inner corners of the room, front left first, counter-clockwise seen from above, so that local +z of each side is outdoors. */
@@ -29,6 +33,8 @@ function wall(S, a, b, holes, { H: tall, mat, trim, base, ext }) {
       }
     }
     run(-ext, L + ext, tall - .16, tall + .02, trim, .1, .06);
+    const coat = (x0, x1, y0, y1) => { if (x1 - x0 > .05 && y1 - y0 > .05) B.box(lime, (x0 + x1) / 2, y0, -.012, x1 - x0, y1 - y0, .03); }, lime = limeOf(S), top = tall - .2;
+    for (let i = 0; i < cuts.length; i += 2) coat(Math.max(0, cuts[i]), Math.min(L, cuts[i + 1]), .42, top); for (const o of holes) { coat(o.x - o.w / 2, o.x + o.w / 2, .42, o.y0 - .1); coat(o.x - o.w / 2, o.x + o.w / 2, o.y1 + .13, top); }
     // A blind wall still shows how it stands: posts between two courses, and slots that let the room breathe.
     if (!holes.length && L > 4.5) {
       const n = Math.round(L / 2.3); for (let i = 0; i <= n; i++) { const x = .2 + (L - .4) * i / n; B.box(mat, x, .42, W + .05, .34, tall - .62, .16); B.box(base, x, .42, W + .07, .44, .24, .2); B.box(trim, x, tall - .46, W + .07, .46, .16, .22); }
@@ -67,13 +73,13 @@ export function footing(S, h, { drop, run, deck = false, mat = foundOf(S), top =
   for (const s of [-1, 1]) { const px = x + s * (rampW / 2 + .06); B.prism(mat, [[-.05, .2], [run, .2 - low], [run, -low - 1.5], [-.05, -low - 1.5]], px, 0, hd, .18, { vertical: true, ry: -H }); if (low > 1.1) { const n = Math.ceil(run / 2.2); for (let i = 0; i <= n; i++) { const t = i / n; B.cyl(rail, px, .15 - low * t, hd + run * t, .04, .04, .85, 6); } B.beam(rail, [px, 1, hd], [px, 1 - low, hd + run], .07); S.col.ramp(px, hd + run / 2, .1, run / 2, 0, 1, 1 - low); } }
 }
 /** Floor laid inside, and the ceiling with its beams. open: [x, z, w, d] left out of the ceiling for a lantern or a dome. */
-export function inside(S, h, { floor = woodOf(S), ceil = houseOf(S), beams = woodOf(S), open = null } = {}) {
+export function inside(S, h, { floor = woodOf(S), ceil = limeOf(S), beams = woodOf(S), open = null } = {}) {
   const { b: B } = S, [x0, z0, x1, z1] = spanOf(h), w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, round = !Array.isArray(h.room), W = WALL;
-  if (round) { B.cyl(floor, h.room.x, 0, h.room.z, h.room.r + .02, h.room.r + .02, .03, 8, { a0: PI / 8 }); B.ring(S.M.inlay, h.room.x, .031, h.room.z, h.room.r - .85, h.room.r - .72, .004, 8, { a0: PI / 8 }); }
+  if (round) { B.cyl(ceil, h.room.x, h.h - .05, h.room.z, h.room.r + .05, h.room.r + .05, .04, 8, { a0: PI / 8 }); B.cyl(floor, h.room.x, 0, h.room.z, h.room.r + .02, h.room.r + .02, .03, 8, { a0: PI / 8 }); B.ring(S.M.inlay, h.room.x, .031, h.room.z, h.room.r - .85, h.room.r - .72, .004, 8, { a0: PI / 8 }); }
   else { B.box(floor, cx, 0, cz, w + .04, .03, d + .04); for (const [x, z, sx, sz] of [[cx, z0 + .5, w - .9, .1], [cx, z1 - .5, w - .9, .1], [x0 + .5, cz, .1, d - .9], [x1 - .5, cz, .1, d - .9]]) B.box(S.M.inlay, x, .03, z, sx, .004, sz); }
   if (!round) {
-    if (open) { const [ox, oz, ow, od] = open; for (const [ax, az, bx, bz] of [[x0 - W, z0 - W, x1 + W, oz - od / 2], [x0 - W, oz + od / 2, x1 + W, z1 + W], [x0 - W, oz - od / 2, ox - ow / 2, oz + od / 2], [ox + ow / 2, oz - od / 2, x1 + W, oz + od / 2]]) if (bx - ax > .05 && bz - az > .05) B.box(ceil, (ax + bx) / 2, h.h, (az + bz) / 2, bx - ax, .22, bz - az); }
-    else B.box(ceil, cx, h.h, cz, w + W * 2, .22, d + W * 2);
+    if (open) { const [ox, oz, ow, od] = open; for (const [ax, az, bx, bz] of [[x0 - W / 2, z0 - W / 2, x1 + W / 2, oz - od / 2], [x0 - W / 2, oz + od / 2, x1 + W / 2, z1 + W / 2], [x0 - W / 2, oz - od / 2, ox - ow / 2, oz + od / 2], [ox + ow / 2, oz - od / 2, x1 + W / 2, oz + od / 2]]) if (bx - ax > .05 && bz - az > .05) B.box(ceil, (ax + bx) / 2, h.h - .03, (az + bz) / 2, bx - ax, .25, bz - az); }
+    else B.box(ceil, cx, h.h - .03, cz, w + W, .25, d + W);
     const n = Math.max(2, Math.round(w / 2.6)); for (let i = 0; i <= n; i++) { const x = x0 + .1 + (w - .2) * i / n; if (open && Math.abs(x - open[0]) < open[2] / 2) continue; B.box(beams, x, h.h - .2, cz, .2, .2, d); }
   }
   S.col.box(cx, cz, w / 2 + W, d / 2 + W, 0, h.h, h.h + .5);

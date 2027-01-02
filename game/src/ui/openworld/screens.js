@@ -5,3 +5,4 @@ export { createCampScreen } from './campScreen.js';
 export { createPathScreen } from './pathScreen.js';
 export { createHomeScreen } from './homeScreen.js';
 export { createTradesScreen } from './tradesScreen.js';
+export { homeNews } from './homeView.js';
