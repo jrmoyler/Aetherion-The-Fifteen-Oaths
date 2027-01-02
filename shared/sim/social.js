@@ -352,6 +352,7 @@ function duelChallenge(S, p, ref) {
   const q = findPlayer(S, ref);
   if (!q || q === p) return S.sysTo(p, 'No one by that name is in this world.');
   if (!p.alive || !q.alive) return S.sysTo(p, 'Both duellists must be standing.');
+  if (p.hall || q.hall) return S.sysTo(p, 'Not under this roof. The practice yards are outside the gates.');
   if (p.duel || q.duel) return S.sysTo(p, p.duel ? 'You are already duelling.' : `${q.name} is already duelling.`);
   if (dist2(p, q) > DUEL_RANGE * DUEL_RANGE) return S.sysTo(p, `${q.name} is too far away to challenge.`);
   invite(S, p, q, 'duel');
@@ -370,7 +371,7 @@ function duelAccept(S, p, fromId) {
   const inv = takeInvite(S, p, 'duel', fromId);
   if (!inv) return S.sysTo(p, 'That challenge is no longer open.');
   const q = S.players.get(inv.from);
-  if (!q || !q.alive || !p.alive || q.duel || p.duel) return S.sysTo(p, 'The duel cannot begin.');
+  if (!q || !q.alive || !p.alive || q.duel || p.duel || p.hall || q.hall) return S.sysTo(p, 'The duel cannot begin.');
   if (dist2(p, q) > DUEL_RANGE * DUEL_RANGE) return S.sysTo(p, `${q.name} is too far away.`);
   const d = { id: sid(S, 'du'), a: q.id, b: p.id, an: q.name, bn: p.name, x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, r: DUEL_RING, state: 'countdown', at: S.t + DUEL_COUNTDOWN_MS, until: S.t + DUEL_COUNTDOWN_MS + DUEL_MAX_MS };
   S.social.duels.set(d.id, d);

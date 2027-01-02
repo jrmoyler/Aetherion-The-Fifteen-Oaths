@@ -41,7 +41,7 @@ test('a case is heard and may be heard again; the record of a hall may be altere
   use(w, p, 'out0'); assert.equal(p.hall, null); assert.ok(Math.hypot(p.x - door.x, p.z - door.z) < 4); const q = hero(world(), { saved: save }); assert.equal(q.town.heard[2].c0, 1); assert.ok(q.x < 3000, 'nobody wakes in a room that is not there');
   for (const t of casesOf(7)) assert.ok(t.sides.length === 2 && t.text);
 });
-test('two strangers meet in the same room', () => { const w = world(), a = hero(w), b = hero(w, { oath: 'oath-05' }); go(w, a, 50); go(w, b, 50); assert.equal(a.hall, b.hall); assert.equal(a.hall.members.size, 2); use(w, a, 'out1'); assert.equal(b.hall.members.size, 1); });
+test('two strangers meet in the same room', () => { const w = world(), a = hero(w), b = hero(w, { oath: 'oath-05' }); go(w, a, 50); go(w, b, 50); assert.equal(a.hall, b.hall); assert.equal(a.hall.members.size, 2); send(w, a, { t: 'duel', op: 'challenge', target: b.id }); send(w, b, { t: 'duel', op: 'accept', from: a.id }); assert.ok(!a.duel, 'no bouts under a roof'); use(w, a, 'out1'); assert.equal(b.hall.members.size, 1); });
 test('the bench wants the right tool, costs nothing for the wrong one, and pays three times a day', () => {
   const w = world(), p = hero(w); let paid = 0;
   for (const n of [1, 2, 3, 4]) { go(w, p, n + 30); const gold = p.gold; use(w, p, 'bench'); assert.equal(p.gold, gold); const day = p.town.day, J = jobOn(n, day), wrong = Object.keys(TOOLS).find((t) => t !== J.tool); use(w, p, 'rack', wrong); use(w, p, 'bench'); assert.equal(p.gold, gold); use(w, p, 'rack', J.tool); use(w, p, 'bench'); if (p.gold > gold) paid++; use(w, p, 'bench'); use(w, p, 'out0'); }

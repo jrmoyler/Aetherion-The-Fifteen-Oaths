@@ -13,6 +13,8 @@ import { enterRoom, exit } from './dungeons.js';
 import { ground, wayside } from './places.js';
 import { q2 } from './util.js';
 
+import { GROUNDS as WAR_GROUNDS } from '../wars.js';
+
 export const id = 'town';
 const REACH = 4.6, plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), oathOf = (n) => `oath-${String(n).padStart(2, '0')}`;
 const near = (a, b, r) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < r * r, realm = (n) => Number.isInteger(n) && n >= 1 && n <= 15;
@@ -23,7 +25,7 @@ const thingAt = (n, i) => at(TOWN_SPOTS[n].things, i);
 export function init(S) {
   S.roomDoors = []; for (let N = 16; N <= ROOM_LAST; N++) S.roomDoors.push({ N, ...at(TOWN_SPOTS[realmOf(N)].doors, kindOf(N)) });
   // A yard lies on level ground by the road, a short walk out of the gates.
-  const clear = [...S.places.map((t) => ({ x: t.x, z: t.z, r: 70 })), ...S.dungeonDoors.map((d) => ({ x: d.x, z: d.z, r: 40 })), ...[...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })), ...S.storyEncounters.map((c) => ({ x: c.x, z: c.z, r: 50 })), ...S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 17 }))];
+  const clear = [...WAR_GROUNDS.map((g) => ({ x: g.x, z: g.z, r: g.r + 34 })), ...S.places.map((t) => ({ x: t.x, z: t.z, r: 70 })), ...S.dungeonDoors.map((d) => ({ x: d.x, z: d.z, r: 40 })), ...[...(S.sagaSites?.values() ?? [])].map((t) => ({ x: t.x, z: t.z, r: 32 })), ...S.storyEncounters.map((c) => ({ x: c.x, z: c.z, r: 50 })), ...S.wilds.nodes.map((c) => ({ x: c.x, z: c.z, r: 17 }))];
   S.yards = YARDS.map((Y, i) => {
     const n = i + 1, oath = oathOf(n), [cx, cz] = OATH_BY_ID[oath].center, a = Math.atan2(S.places[i * 3].x - cx, S.places[i * 3].z - cz) + .9 * (n % 2 ? 1 : -1), x = cx + Math.sin(a) * 205, z = cz + Math.cos(a) * 205;
     const g = ground(S, n, x, z, clear); if (!g) throw new Error(`No ground for ${Y.name}`);
