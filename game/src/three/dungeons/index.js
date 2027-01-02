@@ -2,6 +2,8 @@
 // (ctx.net you.dungeons.hall), its doors, puzzle and hazards, and the light under a roof. Loaded after the title.
 import * as THREE from 'three';
 import { HALL_X, HALL_Y, originOf, hallAt, roomAt } from '@shared/dungeons.js';
+import { TOWN_SPOTS } from '@shared/town-spots.js';
+import { realmOf, kindOf } from '@shared/town.js';
 import { buildHall, buildPorch } from './hall.js';
 import { createHazards } from './hazards.js';
 import { indoors, KEY_OFFSET } from './mood.js';
@@ -75,14 +77,18 @@ export function initDungeons(ctx) {
   offs.push(ctx.bus.on('net:you', check), ctx.bus.on('net:welcome', check), ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hall' && inside?.ready && e.n === inside.n) hazards?.on(e); }));
   const where = (id) => { const a = id === ctx.net?.selfId ? ctx.actors?.player : ctx.actors?.get?.(id), p = a?.root?.position ?? a?.position; if (!p || !inside) return null; spotAt.x = p.x - inside.o.x; spotAt.z = p.z - inside.o.z; return spotAt; }, spotAt = { x: 0, z: 0 };
 
+  /** Where the street door of room n stands. */
+  const roomDoor = (n) => { const d = TOWN_SPOTS[realmOf(n)].doors, k = kindOf(n) * 4; return { n, x: d[k], y: d[k + 1], z: d[k + 2], ry: d[k + 3] }; };
+  const rooms = Array.from({ length: 45 }, (_, i) => roomDoor(i + 16));
   function surroundings(p) {
-    let near = null, nd = 46;
+    let near = null, nd = 46, rd = 24;
+    for (const d of rooms) { const q = Math.hypot(d.x - p.x, d.z - p.z); if (q < rd) { rd = q; near = d; } }
     for (const d of doors) {
       const q = Math.hypot(d.x - p.x, d.z - p.z); if (q < nd) { nd = q; near = d; }
       if (q < reach && !porches.has(d.n)) { const made = buildPorch(d.n, d.name, { low }); made.group.position.set(d.x, d.y, d.z); made.group.rotation.y = d.ry; mine.add(made.group); ctx.scene.add(made.group); const c = Math.cos(d.ry), s = Math.sin(d.ry), put = (x, z, hw, hd) => box(d.x + x * c + z * s, d.z - x * s + z * c, hw, hd, d.y - 2, d.y + 5, d.ry); made.solids = [put(-2.5, -2, .55, 2.3), put(2.5, -2, .55, 2.3), put(0, -4, 2.6, .6), put(0, -1.1, 2.3, .5)]; porches.set(d.n, made); break; }
       if (q > reach + 60 && porches.has(d.n)) { const made = porches.get(d.n); for (const x of made.solids) ctx.collision?.remove(x); mine.delete(made.group); made.dispose(); porches.delete(d.n); }
     }
-    if (near) prepare(near.n); else if (hall && !inside && !making && nd >= 46 && doors.every((d) => Math.hypot(d.x - p.x, d.z - p.z) > 300)) { hall.dispose(); hazards?.dispose(); mine.delete(hall.group); hall = null; hazards = null; }
+    if (near) prepare(near.n); else if (hall && !inside && !making && nd >= 46 && [...doors, ...rooms].every((d) => Math.hypot(d.x - p.x, d.z - p.z) > 300)) { hall.dispose(); hazards?.dispose(); mine.delete(hall.group); hall = null; hazards = null; }
   }
   offs.push(ctx.addUpdate((dt) => {
     const p = ctx.actors?.player?.position; if (!p) return;
@@ -96,7 +102,7 @@ export function initDungeons(ctx) {
   }, 91));
   check();
   return {
-    doors, prepare, get hall() { return hall; }, get inside() { return inside; },
+    doors, prepare, roomDoor, get hall() { return hall; }, get inside() { return inside; },
     dispose() { stopped = true; for (const off of offs) off?.(); if (inside) goOut(); veil?.remove(); hazards?.dispose(); hall?.dispose(); for (const made of porches.values()) { for (const x of made.solids) ctx.collision?.remove(x); made.dispose(); } porches.clear(); },
   };
 }
