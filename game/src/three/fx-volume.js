@@ -28,7 +28,7 @@ export const STUFF = Object.freeze({
   gale: { albedo: [.7, .76, .74], thick: 2.6, ragged: 1.45, grain: 1, flat: .3, rise: 1.5, out: 1.2, grow: 2.2, life: .8, wind: 1, fall: 0, heat: 0, spin: 5.5, lift: .5 },
   miasma: { albedo: [.16, .25, .07], thick: 3.6, ragged: 1.25, grain: .8, flat: .6, rise: .35, out: 1, grow: 1.9, life: 1.9, wind: .35, fall: 0, heat: .05, spin: .25, lift: .3 },
   cloud: { albedo: [.16, .18, .24], thick: 7, ragged: 1, grain: .6, flat: .5, rise: .9, out: 1.7, grow: 1.8, life: .9, wind: .5, fall: 0, heat: .1, spin: .7, lift: 1 },
-  dark: { albedo: [.022, .016, .034], thick: 5.5, ragged: 2, grain: 1.7, flat: .8, rise: .35, out: -1.9, grow: .55, life: .95, wind: .05, fall: 0, heat: .22, spin: 2.6, lift: .7 },
+  dark: { albedo: [.022, .016, .034], thick: 5.5, ragged: 2, grain: 1.7, flat: .8, rise: .35, out: -1.9, grow: .55, life: .95, wind: .05, fall: 0, heat: .1, spin: 2.6, lift: .7 },
   gore: { albedo: [.2, .012, .016], thick: 8, ragged: 1.35, grain: 1.4, flat: .9, rise: 1.9, out: 2, grow: 1.8, life: .6, wind: .25, fall: 7, heat: 0, spin: 0, lift: .6 },
   haze: { albedo: [.6, .56, .48], thick: 1.5, ragged: 1.45, grain: .9, flat: 1.7, rise: 1.6, out: .35, grow: 1.7, life: .8, wind: .4, fall: 0, heat: .16, spin: 1.4, lift: .5 },
 });

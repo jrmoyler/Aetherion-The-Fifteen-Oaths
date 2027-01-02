@@ -13,6 +13,11 @@ export const FORM = Object.freeze({ flame: 0, crystal: 1, bolt: 2, splash: 3, ro
 /** How a form faces: turned to the camera, standing along its axis from its base, or flat on the ground. */
 /** 1 over snow or dry sand by day, 0 elsewhere; shared by everything that turns deep in colour there. fx-layer.js sets it. */
 export const PALE = { value: 0 };
+/** How pale the ground under a fight is, 0..1. `c` is its colour (linear), `state` the surface sample: ice and frost answer with the rock's colour below them. */
+export function paleOf(c, state, sun = 2, hemi = 1) {
+  const bare = c ? .21 * c.r + .72 * c.g + .07 * c.b : .1, white = Math.min(1, Math.max(state?.snow ?? 0, state?.ice ?? 0) / .45), ground = bare + Math.max(0, .74 - bare) * white;
+  return Math.min(1, Math.max(0, (ground * Math.min(1.3, sun * .55 + hemi * .5) - .22) / .3));
+}
 /** Added to a form's kind: a body wears it, so the fight's rule does not clear it off that body. */
 export const WORN = 100;
 export const FACE = Object.freeze({ camera: 0, axis: 1, ground: 2 });

@@ -22,7 +22,7 @@ import { createFxSystems } from './fx-systems.js';
 import { createStatusMark } from './fx-status.js';
 import { createVolumes } from './fx-volume.js';
 import { moveFacts } from './fx-facts.js';
-import { FACE, FORM, PALE, formRecipe, throwForms } from './fx-forms.js';
+import { FACE, FORM, PALE, formRecipe, paleOf, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
 import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
@@ -73,9 +73,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   let paleAt = -9, pale = 0;
   function paleness() {
     if (clock - paleAt < .4 && clock >= paleAt) return pale; paleAt = clock;
-    const p = ctx.actors?.player?.position, c = p && ctx.surface?.under?.(p.x, p.z)?.colour; if (!c) return pale = 0;
-    const r = Array.isArray(c) ? c : [c.r, c.g, c.b], ground = .21 * r[0] + .72 * r[1] + .07 * r[2], day = (ctx.render?.sun?.intensity ?? 2) * .55 + (ctx.render?.hemi?.intensity ?? 1) * .5;
-    return pale = clamp01((ground * Math.min(1.3, day) - .22) / .3);
+    const p = ctx.actors?.player?.position, c = p && ctx.surface?.under?.(p.x, p.z)?.colour;
+    return pale = c ? paleOf(c, ctx.surface.sample?.(p.x, p.z), ctx.render?.sun?.intensity, ctx.render?.hemi?.intensity) : 0;
   }
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
   const pixelHeight = () => ctx.postprocessing?.field?.y ?? ctx.renderer?.domElement?.height ?? 720;
