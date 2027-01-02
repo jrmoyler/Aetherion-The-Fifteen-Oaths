@@ -259,3 +259,18 @@ Every card and what it became: `docs/upgrades/SIXTEEN_MORE.md`. Worth knowing be
 - **Hits:** bodies are dressed while they fade in (transparent, no depth write), so find veils by additive blending, never by `transparent`.
 - **Effects:** `PALE` (`fx-forms.js`) is 1 on snow, ice and sand by day; a new light effect goes through `fxGlow`. Never patch a material whose cache key contains `|body-kept`. Score moves with `game/qa/fx-score.mjs`.
 - **A live check** must strike first: an idle new hero is not attacked by Vahl. Use Vite's `resolvedUrls`, never a fixed port.
+
+## The approved canon (2 Jan 2027)
+What is built, partly built and missing: `docs/canon/README.md` and its seven ledgers. Worth knowing before you touch these:
+- **Full check:** server tests, client tests, `node server/test/complete.mjs` with and without `--melee`, `hud-clear.browser.mjs`, `release-size.mjs`. A bare copy of the tree fails 36 client tests: they need git history and `runtime/ability-matrix/node_modules`.
+- **Sites:** everything that stands outdoors is claimed in `ground-claims.test.js`, on several seeds and with `campaign: 'shared'`, which moves places. After moving any, run `node tools/world/standing.mjs`. World objects need ids of their own: `S.nextId` staggers the mobs.
+- **Dungeon halls** lie at x > 3000; use `offMap()`.
+- **Bosses:** a new move needs a picture (`LIKE` in `painted-icons.js`) and the count in `kiln-assets.test.mjs`. Changed animals and machines are in `shared/own-bodies.js` and count as the kind they replace.
+- **People:** quartermaster, trainer, warden and artisan names differ by world; never write them into a tale. Named givers' bodies are held by `cast.test.mjs`.
+- **State:** wars are `p.wars`/`you.wars` (`you.war` is the older zone). Lands, wars, halls and troubled yards are kept with the world by `server/lib/worlds.js`. Carts and cars run on the server's clock.
+- **Holds** on a hero go through `controlled()` in `shared/sim/control.js`.
+- **HUD:** anything new is checked with `hud-clear` and looked at upright at 402x714. While a home is arranged (`is-arranging`) the other cards step aside.
+- **Chunks:** small tables of the lived-in world join `LIVED_IN` in `vite.config.js`.
+- **Size limits** moved a little in January 2027. The owner's rule: the game must load and play on every device. The title's own limit stayed.
+- **First use** of a spell or mount is rehearsed by `first-use.js`, so it does not stop the game. Not yet proven on a phone.
+- **Offline commands for checks:** `/home`, `/hall`, `/place`, `/meet`, `/rite`, `/divert`, `/level`, `/war skip`, `/war breach`.
