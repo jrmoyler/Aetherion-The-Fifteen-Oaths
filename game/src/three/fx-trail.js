@@ -212,11 +212,14 @@ const RIBBON_VERTEX = /* glsl */`
   varying float vSide;
   varying float vU;
   varying vec3 vViewPos;
+  uniform float uMode;
   void main() {
     vAge = aAge; vSide = aSide; vU = aU;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vViewPos = -mv.xyz;
     gl_Position = projectionMatrix * mv;
+    // The head of a swing runs on behind the very body it lands on. A weapon's cut is judged .7 m nearer the eye than it is, so it crosses that body in sight; what is well behind the hero stays behind.
+    if (uMode < .5 && mv.z < -1.4) { vec4 near = projectionMatrix * vec4(mv.xy, mv.z + .7, 1.0); gl_Position.z = near.z / near.w * gl_Position.w; }
   }`;
 const RIBBON_FRAGMENT = /* glsl */`
   uniform vec3 uCore;
@@ -261,8 +264,8 @@ const RIBBON_FRAGMENT = /* glsl */`
     vec3 cut = torn(edge); float u = vU, t = 1.0 - uOpacity, z = uStyle * 7.0, f = u - edge * .22, g = u + edge * .13;
     float n = rn(vec2(f * 9.0 - t * 1.6 + z, edge * 3.2 + uStyle)) * .6 + rn(vec2(f * 24.0 - t * 3.0 + 3.0, edge * 7.0 + uStyle)) * .4;
     float o = rn(vec2(g * 13.0 - t * 1.6 + z + 9.0, edge * 3.0 + uStyle)) * .65 + rn(vec2(g * 31.0 - t * 3.0, edge * 6.0)) * .35;
-    float beyond = smoothstep(.8, .83, edge), gone = .2 + .95 * t;
-    float m = n * 1.05 + edge * .7 - .42 * (1.0 - smoothstep(.1, .95, u)) - .2 + .1 * (min(cut.x, 1.3) - 1.0);
+    float beyond = smoothstep(.8, .83, edge), gone = .12 + 1.05 * pow(t, 1.35);
+    float m = n * 1.05 + edge * .7 - .34 * (1.0 - smoothstep(.05, .8, u)) - .2 + .1 * (min(cut.x, 1.3) - 1.0);
     m = mix(m, min(m, o * 1.15 - (edge - .8) * 1.9 - .16 - .1 * smoothstep(.7, 1.0, u)), beyond); // a flake runs to a point as it leaves the steel
     float bite = max(.07, fwidth(m)), a = smoothstep(gone, gone + bite, m);
     vec3 col = mix(uMid * .5 + uRim * .22, uMid, .3 + .7 * smoothstep(.08, .42, edge + (n - .5) * .7));
