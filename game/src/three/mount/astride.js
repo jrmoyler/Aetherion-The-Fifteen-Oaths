@@ -17,6 +17,20 @@ const SEAT = [
   ['shoulder', 'upperarm', 'spine2', null], ['upperarm', 'forearm', 'shoulder', [.3, -1, .34]], ['forearm', 'hand', 'upperarm', [-.34, -.2, 1]], ['hand', 'fingers.01', 'forearm', [-.12, -.34, 1]],
 ];
 
+/** Standing on a deck: feet apart and flat, knees soft, both hands on the rail. */
+const STAND = [
+  ['spine', 'spine1', null, [0, 1, .03]], ['spine1', 'spine2', 'spine', [0, 1, .08]], ['spine2', 'neck', 'spine1', [0, 1, .02]],
+  ['thigh', 'shin', 'hips', [.2, -1, .16]], ['shin', 'foot', 'thigh', [.04, -1, -.2]], ['foot', 'toe', 'shin', [.2, -.3, 1]],
+  ['shoulder', 'upperarm', 'spine2', null], ['upperarm', 'forearm', 'shoulder', [.34, -1, .5]], ['forearm', 'hand', 'upperarm', [-.1, -.1, 1]], ['hand', 'fingers.01', 'forearm', [-.05, -.34, 1]],
+];
+/** In a seat: thighs level, shins down, hands resting ahead. */
+const CHAIR = [
+  ['spine', 'spine1', null, [0, 1, -.06]], ['spine1', 'spine2', 'spine', [0, 1, .02]], ['spine2', 'neck', 'spine1', [0, 1, .02]],
+  ['thigh', 'shin', 'hips', [.2, -.1, 1]], ['shin', 'foot', 'thigh', [.02, -1, .12]], ['foot', 'toe', 'shin', [.1, -.2, 1]],
+  ['shoulder', 'upperarm', 'spine2', null], ['upperarm', 'forearm', 'shoulder', [.26, -1, .28]], ['forearm', 'hand', 'upperarm', [-.16, -.14, 1]], ['hand', 'fingers.01', 'forearm', [-.05, -.3, 1]],
+];
+const POSES = { glide: HANG, ride: SEAT, stand: STAND, sit: CHAIR };
+
 /**
  * A long skirt in the saddle. The take it comes from is sat on the ground, with the cloth spread flat around it. Here it
  * lies over the thighs in front, falls outside the legs at the sides and goes over the rump behind. `out` is the way a
@@ -29,7 +43,7 @@ export function drape(out, i) {
 }
 
 /**
- * Pose `body` for travel: 'ride' in the saddle, 'glide' under the wing. Returns `{ hold(on, drive), release() }`;
+ * Pose `body` for travel: 'ride' in the saddle, 'stand' on a deck, 'sit' in a seat, 'glide' under the wing. Returns `{ hold(on, drive), release() }`;
  * `drive` is 0 at rest, 1 at full pace. Hands close on the reins or the bar.
  */
 export function travelPose(body, mode) {
@@ -43,7 +57,7 @@ export function travelPose(body, mode) {
   // The hips' parent never turns in these rigs, so what the bind pose says of the hips is their local turn too.
   const above = hips.parent?.isBone ? rest(hips.parent)?.q ?? new Quaternion() : new Quaternion();
   tracks.push({ bone: hips, q: above.clone().invert().multiply(base.q) });
-  for (const [name, next, from, way] of mode === 'glide' ? HANG : SEAT) for (const side of ['thigh', 'shin', 'foot', 'shoulder', 'upperarm', 'forearm', 'hand'].includes(name) ? ['L', 'R'] : ['']) {
+  for (const [name, next, from, way] of POSES[mode] ?? SEAT) for (const side of ['thigh', 'shin', 'foot', 'shoulder', 'upperarm', 'forearm', 'hand'].includes(name) ? ['L', 'R'] : ['']) {
     const tag = (n) => (n === 'hips' || n?.startsWith('spine') || n === 'neck' ? n : n && `${n}.${side}`), bone = get(tag(name)), tip = get(tag(next));
     if (!bone || !tip) continue;
     const a = rest(bone), b = rest(tip), parent = world.get(tag(from) ?? 'hips'); if (!a || !b || !parent) continue;
@@ -52,7 +66,7 @@ export function travelPose(body, mode) {
     world.set(tag(name), q);
     tracks.push({ bone, q: parent.clone().invert().multiply(q), name });
   }
-  if (mode === 'ride') for (const first of skeleton.bones) {
+  if (mode === 'ride' || mode === 'sit') for (const first of skeleton.bones) {
     const chain = /^(robe|panel)_(\d+)\.?01$/.exec(first.name); if (!chain) continue;
     const links = [first, ...['02', '03'].map((n) => skeleton.bones.find((b) => b.name === loader(`${chain[1]}_${chain[2]}.${n}`) || b.name === `${chain[1]}_${chain[2]}.${n}`))].filter(Boolean), rests = links.map(rest);
     if (links.length < 2 || rests.some((r) => !r)) continue;

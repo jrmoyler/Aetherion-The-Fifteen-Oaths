@@ -210,3 +210,18 @@ test('a yard left for hours goes to its mending, and nonsense in the kept world 
     const b = world({ now: () => w.S.serverTime() + 1000, regional: bad }); b.run(500); assert.ok(b.S.world.active.length <= 1); assert.equal(b.S.trade.closed.length, 0);
   }
 });
+
+test('an event touches the country: won it mends the realm\'s habitat, lost it wears it, and both outlive a restart', async () => {
+  const { WEAR_MAX, bandSize } = await import('../../shared/beasts.js'), { finishEvent } = await import('../../shared/sim/regional.js');
+  const now = () => 1.79e12, sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now }), S = sim._S;
+  for (const [oath, ok] of [['oath-02', true], ['oath-07', false]]) {
+    const r = S.beasts.realms[oath]; r.h = { ...r.h, wear: 30, rest: 0, forage: 50 }; const ev = startEvent(S, 'surge', oath);
+    S.world.active.splice(S.world.active.indexOf(ev), 1); finishEvent(S, ev, ok);
+    assert.equal(r.h.wear, ok ? 0 : WEAR_MAX); assert.equal(r.care.pub.stage, ok ? 'well' : 'worn'); assert.equal(r.h.forage, ok ? 70 : 50);
+    assert.ok(bandSize(3, r.h) >= 1 && bandSize(3, { ...r.h, forage: 0 }) >= 1, 'never to nothing');
+  }
+  const kept = JSON.parse(JSON.stringify(sim.regional())), T = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, regional: kept })._S;
+  for (const o of ['oath-02', 'oath-07']) assert.deepEqual(T.beasts.realms[o].h, S.beasts.realms[o].h);
+  const U = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, now, regional: { ...kept, land: { 'oath-02': [1, 'x'], 'oath-07': [500, 0, 0, 0, 0], __proto__: [1] } } })._S;
+  assert.ok(Object.values(U.beasts.realms).every((r) => r.h.forage <= 100 && Number.isInteger(r.h.wear)));
+});

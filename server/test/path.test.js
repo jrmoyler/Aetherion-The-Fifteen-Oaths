@@ -202,7 +202,7 @@ const PROOF = {
   'craft-5': (w) => { const a = w.p.stats.power; w.grant('craft-5'); return w.p.stats.power > a; },
   'road-2': (w) => { const n = [...w.S.ents.values()].find((e) => e.role === 'quartermaster'), a = w.S.price(w.p, n, 1000); w.grant('road-2'); return w.S.price(w.p, n, 1000) < a; },
   'road-3': (w) => { const back = (g) => { const v = world(); if (g) v.grant('road-3'); v.p.combatUntil = 0; v.p.hp = 1; v.run(1); return v.p.hp / v.p.mhp; }; return back(true) > back(false); },
-  'road-5': (w) => { w.grant('road-5'); applyStatus(w.S, w.p, 'root', 3, 1); const u = hasStatus(w.p, 'root').until; w.run(0.4); return hasStatus(w.p, 'root').until < u - 700; },
+  'road-5': (w) => { w.grant('road-5'); applyStatus(w.S, w.p, 'root', 2, 1); const u = hasStatus(w.p, 'root').until; w.run(0.4); return hasStatus(w.p, 'root').until < u - 467; },
   'ruin-2': (w) => { w.grant('ruin-2'); const m = w.foe(3); dealDamage(w.S, w.p, m, 5, null, 'basic/x'); return near(hasStatus(m, 'weaken')?.mag, 0.08); },
   'ruin-3': (w) => { w.grant('ruin-3'); path.kill(w.S, w.p, w.foe(3)); return !!hasStatus(w.p, 'empower'); },
   'ruin-5': (w) => { const a = w.p.stats.crit; w.grant('ruin-5'); return w.p.stats.crit > a; },

@@ -1,8 +1,9 @@
 // How well every move can be seen, by number. From game/: node qa/fx-score.mjs OUT.json [words]
 // Plays each technique, Oath strike and shot, hit, status, creature blow, finale and ultimate on qa/fx-score-stage.js over dark,
 // pale and busy green ground and measures what it changes in the picture: lit share of the view (area, %), strength of its
-// clearest quarter in OKLab (con), share blown to white, share of the foe it hides, and how long it stays visible.
-// SETS=tech,strike,closer,shot,hit,crit,react,erupt,lane,cone,spit,claw,brew,status,finale,ult  ONLY=ids  Q=tier  W=240  CALM=1  OTHER=1 (a teammate's)
+// clearest quarter in OKLab (con), share blown to white, how long it stays visible (flight included), and how much of the foe
+// it hides: he is repainted, and what no longer changes on the screen is hidden. What only stands behind him does not count.
+// SETS=tech,strike,closer,shot,hit,crit,react,erupt,lane,cone,spit,claw,brew,status,finale,ult  ONLY=ids  Q=tier  W=240  CALM=1  FLASH=0..1  OTHER=1 (a teammate's)
 // FROM / TO cut the list into parts; results are merged into OUT.json by move. SHEET=file keeps pictures (KEEP=all: every moment).
 // CHROMIUM names the browser, VITE_CACHE_DIR the dev server's cache. `verdict()` is what "weak" means.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { ABILITIES_BY_OATH, KITS } from '../../shared/abilities.js';
 import { STATUS_FX } from '../src/three/fx-palette.js';
 
 export const ELEMENTS = ['fire', 'frost', 'storm', 'water', 'earth', 'wind', 'nature', 'poison', 'light', 'cosmic', 'shadow', 'blood', 'arcane', 'time', 'tech'];
-const FLOOR = { con: .2, area: .6, time: .25, blown: .4, hide: .75 };
+const FLOOR = { con: .2, area: .6, time: .25, blown: .4, hide: .5 };
 /** One move's row: its worst ground, and what is wrong there. */
 export function verdict(r) {
   const why = [], out = { key: r.key, el: r.el, shape: r.shape }; let worst = 9;
@@ -18,7 +19,7 @@ export function verdict(r) {
   for (const g of ['dark', 'pale', 'green']) {
     const after = r.rows.filter((x) => x.t >= r.strike - .1), peak = after.reduce((a, b) => (Math.sqrt(b.g[g].area) * b.g[g].con > Math.sqrt(a.g[g].area) * a.g[g].con ? b : a), after[0]), p = peak.g[g];
     let time = 0; for (let i = 1; i < r.rows.length; i++) { const a = r.rows[i - 1], b = r.rows[i]; if (a.g[g].area > .2 && a.g[g].con > .12) time += b.t - a.t; }
-    const hide = after.length ? after.reduce((s, x) => s + x.g[g].foe, 0) / after.length : 0, s = Math.sqrt(p.area) * p.con; worst = Math.min(worst, s);
+    const hide = after[0]?.sight != null ? 1 - after.reduce((s, x) => s + (x.sight ?? 1), 0) / after.length : after.length ? after.reduce((s, x) => s + x.g[g].foe, 0) / after.length : 0, s = Math.sqrt(p.area) * p.con; worst = Math.min(worst, s);
     out[g] = { con: p.con, area: p.area, time: +time.toFixed(2), blown: p.blown, hide: +hide.toFixed(2), s: +s.toFixed(2) };
     if (p.con < FLOOR.con) why.push(`${g}: faint ${p.con}`); if (p.area < small) why.push(`${g}: small ${p.area}%`); if (time < FLOOR.time && !['hit', 'shot'].includes(r.shape)) why.push(`${g}: short ${time.toFixed(2)}s`);
     if (p.blown > FLOOR.blown) why.push(`${g}: blown ${p.blown}`); if (hide > FLOOR.hide && r.shape !== 'status') why.push(`${g}: hides foe ${hide.toFixed(2)}`);
@@ -47,7 +48,7 @@ if (process.argv[1]?.endsWith('fx-score.mjs')) {
     const page = await browser.newPage({ viewport: { width: 320, height: 240 } }), note = (t) => errors.set(t.slice(0, 260), (errors.get(t.slice(0, 260)) ?? 0) + 1);
     page.on('pageerror', (e) => note(String(e))); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|fallback to software/.test(m.text())) note(m.text()); });
     await page.route('**/score.html*', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Score</title><body><script type="module" src="/qa/fx-score-stage.js"></script>' }));
-    await page.goto(`${server.resolvedUrls.local[0]}score.html?${new URLSearchParams({ q: env.Q ?? 'high', w: env.W ?? 240, calm: env.CALM ?? '' })}`); await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
+    await page.goto(`${server.resolvedUrls.local[0]}score.html?${new URLSearchParams({ q: env.Q ?? 'high', w: env.W ?? 240, calm: env.CALM ?? '', flash: env.FLASH ?? 1 })}`); await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
     for (const j of list) {
       const r = await page.evaluate((x) => Promise.race([window.__play(x), new Promise((n) => setTimeout(() => n({ key: x.key, stuck: true }), 90000))]), { ...j, keep: env.SHEET ? env.KEEP ?? 'best' : '', other: env.OTHER === '1' }).catch((e) => ({ key: j.key, error: String(e).slice(0, 200) }));
       if (!r.rows) { console.log('FAILED', JSON.stringify(r)); continue; } done[j.key] = r; fresh.push(r); if (fresh.length % 20 === 0) writeFileSync(outFile, JSON.stringify(done));

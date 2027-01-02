@@ -17,7 +17,7 @@ test('the ladder reads done, next and how far, and a hidden thing stays hidden i
   for (let l = 0; l <= 30; l++) { const s = ladderStrip(l); assert.ok(s.length >= 2 && s.length <= 3, `strip at ${l}`); }
 });
 test('an unlock is one card: in full for one thing, by name for several, nothing for none', () => {
-  assert.equal(unlockCard(5, 5), null); assert.equal(unlockCard(10, 11), null);
+  assert.equal(unlockCard(5, 5), null); assert.equal(unlockCard(8, 9), null);
   const one = unlockCard(1, 2); assert.equal(one.title, 'A familiar'); assert.equal(one.go.window, 'ladder'); assert.match(one.then, /level 3/);
   assert.match(unlockCard(2, 3).title, / and /);
   const due = unlockCard(0, 30); assert.equal(due.title, `${UNLOCKS.length} things`); assert.equal(due.go.window, 'ladder');

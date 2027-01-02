@@ -250,7 +250,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     }
     assert.fail('Never arrived');
   }
-  const npcs = () => S.npcs;
+  const npcs = () => S.npcs, roves = (r) => r === 'wayfarer'; // Tarin is in every town: the nearest of him will do
   function dialog(npc, option) {
     send(option ? { t: 'interact', id: npc.id, option } : { t: 'interact', id: npc.id });
     tick();
@@ -259,7 +259,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
   function accept(questId) {
     const q = QUEST_BY_ID[questId], realm = q.realm === 'own' ? p.oath : q.realm;
     assert.ok(saga().available.some((x) => x.id === questId), `${questId} is not on offer`);
-    const npc = npcs().find((n) => n.oath === realm && n.role === q.giver);
+    const npc = npcs().filter((n) => (roves(q.giver) || n.oath === realm) && n.role === q.giver).sort((a, b) => dist(a, p) - dist(b, p))[0];
     go(npc, 5);
     let e = dialog(npc);
     for (let i = 0; i < 4 && !e.options.some((o) => o.id === `sg:${questId}`); i++) e = dialog(npc, 'sg:more') ?? e;
@@ -281,7 +281,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
       doing = a; dress(); shop();
       if (a.kind === 'attest' && a.progress < a.need) { assert.ok(onWait, 'Nobody to settle a realm'); onWait(a); limit = S.t + 3600000; continue; }
       if (!a.waypoint) { tick(); continue; }
-      if (a.kind === 'talk' || a.kind === 'choose' || (a.kind === 'bring' && a.progress >= a.need)) {
+      if (a.kind === 'talk' || a.kind === 'choose' || a.kind === 'check' || (a.kind === 'bring' && a.progress >= a.need)) {
         const npc = npcs().find((n) => dist(n, a.waypoint) < .1);
         assert.ok(npc, `${questId} points at nobody`);
         go(npc, 5);
@@ -295,6 +295,11 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
           asked.set(key, nth + 1);
           assert.ok(choice.options.some((o) => o.id === want), `${key} does not offer ${want}`);
           if (questId.length % 2) dialog(npc, `sg:${questId}:${want}`); else { send({ t: 'saga', op: 'choose', id: questId, option: want }); tick(); }
+        } else if (a.kind === 'check') { // wrong first, as a person might be, then right
+          const opts = QUEST_BY_ID[questId].steps[a.step].opts, wrong = Object.keys(opts).find((k) => !opts[k].right), right = Object.keys(opts).find((k) => opts[k].right);
+          assert.ok(dialog(npc, `sg:${questId}:${wrong}`).options.some((o) => o.id === `sg:${questId}:${right}`), 'a wrong answer is asked again');
+          assert.equal(saga().active.find((x) => x.id === questId)?.step, a.step);
+          dialog(npc, `sg:${questId}:${right}`);
         } else dialog(npc);
         continue;
       }

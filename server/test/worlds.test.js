@@ -213,6 +213,18 @@ test('coming back lands in the same world and party: in the grace window, after 
   } finally { await srv.close(); }
 });
 
+test('a regional event, and what the last one left, are still there when the server comes back', async () => {
+  const dataDir = path.join(tmp, 'yards'); let srv = await boot({ dataDir }), id;
+  try {
+    const w = srv.worlds.create('Yards'); id = w.id; const S = w.sim._S, ev = w.sim.startEvent('surge', 'oath-05'); ev.hands = 2; S.beasts.realms['oath-03'].h.wear = 21;
+  } finally { await srv.close(); }
+  srv = await boot({ dataDir });
+  try {
+    const w = srv.worlds.worlds.get(id); assert.ok(w); if (!w.sim) srv.worlds.wake(w);
+    const ev = w.sim._S.world.active.find((e) => e.region === 'oath-05'); assert.equal(ev.phase, 'forecast'); assert.equal(ev.hands, 2); assert.ok(ev.until - w.sim._S.t <= 120000); assert.equal(w.sim._S.beasts.realms['oath-03'].h.wear, 21);
+  } finally { await srv.close(); }
+});
+
 test('sleep retains the newest journal if disk writes fail and retries it on shutdown', async () => {
   const dataDir = path.join(tmp, 'retry');
   const srv = await boot({ dataDir });

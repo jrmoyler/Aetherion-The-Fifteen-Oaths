@@ -2,7 +2,7 @@
 // grass grows from it and the ground's own surface switches on it, so all three always agree.
 import * as THREE from 'three';
 import { noise2 } from '@shared/terrain.js';
-import { cultivated } from '../../../../shared/estates.js';
+import { cleared as cultivated } from '../../../../shared/home-ground.js';
 const smooth = THREE.MathUtils.smoothstep;
 // cover: share of open ground grown over; height in metres; colour of the living mass; patch: size of clearings in metres.
 export const REALM_GROWTH = Object.freeze({

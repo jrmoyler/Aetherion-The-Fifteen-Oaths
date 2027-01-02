@@ -12,6 +12,7 @@ import { landOk } from './world.js';
 import { lavaAt } from '../terrain.js';
 import { makeRng } from './util.js';
 import { OATH_BY_ID } from '../oaths.js';
+import { FOREWARNED } from '../saga/services.js';
 
 export const id = 'roads';
 export const ROAD = Object.freeze({
@@ -76,7 +77,7 @@ function pickKind(S, p, holding) {
 }
 const crowded = (S, at) => S.lairs.some((l) => near2(l, at) < 90 * 90) || S.camps.some((c) => near2(c, at) < 34 * 34)
   || S.storyEncounters.some((s) => !s.resolved && near2(s, at) < 60 * 60) || S.rifts.list.some((r) => near2(r, at) < 60 * 60);
-const busy = (S, p) => p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
+const busy = (S, p) => p.match || p.combatUntil > S.t || S.inSafe(p.x, p.z) || p.duel || p.trade || p.mount || p.storyFightUntil > S.t;
 /** On a walking leg of the opening: after the breach, while the story sends the hero to a person or a shrine. */
 const opening = (S, p) => S.roads.on && p.campaignStep >= 4 && !campaignFinished(p) && (p.road.met ?? 0) < OPENING.most
   && [...p.quests.values()].some((q) => q.chapter && !q.done && ['talk', 'discover', 'interact'].includes(q.kind));
@@ -112,7 +113,7 @@ export function tick(S) {
     }
     const early = !sc && opening(S, p), { quiet, walked } = early ? OPENING : ROAD;
     if (sc || S.t < (w.spared ?? 0) || !(early || ready(S, p))) continue;
-    w.need ||= quiet[0] + S.roads.rng() * (quiet[1] - quiet[0]);
+    w.need ||= (quiet[0] + S.roads.rng() * (quiet[1] - quiet[0])) * (!early && p.company?.warned > S.t ? FOREWARNED.quiet : 1); // they have read the record of this road
     if (S.t - w.since < w.need || w.walked < walked || step < 1.5) continue;
     const d = ROAD.ahead[0] + S.roads.rng() * (ROAD.ahead[1] - ROAD.ahead[0]);
     const at = { x: p.x + dx / step * d, z: p.z + dz / step * d };

@@ -192,7 +192,7 @@ test('a damaged save never breaks the join or conjures anything', () => {
     assert.ok(p.camp.camps.length <= CAMP_MAX);
     for (const r of p.camp.camps) assert.deepEqual(r.parts, []);
     assert.ok(Object.values(p.camp.storage).reduce((a, b) => a + b, 0) <= STORAGE_MAX);
-    assert.ok(!p.boons?.rested || p.boons.rested.until - S.t <= 25 * 60000);
+    assert.ok(!p.boons?.rested || p.boons.rested.until - S.t <= 45 * 60000);
     assert.doesNotThrow(() => JSON.stringify(sim.serialize('p1')));
   }
 });

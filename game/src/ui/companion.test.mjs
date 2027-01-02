@@ -1,21 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HELLO, LINES } from './companion-lines.js';
+import { CALL, MEMORY, callLines, memoryLines } from './companion-memory.js';
+import { CHOICES, QUEST_BY_ID } from '../../../shared/saga/index.js';
 import { createPicker, createWatch, EVENTS, LATE, placeLine, readingTime, REPEAT } from './companion-picker.js';
 
 /** A small seeded generator (mulberry32). */
 const seeded = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const all = { ...LINES, hello: HELLO };
+const all = { ...LINES, hello: HELLO }, his = [...Object.values(CALL).flat(), ...Object.values(MEMORY).flatMap((o) => Object.values(o).flat())];
 
 test('ten lines for each of at least ten events, none twice, none too long for two lines on a phone', () => {
   const kinds = Object.keys(LINES); assert.ok(kinds.length >= 10);
   for (const k of kinds) { assert.equal(LINES[k].length, 10, k); assert.ok(EVENTS[k], `${k} has its pacing`); }
-  const lines = Object.values(all).flat(); assert.equal(new Set(lines).size, lines.length);
+  const lines = [...Object.values(all).flat(), ...his]; assert.equal(new Set(lines).size, lines.length);
   for (const l of lines) { assert.ok(l.length <= 84, `${l.length}: ${l}`); assert.match(l, /[.!?]$/); assert.doesNotMatch(l, /\u2014/); }
 });
 
 test('no line says how to play', () => {
-  for (const l of Object.values(all).flat()) assert.doesNotMatch(l, /\b(press|click|button|key|tap|dodge|parry|block|cooldown|ability|level up|hit points|stamina|quest|sprint|menu)\b/i, l);
+  for (const l of [...Object.values(all).flat(), ...his]) assert.doesNotMatch(l, /\b(press|click|button|key|tap|dodge|parry|block|cooldown|ability|level up|hit points|stamina|quest|sprint|menu)\b/i, l);
 });
 
 test('a long and busy hour: one line at a time, nothing twice in five minutes, never late', () => {
@@ -54,7 +56,16 @@ test('rare speaks far less often than on, off not at all', () => {
   const on = count('on'), rare = count('rare'); assert.equal(count('off'), 0); assert.ok(rare > 0 && rare < on * .6, `${rare} of ${on}`);
 });
 
-test('a line stays long enough to read', () => { for (const l of Object.values(all).flat()) assert.ok(l.length / (readingTime(l) / 1000) <= 20, l); });
+test('he remembers what was decided with him, and nothing that was not', () => {
+  for (const id of Object.keys(CALL)) assert.ok(QUEST_BY_ID[id]);
+  for (const [key, opts] of Object.entries(MEMORY)) assert.deepEqual(Object.keys(opts).sort(), Object.keys(CHOICES[key].opts).sort(), `${key}: every answer is remembered`);
+  assert.deepEqual(memoryLines({ choices: { 'way-legend': 'audit' } }), MEMORY['way-legend'].audit);
+  assert.deepEqual(callLines({ available: [{ id: 'kiln-1' }, { id: 'way-1' }] }), CALL['way-1']);
+  for (const bad of [undefined, null, {}, { choices: 3, available: 'x' }, { choices: { 'way-legend': 'constructor', __proto__: null }, available: [null] }]) { assert.deepEqual(memoryLines(bad), []); assert.deepEqual(callLines(bad), []); }
+  assert.ok(EVENTS.call && EVENTS.memory);
+});
+
+test('a line stays long enough to read', () => { for (const l of [...Object.values(all).flat(), ...his]) assert.ok(l.length / (readingTime(l) / 1000) <= 20, l); });
 
 const still = { alive: true, hp: 1, x: 0, z: 0, level: 5, riding: false, gliding: false, foes: [], foeAlive: () => true };
 const run = (w, from, to, make) => { const out = []; for (let t = from; t < to; t += .25) out.push(...w.step({ ...still, ...make(t) }, t)); return out; };
