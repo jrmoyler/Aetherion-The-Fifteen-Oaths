@@ -164,7 +164,13 @@ export function createTravel(ctx, assets) {
         const on = r.mv === 'ride';
         // Hips on the seat, whatever the rider's length of leg: read where they are and lift the body by the rest.
         const hips = on && r.inner && a.body?.sockets?.hips;
-        if (hips) { hips.getWorldPosition(AT); a.body.root.worldToLocal(AT); r.seatY = r.info?.pose === 'stand' ? r.back : (r.back ?? 1.13) + .14 - AT.y * a.body.root.scale.y; r.inner.position.z = ease(r.inner.position.z, (r.info?.seat?.[1] ?? 0) - .02 - AT.z, 10, dt); }
+        if (hips) {
+          const k = a.body.root.scale.y, foot = r.info?.pose === 'stand' && (a.body.sockets['foot.L'] ?? a.body.sockets.footL);
+          // On a deck it is the soles that count: the seated take under the pose holds the hips low.
+          if (foot) { foot.getWorldPosition(AT); a.body.root.worldToLocal(AT); r.seatY = r.back + .1 - AT.y * k; }
+          hips.getWorldPosition(AT); a.body.root.worldToLocal(AT); if (!foot) r.seatY = (r.back ?? 1.13) + .14 - AT.y * k;
+          r.inner.position.z = ease(r.inner.position.z, (r.info?.seat?.[1] ?? 0) - .02 - AT.z, 10, dt);
+        }
         // The rider goes with the saddle, which goes with the back.
         const sway = on && r.saddle && r.steed ? r.saddle.getWorldPosition(AT).y - r.steedHolder.getWorldPosition(TO).y - r.saddleY : 0;
         r.lift = ease(r.lift, on ? (r.seatY ?? MOUNT.saddle) + Math.max(-.12, Math.min(.12, sway)) : 0, on && r.lift > .3 ? 22 : 10, dt);

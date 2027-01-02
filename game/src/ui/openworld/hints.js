@@ -2,7 +2,7 @@
 // Pure: what to say is decided here; when it is shown and kept is decided by index.js.
 export const HINTS_KEY = 'aetherion.openWorldHints.v1';
 /** `press X` with the control as it is bound now (name: controlNames.js), or the words for a touch screen. */
-const key = (device, name, action, touch) => { const n = device === 'touch' ? null : name?.(action); return n ? `press ${n}` : touch; };
+const key = (device, name, action, touch) => { const n = device === 'touch' ? null : name?.(action); return n ? n === ',' ? 'press the comma key' : `press ${n}` : touch; };
 
 /** Most urgent first. s: {device, near, materials, kits, camps, night, abroad, trainer, suspicion, fireNear, foreign, named} */
 export const HINTS = [
