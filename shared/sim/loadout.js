@@ -2,7 +2,7 @@
 // cost and power (shared/technique-tuning.js). Foreign techniques (shared/sim/covenant.js) are priced alike, within foreignSlots.
 import { equippedAbilityForSlot, hotbarFor } from '../abilities.js';
 import { eteruForSlot, isEteruId } from '../eteru/index.js'; // matrix-sync
-import { HIGH_STANDING, attuneTier, foreignSlotsFor, tooManyOaths, XP_PER_LEVEL } from '../covenant.js';
+import { HIGH_STANDING, attuneTier, foreignSlotsFor, tooManyOaths, TWO_OATHS, XP_PER_LEVEL } from '../covenant.js';
 
 export function abilityForSlot(oath, cls, slot, id, learned, p) {
   // matrix-sync: an Eteru cast the character has unlocked sits in a slot like any other technique
@@ -24,7 +24,7 @@ export function selectLoadout(p, ids) {
   if (selected.some((a) => !a)) return { error: c?.learned.length ? 'Choose five unique abilities of your Oath, or foreign ones you have learned.' : OWN_ONLY };
   const limit = foreignSlots(p), foreign = selected.filter((a) => a.foreign).length;
   if (foreign > limit) return { error: `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now. Deepen your own element to carry more.` };
-  if (tooManyOaths(p.oath, ids, (p.hotbar ?? []).slice(1).map((a) => a.id))) return { error: 'You can work two Oaths at a time: your own, and one that has taught you. Set down the other first.' };
+  if (tooManyOaths(p.oath, ids, (p.hotbar ?? []).slice(1).map((a) => a.id))) return { error: TWO_OATHS };
   const ult = selected[4].foreign;
   if (ult && !(attuneTier(c.attune[ult] ?? 0) >= 4 && (c.accords.includes(ult) || Math.round(c.standing[ult] ?? 0) >= HIGH_STANDING))) {
     return { error: 'A foreign technique can be your signature only when you have mastered its element and hold high standing or an accord.' };

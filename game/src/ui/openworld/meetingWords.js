@@ -1,6 +1,8 @@
 // What a hero reads when two elements meet, one line for every pair of the canon (AETHERION_CANON/07 INTERACTION_RULES).
 // Loaded with the other open-world screens, never with the title. What an answer does is decided in shared/meetings.js; this
 // file only says it. Each line: pair | the earlier element strikes the later one's piece | the other way | what ends it | what people use it for.
+import { MATTER_BY_SUB } from '../../../../shared/meetings.js';
+import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { ELEMENTS } from '../../../../shared/ability-elements.js';
 
 /** One sentence for what an answer does, by its letter. Plain, with the number. */
@@ -144,3 +146,16 @@ export const PAIRS = Object.keys(WORDS);
 
 /** An element's name, as the page heads it. */
 export const title = (i) => ELEMENTS[i][0].toUpperCase() + ELEMENTS[i].slice(1);
+
+/** Elements that meet, the first time each pair does; and the welcome of an Oath, however it was come by. */
+export function tellMeetings(ui) {
+  const { ctx, gs } = ui;
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload; if (!gs.inGame) return;
+    // What just happened, said where it happened. The open sky is the player's: a far-off answer keeps its words to itself.
+    const cry = e?.type === 'meet' ? (e.op === 'stop' ? 'Stopped' : CRY[e.kind]) : e?.type === 'rite' && gs.isSelf(e.id) ? { raise: 'Break this', break: 'Broken' }[e.op] : null, me = gs.pos();
+    if (cry && Math.hypot(e.x - me.x, e.z - me.z) < 24) ctx.bus.emit('combat:floater', { x: e.x, y: ((e.type === 'meet' ? ctx.net?.entities?.get?.(e.id)?.y : null) ?? me.y ?? 0) + 2.2, z: e.z, text: cry, kind: 'status', own: gs.isSelf(e.by ?? e.id) });
+    if (e?.type === 'meet' && e.first && gs.isSelf(e.by) ) { const m = MATTER_BY_SUB[e.sub]; ui.toast(`${title(e.el)} meets the ${m.name}. ${wordsOf(e.el, m.i).line} ${DOES[e.kind]}`, 'good', 8000); }
+    if (e?.type === 'rite' && e.op === 'received' && gs.isSelf(e.id)) ui.notify?.celebrate?.({ kind: 'chapter', kicker: e.way === 'work' ? 'By work' : 'By trial', title: `Received into ${e.name}`, sub: e.mine ? 'Your own people have seen what you can do.' : 'You have your first footing here. Your own Oath is still your own.', oath: OATH_BY_ID[e.oath] });
+  });
+}

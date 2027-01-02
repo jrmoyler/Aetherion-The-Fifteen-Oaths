@@ -5,7 +5,6 @@ import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
 import { covenantNotices, foreignLoadout, labelNotice, objectAction, riteObjective, sagaObjective } from '../openworldView.js';
-import { MATTER_BY_SUB } from '@shared/meetings.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import { createFurnishBar } from './furnishBar.js';
@@ -17,7 +16,7 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 export function createOpenWorldUI(ui) {
   const { ctx, gs } = ui, screens = {};
   function write(k, v) { if (ctx.fieldTrial) return; try { localStorage.setItem(k, v); } catch { /* private browsing */ } }
-  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null, yardPin = null, words = null;
+  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null, yardPin = null;
   const api = ui.openworld = {
     screens,
     get following() { return !gs.districtTarget && (follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done)); },
@@ -43,7 +42,7 @@ export function createOpenWorldUI(ui) {
     if (screens.covenant) return;
     screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui); screens.home = make.createHomeScreen(ui); screens.trades = make.createTradesScreen(ui);
  screens.beasts = make.createBeastScreen(ui);
-    screens.elements = make.createElementsScreen(ui); words = make;
+    screens.elements = make.createElementsScreen(ui); make.tellMeetings(ui);
     for (const [id, s] of Object.entries(screens)) place(id, s);
   };
   api.journal = createSagaJournal(ui);
@@ -108,16 +107,6 @@ export function createOpenWorldUI(ui) {
     if (e.type === 'beast-note') ui.notify?.celebrate?.({ kind: 'quest', kicker: 'You write it down', title: e.title, sub: e.text });
     else if (e.type === 'beast-care') ui.toast(e.text, 'good');
   });
-  // ---------- elements that meet, the first time each pair does; and the welcome of an Oath, however it was come by
-  ctx.bus.on('net:ev', (payload) => {
-    const e = payload?.e ?? payload; if (!gs.inGame) return;
-    // What just happened, said where it happened. The open sky is the player's: a far-off answer keeps its words to itself.
-    const cry = e?.type === 'meet' ? (e.op === 'stop' ? 'Stopped' : words?.CRY[e.kind]) : e?.type === 'rite' && gs.isSelf(e.id) ? { raise: 'Break this', break: 'Broken' }[e.op] : null, me = gs.pos();
-    if (cry && Math.hypot(e.x - me.x, e.z - me.z) < 24) ctx.bus.emit('combat:floater', { x: e.x, y: ((e.type === 'meet' ? ctx.net?.entities?.get?.(e.id)?.y : null) ?? me.y ?? 0) + 2.2, z: e.z, text: cry, kind: 'status', own: gs.isSelf(e.by ?? e.id) });
-    if (e?.type === 'meet' && e.first && gs.isSelf(e.by) && words) { const m = MATTER_BY_SUB[e.sub]; ui.toast(`${words.title(e.el)} meets the ${m.name}. ${words.wordsOf(e.el, m.i).line} ${words.DOES[e.kind]}`, 'good', 8000); }
-    if (e?.type === 'rite' && e.op === 'received' && gs.isSelf(e.id)) ui.notify?.celebrate?.({ kind: 'chapter', kicker: e.way === 'work' ? 'By work' : 'By trial', title: `Received into ${e.name}`, sub: e.mine ? 'Your own people have seen what you can do.' : 'You have your first footing here. Your own Oath is still your own.', oath: OATH_BY_ID[e.oath] });
-  });
-
   // ---------- the prompt
   /** What the interact key would do here: {label, d, run} or null. */
   function action(p) {

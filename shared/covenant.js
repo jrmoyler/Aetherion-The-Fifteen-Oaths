@@ -94,7 +94,7 @@ for (const [oath, list] of Object.entries(ABILITIES_BY_OATH)) for (const a of li
 /** Oath that teaches a technique, or null. */
 export const oathOfAbility = (id) => HOME.get(id) ?? null;
 /** Two Oaths on a bar: the hero's own, and one that taught them. A bar that already mixed more keeps what it has, in any order. */
-export const MAX_ACTIVE_OATHS = 2;
+export const MAX_ACTIVE_OATHS = 2, TWO_OATHS = 'You can work two Oaths at a time: your own, and one that has taught you. Set down the other first.';
 export function tooManyOaths(own, ids, now = []) {
   const from = (list) => new Set(list.map(oathOfAbility).filter((o) => o && o !== own));
   const next = from(ids), had = from(now);
