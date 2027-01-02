@@ -3,7 +3,7 @@
 //
 // One uniform a body, mixed over the lit colour just before tone mapping. It is in the body's programs from the day it is
 // dressed, so a hit writes four numbers: no material is swapped, cloned or compiled, and nobody else's coat lights up.
-import { Vector4 } from 'three';
+import { AdditiveBlending, Vector4 } from 'three';
 import { linear } from './fx-palette.js';
 
 /** Peak colours, linear. Luminance stays under the bloom threshold (1.9 by day, 1.3 in the dark): a struck body is white, not a lamp. */
@@ -30,8 +30,8 @@ export function flashOfHit(e, dst) {
 
 const uniformOf = (actor) => (actor.hitFlash ??= { value: new Vector4(...CLEAN, 0) });
 function join(material, uniform) {
-  // What is added light (veils, halos, flames) has no surface to whiten.
-  if (!material || material.isShaderMaterial || !(material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshPhongMaterial || material.isMeshBasicMaterial) || (material.transparent && !material.depthWrite)) return;
+  // What is added light (veils, halos, flames) has no surface to whiten. Not read off `transparent`: a body is dressed while it is still fading in.
+  if (!material || material.isShaderMaterial || !(material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshPhongMaterial || material.isMeshBasicMaterial) || material.blending === AdditiveBlending) return;
   if (material.onBeforeCompile.hitFlash === uniform) return; // a clone that kept its patch still answers; a bare one is bound anew
   const own = Object.hasOwn(material, 'onBeforeCompile'), prior = material.onBeforeCompile, key = Object.hasOwn(material, 'customProgramCacheKey') ? material.customProgramCacheKey : () => own ? prior.toString() : '';
   material.onBeforeCompile = function (shader, renderer) {

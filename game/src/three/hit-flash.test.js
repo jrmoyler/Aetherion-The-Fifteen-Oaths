@@ -61,3 +61,8 @@ test('steel that got through is white, steel that was stopped is cyan, a burn is
   assert.ok(Math.max(...CLEAN, ...WARDED) < 1.9, 'under the bloom threshold'); assert.ok(WARDED[2] > WARDED[0] * 3);
   const { actor } = dressed('mob'); new HitFlashes({ dark: () => 1 }).flash(actor); assert.ok(actor.hitFlash.value.x < 1.25, 'and under the one the dark brings down to 1.3');
 });
+
+test('a creature dressed while it is still fading in answers a blow like any other', () => {
+  const coat = new MeshStandardMaterial({ transparent: true, depthWrite: false, opacity: 0 }), { actor } = dressed('mob', 'common', coat);
+  assert.equal(compiled(coat).uniforms.uHitFlash, actor.hitFlash); assert.match(coat.customProgramCacheKey(), /\|hit$/);
+});

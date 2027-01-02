@@ -123,8 +123,8 @@ export const SLASH_EDGE = Object.freeze({ fire: '#e0203c', frost: '#2f62ff', sto
 /** That colour for a resolved palette (fx-layer.js `colors`), linear; a school with no livery of its own keeps its rim. */
 export const slashEdge = (c) => SLASH_EDGE[c.key] ? hdr(SLASH_EDGE[c.key], 1.1) : c.rim;
 
-/** Seconds of the swing drawn before and after contact, seconds it takes to burn away, reach past the true tip, widest sweep (rad), and the tip speed (m/s) under which an arm is not cutting. */
-export const CUT = Object.freeze({ lead: .17, follow: .1, life: .2, over: 1.18, arc: 2.8, slow: 3.5 });
+/** Seconds of the swing drawn before and after contact, seconds it takes to burn away, reach past the true tip, widest sweep (rad), the tip speed (m/s) under which an arm is not cutting, and the path (m) that makes a cut of a sweep. */
+export const CUT = Object.freeze({ lead: .17, follow: .1, life: .2, over: 1.18, arc: 2.8, slow: 3.5, cut: 1.1 });
 const _hilt = new Vector3(), _point = new Vector3(), _step = new Vector3();
 /**
  * The cut an Oath's own steel leaves: the path the blade truly takes through the blow, in the Oath's two colours, torn the
@@ -136,7 +136,7 @@ export function bladeArc(ctx, sys, tier, caster, c, contact) {
   if (caster.lastMove === 'cast_release' || !weaponSegment(caster, _hilt, _point)) return null;
   const owner = {}, ribbon = sys.weaponRibbons.claim(owner), buf = new TrailBuffer(64), from = Math.max(0, contact - CUT.lead), to = contact + CUT.follow;
   const shape = { life: CUT.life + CUT.follow + CUT.lead, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 7, minWidth: .12, crescent: 1, over: CUT.over };
-  let alive = true, arm = 0, age = 0, ended = 0; const tip = new Vector3(), way = new Vector3(), feet = new Vector3();
+  let alive = true, arm = 0, age = 0, ended = 0, run = 0, top = 0; const tip = new Vector3(), way = new Vector3(), feet = new Vector3();
   ribbon.setColors(c.core, c.mid, slashEdge(c), c.style); owner.evicted = () => { alive = false; };
   return {
     update(dt, clock = 0) {
@@ -147,9 +147,9 @@ export function bladeArc(ctx, sys, tier, caster, c, contact) {
         if (seen && rate > .5 && dt > 0) {
           // The tip's own travel, the run of the body taken out.
           _step.copy(_point).sub(tip); _step.x -= p.x - feet.x; _step.z -= p.z - feet.z; const far = _step.length();
-          const idle = buf.count > 0 && (far / dt < CUT.slow || _step.dot(way) < -.1 * far * way.length());
-          if (idle && arm < contact) buf.clear(); else if (idle && buf.count > 2) ended = age;
-          way.copy(_step);
+          const idle = buf.count > 0 && (far / dt < Math.max(CUT.slow, top * .3) || _step.dot(way) < .3 * far * way.length());
+          if (idle && run >= CUT.cut) ended = age; else if (idle) { buf.clear(); run = top = 0; } else if (buf.count) { run += far; top = Math.max(top, far / dt); }
+          if (arm - dt * rate >= from) way.copy(_step); else way.set(0, 0, 0); // the first step has nowhere to have come from
         }
         tip.copy(_point); feet.set(p.x, 0, p.z);
         if (seen && !ended) buf.push(age, _hilt.x, _hilt.y, _hilt.z, _point.x, _point.y, _point.z);
