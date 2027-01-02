@@ -12,7 +12,11 @@ const { onApproach } = await import('../../shared/road-approaches.js');
 const { inWard } = await import('../../shared/ward-plan.js');
 const { HOMES, FOOT } = await import('../../shared/homes.js');
 const { ESTATES } = await import('../../shared/estates.js');
-const q = (v) => Math.round(v * 100) / 100, write = (all) => writeFileSync(out, `// Written by tools/world/home-plots.mjs. Do not edit: run it again. [x, z, turn, height of the floor, length of its ramp]\nexport const HOME_PLOTS = ${JSON.stringify(all).replace(/"oath-/g, '\n  "oath-')};\n`);
+const q = (v) => Math.round(v * 100) / 100;
+// One flat row of numbers a realm, its yard first, since this ships in the page and again in the worker. A ramp of 0 stands for the usual 4.5.
+const write = (all) => writeFileSync(out, `// Written by tools/world/home-plots.mjs. Do not edit: run it again. Five numbers a place, the yard first: x, z, turn, height of the floor, length of its ramp (0: 4.5)
+const ROWS = [\n${Object.values(all).map((r) => `  [${[r.yard, ...r.plots].map(([x, z, ry, y, run]) => [x, z, ry, y, run === 4.5 ? 0 : run]).join(', ')}],`).join('\n')}\n];
+export const HOME_PLOTS = Object.fromEntries(ROWS.map((r, i) => { const [yard, ...plots] = Array.from({ length: r.length / 5 }, (_, k) => [...r.slice(k * 5, k * 5 + 4), r[k * 5 + 4] || 4.5]); return ['oath-' + String(i + 1).padStart(2, '0'), { yard, plots }]; }));\n`);
 if (process.argv.includes('--ramps')) {
   const { HOME_PLOTS } = await import('../../shared/home-ground.js'), again = (p, start, lx) => [...p.slice(0, 4), rampOf(p, start, lx)];
   write(Object.fromEntries(Object.entries(HOME_PLOTS).map(([id, r]) => [id, { yard: again(r.yard, 3.9, 0), plots: r.plots.map((p) => again(p, FOOT.hd, HOMES[id].door)) }]))); process.exit();
