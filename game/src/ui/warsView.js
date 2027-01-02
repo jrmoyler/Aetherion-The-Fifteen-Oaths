@@ -43,7 +43,7 @@ export function trackerView(w, now) {
   if (!m) {
     const r = w?.grounds?.find((g) => g.phase === 'registration' && g.seats.some((s) => s.me)); if (!r) return null;
     const g = GROUND_BY_ID[r.id], me = r.seats.find((s) => s.me);
-    return { title: g.name, left: clock(r.until - now), line: `The muster leaves in a moment. You stand with the ${g.sides[me.side]}.`, rows: [], note: me.ready ? 'Waiting for the others' : null };
+    return { title: g.name, phase: phaseWord('registration'), left: clock(r.until - now), line: `The muster leaves in a moment. You stand with the ${g.sides[me.side]}.`, rows: [], note: me.ready ? 'Waiting for the others' : null };
   }
   const g = GROUND_BY_ID[m.f], rows = [], row = (i, text, share) => rows.push({ name: g.sides[i], text, share, color: SIDE_COLOR[i], mine: i === m.side });
   if (m.pieces) {
@@ -58,7 +58,7 @@ export function trackerView(w, now) {
     if (m.shield) bits.push('Sheltered until you strike');
   }
   const line = m.result ? resultLine(g, m) : m.phase === 'reconstruction' ? 'You are free to go.' : m.phase === 'occupation' ? HOLD[m.side] : dutyOf(g, m.side);
-  return { title: `${g.name}: ${phaseWord(m.phase).toLowerCase()}`, left: m.until > now ? clock(m.until - now) : m.phase === 'occupation' ? 'Overtime' : '0:00', line, rows, note: bits.join('. ') || null };
+  return { title: g.name, phase: phaseWord(m.phase), left: m.until > now ? clock(m.until - now) : m.phase === 'occupation' ? 'Overtime' : '0:00', line, rows, note: bits.join('. ') || null };
 }
 export const resultLine = (g, m) => { const r = m.result ?? m; return r.winner < 0 ? 'Nobody won the ground.' : `The ${g.sides[r.winner]} won${r.winner === m.side ? '. Your side' : ''}.`; };
 

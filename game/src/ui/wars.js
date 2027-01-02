@@ -42,16 +42,16 @@ export function mount(ui) {
   ui.registerWindow('wars', { win, onOpen() { at = nearest(); loads = 0; send({ op: 'look' }); draw(true); } });
 
   // ---------- the match at a glance
-  const tTitle = h('strong'), tLeft = h('span', { class: 'ae-num' }), tRows = h('div', { class: 'wr-rows' }), tLine = h('p'), tNote = h('p', { class: 'note' }), tAim = h('button', { type: 'button', class: 'ae-ow-btn wr-aim', tabindex: '-1', hidden: true }), bar = h('i'), tAct = h('div', { class: 'wr-act', hidden: true }, h('span'), h('div', null, bar));
-  const open = h('button', { type: 'button', class: 'ae-ow-btn', tabindex: '-1' }, 'Terms and leaving'); open.onclick = () => { ui.sfx('click'); ui.openWindow('wars'); };
+  const tTitle = h('strong'), tPhase = h('em'), tLeft = h('span', { class: 'ae-num' }), tRows = h('div', { class: 'wr-rows' }), tLine = h('p'), tNote = h('p', { class: 'note' }), tAim = h('button', { type: 'button', class: 'ae-ow-btn wr-aim', tabindex: '-1', hidden: true }), bar = h('i'), tAct = h('div', { class: 'wr-act', hidden: true }, h('span'), h('div', null, bar));
+  const open = h('button', { type: 'button', class: 'ae-ow-btn', tabindex: '-1' }, 'Terms, leaving'); open.onclick = () => { ui.sfx('click'); ui.openWindow('wars'); };
   tAim.onclick = () => { const m = wars()?.match; if (m) send({ op: 'aim', option: m.aim === 'gate' ? 'wall' : 'gate' }); };
-  const tracker = h('section', { class: 'wr-track ae-panel', hidden: true, 'aria-label': 'The match' }, h('header', null, tTitle, tLeft), tRows, tLine, tNote, tAct, h('div', { class: 'wr-keys' }, tAim, open));
+  const tracker = h('section', { class: 'wr-track ae-panel', hidden: true, 'aria-label': 'The match' }, h('header', null, h('div', null, tTitle, tPhase), tLeft), tRows, tLine, tNote, tAct, h('div', { class: 'wr-keys' }, tAim, open));
   if (ui.hud?.column) ui.hud.notes.before(tracker); else ui.root.append(tracker); // the column under the vitals; while a match runs the errands in it stand aside
   let rowSig = '', taught = null;
   function track() {
     const w = wars(), t = gs.inGame && trackerView(w, now()); tracker.hidden = !t; ui.root.classList.toggle('has-war', !!t); if (!t) { taught = null; return; }
     const m = w.match, set = (el, s) => { if (el.textContent !== s) el.textContent = s; };
-    set(tTitle, t.title); set(tLeft, t.left); set(tLine, t.line); set(tNote, t.note ?? ''); tNote.hidden = !t.note;
+    set(tTitle, t.title); set(tPhase, t.phase); set(tLeft, t.left); set(tLine, t.line); set(tNote, t.note ?? ''); tNote.hidden = !t.note;
     // The long line is for learning the rules; once the fight is well under way it makes room.
     const phase = m?.phase ?? 'registration'; if (taught?.phase !== phase) taught = { phase, t: performance.now() }; tLine.hidden = !!m && !m.result && performance.now() - taught.t > 14000;
     const key = t.rows.map((r) => r.name + r.mine).join(); if (key !== rowSig) { rowSig = key; tRows.replaceChildren(...t.rows.map((r) => h('div', { class: r.mine ? 'is-mine' : '', style: `--side:${r.color}` }, h('span', null, r.mine ? `${r.name} (you)` : r.name), h('b', { class: 'ae-num' }), h('i', { class: 'm' }, h('i'))))); }
